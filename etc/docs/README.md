@@ -13,8 +13,10 @@ For a reviewer:
 4. test: after './make.sh -O3 build',
    'qa/coverage/test-coverage.sh --target=x86_64 run' (the cases of
    'qa/coverage/cases.sh' on one target, well under a minute) and
-   'qa/coverage/test-cli.sh'; 'qa/coverage/test-all.sh' runs every test on
-   every target with a coverage and sanitizer build, many times slower, see
+   'qa/coverage/test-cli.sh'; 'qa/coverage/test-all.sh' runs the cases on
+   every target and the other suites of 'qa/coverage' (the far jumps only
+   with short bodies) with a coverage and sanitizer build, many times
+   slower, see
    its header and AGENTS.md "Tests" (needs nasm, ld, llvm-mc, llvm-objcopy,
    llvm-objdump, ld.lld, llvm-profdata, llvm-cov, qemu-riscv32,
    qemu-system-riscv32, g++ and python3); a four-digit number in this
@@ -354,8 +356,9 @@ What dropped code changed is put back by its owner, also when an error
 unwinds it:
 
 1. 'compile_toc::version_scope', for a dry run and for a version: the
-   'compile_toc::compile_state' (the deepest scope count, the storage peak and
-   the frame peak ('storage_layout::peaks'), and whether the code after is
+   'compile_toc::compile_state' (the deepest scope count, the count of bodies
+   inlined under the outermost inlined call, the storage peak and the frame
+   peak ('storage_layout::peaks'), and whether the code after is
    reached, 'scope_stack::reach_state') and the read-only constants added
 2. 'compile_toc::emit_most_efficient', for the kept version: the peaks and
    reach state it ended with ('compile_toc::version_end') are set again,
@@ -369,7 +372,8 @@ unwinds it:
    the registers held, the routines marked used ('machine::mark_used') and
    the mode of a dry run ('version_state::is_dry_run', read through
    'compile_toc::is_dry_run'): a noinline call reached inside a dry run adds a
-   body to check only, not to emit ('compile_toc::add_noinline_body')
+   body to check only, not to emit ('compile_toc::add_noinline_body'); and
+   the failure locations and the register call log added since it began
 
 So a statement can be compiled more than once, and what its compile adds to
 'compile_toc' is the same each time or put back by its owner; the class
@@ -393,9 +397,9 @@ negative, e.g. 'count_lower_checked' for the count of a bulk operation at the
 range of its second array, which the check of the first tested); an
 operation with a check, e.g. 'divide', takes a 'runtime_check' from its
 caller, which knows whether the operation can fail, e.g. not for a constant
-divisor other than -1 ('toc::overflow_check' for the arithmetic, off where
-the destination wraps), and 'toc::checks' gives the record to the front end
-for that and for the compile-time rules that follow a check, e.g. a constant
+divisor other than -1 ('compile_toc::overflow_check' for the arithmetic, off
+where the destination wraps), and 'toc::checks' gives the record to the front
+end for that and for the compile-time rules that follow a check, e.g. a constant
 that overflows.
 
 The rule: whether a program is accepted does not depend on its calls, except
@@ -569,8 +573,9 @@ baz_NAME       a failure handler, and a routine of the x86_64 runtime,
                included file baz_bounds_f1_line_9, and
                baz_bounds_panic_file_0; its message is baz_NAME_message
 .Lbaz_NAME     a routine of the rv32i runtime; numbered, a jump target
-               inside one operation, e.g. '.Lbaz_equal.0' on x86_64 ('1:'
-               named by '1b' on rv32i), and on rv32i '.Lbaz_jump.0' the
+               inside one operation, e.g. '.Lbaz_equal.0' on x86_64
+               (numeric labels such as '1:' on rv32i, named by '1b' or
+               '3f'), and on rv32i '.Lbaz_jump.0' the
                skip of a grown branch and '.Lbaz_landing.NAME' the landing
                before 'NAME' where a far jump that borrowed 't0' restores it
 .convert_loop  the digit loop of the x86_64 routine that writes a line
@@ -676,7 +681,8 @@ type T: its argument is a list computed at W, the wider of T and the type of
 the argument's first element (on a tie the argument's type, so the 'b' of
 'i8(b)' stays 'bool'), where a wider element is rejected as narrowed and the
 arithmetic wraps. A destination carries whether the arithmetic of its value is
-checked for overflow ('destination::as_wrapping', 'toc::overflow_check'):
+checked for overflow ('destination::as_wrapping',
+'compile_toc::overflow_check'):
 the argument is compiled into a wrapping one, which its scratch registers
 keep; a call in it builds destinations of its own, so its arguments and body
 are checked as anywhere else, while the call's own unary ops follow the
@@ -790,7 +796,8 @@ e.g. the register use at the failure that 'machine::register_error' adds.
    'program::parse_include' locates at its 'include'; so is a relative name in a
    working directory that was removed ('source_files::load'). A file that
    starts with a byte order mark or has a carriage return without a line feed
-   is rejected when it is loaded ('tokenizer::assert_source_well_formed').
+   is rejected before its first token is read
+   ('tokenizer::assert_source_well_formed').
 4. A message stays on its line and is valid UTF-8: a control byte, a byte
    outside a whole UTF-8 character or a character that looks like a space or
    like nothing (the spaces other than ' ', the braille blank and what
@@ -1108,25 +1115,28 @@ order. The examples use 'make' and 'same' from the start of 2.10 and a type
    a call of a generic function or method that is the whole value is looked
    for ahead and takes the destination, e.g. 'b = make(2)' and 'b = t.to()'
    (3360), not 'b = t.to() or c' and not a part of a condition, e.g. 'if
-   make() {', 'b = not make()' and 'b = (make())'; a 'bool' parameter, field
-   or element is a destination like any other. A result of another type,
-   which an argument told, is rejected as a condition is: "'same(x)' of type
-   'i8' is not a 'bool'" (3370, 3371); the call is parsed as the condition it
-   is, so
-   what follows it is reported as after any other, e.g. "expected '=='" for
-   'b = make() = true' (3450 to 3452).
+   make(2) {', 'b = not make(2)' and 'b = (make(2))'; a 'bool' parameter,
+   field or element is a destination like any other. A result of another
+   type, which an argument told, is rejected as a condition is, e.g.
+   "'same(x)' of type 'i8' is not a 'bool'" for a 'same' of one parameter
+   (3370) or "an instance of 'point' is not a 'bool'" (3371); the call is
+   parsed as the condition it is, so what follows it is reported as after
+   any other, e.g. "expected '=='" for 'b = make(2) = true' (3450 to 3452).
 
 3. If neither tells the type, the type parameter is not deduced and the
    parse goes on: every argument is parsed in order as in a call without type
-   parameters, at the type of its parameter, whose name is read as the
-   instance reads it, not as the code around the call would (4000, 4001),
+   parameters, at the type of its parameter (3363 to 3365, 3368), whose name
+   is read as the instance reads it, not as the code around the call would
+   (4000, 4001),
    or at the type another argument deduced, also for a type parameter
    declared later (4200, 4220, 4221, 4260, 4262, 4300); a deducing argument
    names the type of its literal as in the call (4261). An argument whose
-   parameter has no known type is parsed at the type it tells (3363 to
-   3365, 3368), else without a type like the initializer of a 'var'; a
-   '{...}' or '[...]' there is skipped, one that is continued or reached
-   into is not, its error would depend on that type (4201, 4222 to 4224).
+   parameter has no known type is parsed at the type it tells (4341), else
+   without a type like the initializer of a 'var'; a '{...}' or '[...]'
+   there is skipped unchecked; when it has no closer, is continued by an
+   operator or is reached into, its error would depend on that type, so the
+   instance is made there and reports the type parameter not deduced (4201,
+   4222 to 4224).
    After the ')' the instance is made, and the first type parameter in the
    order declared that is not deduced is reported. So the errors of the
    arguments, of the delimiters and of a surplus argument win, in the order
@@ -1202,21 +1212,30 @@ generic_registry (generics.hpp)       the generic definitions, kept as text,
                                       and the instances of the types; an
                                       instance of a function is a function
                                       ('function_table')
+stmt_def_type_generic                 a generic type definition, kept as
+  (stmt_def_type.hpp)                 text
 type_instantiator (stmt_def_type.hpp) a generic type instance from an alias
+stmt_def_func_generic                 a generic function definition, kept
+  (stmt_def_func.hpp)                 as text
 func_instantiator::define             a generic function, a method of a
-  (stmt_def_func.hpp)                 generic type, kept as text
+  (stmt_def_func.hpp)                 generic type, recorded, and the method
+                                      made for each type instance that
+                                      already exists
 generic_call (stmt_call.hpp)          the type arguments of a call, written
-                                      or deduced from the arguments while
-                                      'stmt_call' parses them, then the
-                                      instance they name
+                                      or deduced from the destination and
+                                      from the arguments while 'stmt_call'
+                                      parses them, then the instance they
+                                      name
 func_instantiator::instantiate_func,  the instance of a generic function, the
   instantiate_methods                 methods of a type instance (one with
   (stmt_def_func.hpp)                 type parameters of its own becomes a
                                       generic function of the instance),
                                       both parsed by the private
                                       'func_instantiator::parse_instance'
-func_instance (generics.hpp)          the instance being parsed: its
-                                      receiver and the call that made it
+func_instance (generics.hpp)          what a function made from a generic
+                                      keeps of it: its name, its generic
+                                      method, its receiver and the call that
+                                      made it
 definition_order (generics.hpp)       what is defined before what (2.9,
                                       2.10.4)
 generic_reparse,                      the text parsed again with each
@@ -1459,7 +1478,8 @@ frame base +------------------------+
            | caller's storage       |
 frame      +------------------------+ <- 'storage_layout::next_frame_address',
 address    | result address         |    the callee's frame base
-           | argument address       |    one slot per parameter
+           | argument address       |    one slot per parameter but a
+           |                        |    method's receiver
            +------------------------+
            | callee's locals        |
            +------------------------+
@@ -1471,9 +1491,9 @@ address    | result address         |    the callee's frame base
    result or an argument that is not a variable in memory goes through a
    temporary of the call, the result is copied out after the call. The
    arguments are compiled in their order: a temporary is computed at its
-   argument, so is the address of a variable, held in a register until the
-   slots are written when it has a run-time index, e.g. the 'w()' of
-   'f(v[w()], g + 1)' runs before 'g + 1' (1711).
+   argument, and so are the registers of the address of a variable with a
+   run-time index, held until the slots are written, where the address is
+   formed, e.g. the 'w()' of 'f(v[w()], g + 1)' runs before 'g + 1' (1711).
 2. The frame starts after the storage of the caller, aligned to the size of
    an address, not at the stack pointer: in a noinline body after its frame,
    which its frame base holds (x86_64 'rbx', rv32i 's1'), in 'main' at the
@@ -1494,10 +1514,10 @@ The body is compiled for the first call that needs it. An error in the body
 carries that call as a frame ('noinline_body::call_tk', added by
 'stmt_def_func::with_call_frame_on_error'), so it points both at the call
 and at the line in the body; an error the parse finds, e.g. a constant index
-past a local array, is reported before any call and has no frame. A body with
-array parameters is also
-checked without its calls; one without them was checked as it was emitted
-(1.5).
+past a local array, is reported before any call and has no frame. Every
+function but 'main' is also checked without its calls, except an emitted
+noinline body without array parameters, which takes nothing from a call and
+was checked as it was emitted (1.5).
 
 ### 4.2 Shared storage
 
@@ -1567,7 +1587,7 @@ inside, and the second version with the first of every choice inside.
 
 Measuring every choice made the work the product of the version counts along a
 path: a chain of inlined calls each passing a new indexed argument, e.g. the
-'res = r(ps[gi], n - 1)' of 'r', doubled per level on rv32i, 1.5 s at depth
+'res = r(ps[gi], n - 1)' of 'r', doubled per level on rv32i, 0.46 s at depth
 12 and 51 s at depth 20; now 5 ms at either. Taking the first inside a version
 cost 0.17% of the rv32i code of the tests (175164 to 175460 instructions, with
 their options and with '--checks=noub'), 1 instruction less on x86_64, and 10
@@ -1591,8 +1611,10 @@ or the index in a 'let' avoids it.
 ### 5.3 State: each version starts from the same machine
 
 A version changes more than the lines it emits. 'machine::version_scope' and
-'compile_toc::emit_most_efficient' save what it changes and put it back when the
-version ends, also when an error unwinds it; 1.4 lists it by owner. The routines
+'compile_toc::version_scope' save what it changes and put it back when the
+version ends, also when an error unwinds it, and
+'compile_toc::emit_most_efficient' sets the end state of the kept version
+again; 1.4 lists it by owner. The routines
 marked used ('machine::mark_used') are a set of values like the registers held,
 so those of a dropped version or of a dry run are dropped.
 
@@ -1661,8 +1683,11 @@ rv32i    a base register and a 12-bit offset; an index, a scale and a larger
          displacement are added into a register right before the access
 ```
 
-So the front end never asks how an access is encoded, it only asks the
-backend which scales it can lower ('can_lower_index_scale'). The operand holds
+So the path walk never asks how an access is encoded, it only asks the
+backend which scales it can lower ('can_lower_index_scale'); an inlined call
+asks whether the target has base + index addressing
+('has_indexed_addressing') to decide whether to try folding an indexed
+argument (5.1). The operand holds
 one index register; the second run-time index of a path needs the address so
 far in a register first.
 
@@ -1751,9 +1776,9 @@ displacement ('compile_without_trailing_addend'):
     mov qword [r15 + r14 + 24], 7     8 for 'x' and 16 for the '+ 1'
 ```
 
-Only without the 'upper', 'lower' and 'overflow' checks: a check compares the
-whole index with the array size, so with '--checks=upper' the index is 'j + 1'
-in the register:
+Only without the 'upper', 'lower' and 'overflow' checks: a bounds check
+compares the whole index with the array size and the overflow check tests the
+'+ 1' itself, so with '--checks=upper' the index is 'j + 1' in the register:
 
 ```text
     mov r14, qword [rbp + 584]
@@ -1843,10 +1868,11 @@ path_address::indexed_element         a run-time index, its register and the
 path_address::fold_indexed_address    the second index
 path_address::compile_index           the bounds check and the '+ c' of 6.4
                                       (_impl)
-stmt_identifier::operand_of           a path without an index or an address
+stmt_identifier::info_at_address     a path without an index or an address
                                       in a slot is not walked
                                       ('needs_compile_lea'), its operand is
                                       what the name resolves to
+                                      ('operand_of' returns it)
 machine_x86_64::lower_address, machine_rv32i::lower_address
                                       what the target encodes
 ```
@@ -1970,8 +1996,9 @@ context of the phase that reads the table, e.g. 'definitions' on 'parse_toc'
 and 'layout' on 'compile_toc'. A table without an accessor is asked through
 a context: the parse, the one phase that reads them, asks 'parse_toc' for
 'where' and 'source_of' (the source locations) and 'current_definition' (the
-definition order); both phases ask 'toc' for the two answers of
-'ident_resolver', 'resolve_declared' and 'storage_of'.
+definition order); both phases ask 'toc' for two answers of
+'ident_resolver', 'resolve_declared' and 'storage_of', and 'compile_toc' also
+uses its 'resolve_var' when it places a declaration.
 
 The phase is the type of the context: the parse-time constructors take a
 'parse_toc', which declares names without storage, adds definitions and
@@ -1991,7 +2018,7 @@ ones its callees need; one context with a run-time phase, each method of one
 phase asserted it at run time and a declaration branched on it.
 
 Cost: 'toc.hpp' holds about 4k lines; 'toc' has 12 public methods,
-'parse_toc' 28 and 'compile_toc' 29, grouped by the maps above the classes;
+'parse_toc' 28 and 'compile_toc' 30, grouped by the maps above the classes;
 a node can reach every table its phase reads through its context. A function
 that both phases run takes the base, so it cannot ask for what only one phase
 has, e.g. the listing indent.
@@ -2187,8 +2214,9 @@ What depends on the target is listed here, nothing else does:
    'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where
    'arrays_equal' needs the 'rdi' that 'exit' holds, and a check may hold
    such a register too: 'array_copy(a[i], a[i << k], 2)' is accepted by
-   default and rejected with 'overlap', whose check holds the 'rcx' the
-   copy needs; and where an inlined
+   default and rejected on x86_64 with 'overlap': the checked copy is a
+   'rep movsb' that counts in the 'rcx' which the shift count 'k' needs;
+   and where an inlined
    recursion that nests as deep at every call ends in the check of a body
    without a call (1.5 item 2): x86_64 runs out of registers at a level
    rv32i reaches, so an error at that level is accepted on x86_64 where
@@ -2266,15 +2294,15 @@ constants out of range, and the code the run-time checks.
 
 | class | example | how | option | tests |
 |---|---|---|---|---|
-| uninitialized read | 'var x = x', 'res' read before it is set | rejected ('stmt_def_var' for a declaration; definite assignment of the result, 'ub_assigned.hpp', 3.10) | always | 0095, 0096, 0455, 0456, 1289-1291 |
+| uninitialized read | 'var x = x', 'res' read before it is set | rejected ('toc' when it resolves a name in its own initializer, 'name_in_initializer' in 'stmt_def_var.hpp'; definite assignment of the result, 'ub_assigned.hpp', 3.10) | always | 0095, 0096, 0455, 0456, 1289-1291 |
 | an argument sharing bytes with another argument that the call writes | 'f(a, a)' with 'f' writing 'p.x' and reading 'q.x' | rejected ('stmt_call::assert_no_shared_storage', 4.2) | always | 0517, 0633, 0667 |
 | a result or a global sharing storage with an argument | 'p = f(p)' with 'f' writing its result before it reads 'p', 'f(g)' with 'f' using the global 'g' | rejected ('stmt_call::assert_no_shared_storage', 3.6, 4.2) | always | 0514-0516, 0518, 0519, 0930 |
-| a value written in parts reading a part written before it | 'p = {p.y, p.x}', 'q = {{1}, q.a[3]}', 'g = {7, gx()}' | rejected ('stmt_assign_var', the 'write_plan' of 'expr_type.hpp', 3.7) | always | 1590-1594, 1616, 1617, 1626 |
+| a value written in parts reading a part written before it | 'p = {p.y, p.x}', 'q = {{1}, q.a[3]}', 'g = {7, gx()}' | rejected ('expr_any::assert_parts_not_clobbered' on the 'write_plan' of 'expr_type.hpp', 3.7) | always | 1590-1594, 1616, 1617, 1626 |
 | evaluation order | 'f(arr[i], h(i))', 'i == h(i)' with 'h' writing 'i' | evaluation is left to right; an argument, a side of a comparison or a bulk or io argument that a call in a later one may write is rejected ('assert_not_written_later'), an arithmetic list reads each operand at its place; a destination that the value reads, also through a call, is written last ('reaches_destination'), 3.1 | always | 1618-1621, 1623, 1624, 1658; accepted: 1612-1615, 1622, 1625, 1660, 1684 |
 | narrowing | 'b = w' with 'b' an 'i8' and 'w' an 'i16' | rejected ('statement::assert_not_narrowed' through 'compile_checked' and 'fold_checked'); a conversion such as 'i8(w)' wraps on purpose (1.7) | always | 0715, 0845, 0854, 1005, 1006, 1008, 1010, 1011 |
 | a constant out of range | 'a[9]' of 'a = i8[4]', 'x / 0', 'x << 70' | rejected ('is_constant_index_in_bounds' for an index, 'assert_constant_range' for the range of a bulk or io built-in, 'expr_arith::assert_constant_operand' for a divisor or a shift count, at a fold and at a constant step, 1.7) | always | 0298, 0299, 0740-0742, 1107, 1108, 2197, 2199-2201 |
 | a constant expression that overflows | '0x7fffffffffffffff + 1' | rejected ('fold'), else it wraps | 'overflow' | 0984, 0991, 0999 |
-| array index out of bounds | 'a[i]' | run time ('machine::check_bounds' from 'stmt_identifier::compile_index', the range of a bulk operation or an io built-in ('bulk_operands', 'stmt_builtin_io') and the count of a 'foo') | 'upper', 'lower' | 0295, 0296, 0300-0302, 0617, 0618, 1342 |
+| array index out of bounds | 'a[i]' | run time ('machine::check_bounds' from 'stmt_identifier::path_address::compile_index', the range of a bulk operation or an io built-in ('bulk_operands', 'stmt_builtin_io') and the count of a 'foo') | 'upper', 'lower' | 0295, 0296, 0300-0302, 0617, 0618, 1342 |
 | division by zero and 'MIN / -1', also of '%' | 'a / b' | run time ('machine::divide' from 'expr_arith::emit_operation', not for a constant divisor other than -1); a constant 'MIN / -1' is rejected ('fold'), the 64-bit one also without the check, it has no value | 'division' | 0954-0957, 1757-1759 |
 | shift count below zero or not below the width | 'a << n' | run time ('machine::shift' with 'check_options::shift', from 'expr_arith::emit_operation') | 'shift' | 0964-0966 |
 | signed overflow | 'a + b' | run time ('machine::add_subtract', 'multiply' and 'unary' with 'toc::overflow_check') | 'overflow' | 0977, 0978, 0983 |
@@ -2438,6 +2466,7 @@ outside 'src' included:
   other fuzzers read from it),
   'qa/fuzz/fuzz-options.py', 'qa/fuzz/fuzz-combos.py' and
   'qa/coverage/test-cli.sh' (the check names; each check must change the
-  code of its '2145.baz'), and a scenario of 'qa/fuzz/fuzz-ub.py' that
+  code of its '2145.baz'), a scenario of 'qa/fuzz/fuzz-ub.py' that
   reaches the failure with its row in the mutant list of
-  'qa/fuzz/fuzz-ub.sh'
+  'qa/fuzz/fuzz-ub.sh', and the reference models of 'qa/fuzz/fuzz-whole.py'
+  and 'qa/fuzz/fuzz-versions.py' where they generate the operation
