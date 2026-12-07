@@ -473,7 +473,7 @@ class program final {
     // the last open file reads on, an include of a new file opens it, a
     // file without more includes parses its definitions and is closed; the
     // files are a stack, not nested calls, so an include is no level of the
-    // nesting limit
+    // nesting limit ('parse_toc::parse_nesting_scope')
     [[nodiscard]] static auto parsed_files(parse_toc& tc, source_files& files)
         -> std::vector<parsed_file> {
 

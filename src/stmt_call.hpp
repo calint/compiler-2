@@ -2008,7 +2008,7 @@ class stmt_call final : public statement {
         // note: the built-ins that parse like a call, e.g. 'exit' and the io
         //       functions, are nodes of their own ('stmt_builtin_*')
 
-        const call_site call{site(tc)};
+        const call_site call{make_call_site(tc)};
 
         machine& x{tc.machine()};
 
@@ -2435,6 +2435,20 @@ class stmt_call final : public statement {
         return method_dot_tk_.has_value();
     }
 
+    // what 'inline_call' and 'noinline_call' need of this call
+    [[nodiscard]] auto make_call_site(const toc& tc) const -> call_site {
+        return {
+            .tk{tok()},
+            .name_tk{callee_name_token()},
+            .begin_tk{call_begin_token()},
+            .close_paren_tk{close_paren_tk_},
+            .source{trimmed_source(*this)},
+            .args{args_},
+            .func{func_},
+            .places{argument_places(tc)},
+        };
+    }
+
     // 'param_index' is none for the result destination
     [[nodiscard]] auto make_reference(const toc& tc,
                                       const std::optional<size_t> param_index,
@@ -2690,20 +2704,6 @@ class stmt_call final : public statement {
         func_ = instance.func;
 
         return std::nullopt;
-    }
-
-    // what 'inline_call' and 'noinline_call' need of this call
-    [[nodiscard]] auto site(const toc& tc) const -> call_site {
-        return {
-            .tk{tok()},
-            .name_tk{callee_name_token()},
-            .begin_tk{call_begin_token()},
-            .close_paren_tk{close_paren_tk_},
-            .source{trimmed_source(*this)},
-            .args{args_},
-            .func{func_},
-            .places{argument_places(tc)},
-        };
     }
 
     // e.g. 'f', 'lst.add' or 'point.at'

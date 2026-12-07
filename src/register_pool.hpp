@@ -30,6 +30,7 @@ class register_pool final {
     // a source location
     enum class holder_kind : uint8_t { scratch, named, backend };
 
+    // an allocated register, kept in the order of allocation
     struct allocation {
         size_t index{};
         // where it was allocated, 'indent' is the indent of that code
@@ -74,8 +75,8 @@ class register_pool final {
     }
 
     // the register of the last allocation, freeing is in reverse order
-    auto pop(const size_t index) -> void {
-        assert(top().index == index);
+    auto pop() -> void {
+        const size_t index{top().index};
 
         allocations_.pop_back();
 

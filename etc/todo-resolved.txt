@@ -1,6 +1,39 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 604 (2026-12-07, bug hunts: the blind spots of the fuzzers;
+    the preconditions of the passes on the emitted lines; design
+    simplification; newcomer walk of 'var x = a[i] + f(b)')
+    => blind spots: no defect; 'fuzz-coverage.py' shows 81 of 81 constructs,
+       so about 120 hand-written programs of combinations no generator
+       makes and three differential generators (spellings of a leaf in 17
+       contexts the spelling mode lacks, about 9000 programs; deep mixed
+       expressions under inline masks and 5 to 8 option sets, about 2700;
+       rv32i 12-bit immediate edges, about 3000 operations), each on x86_64
+       and rv32i, inlined and 'noinline', '--nopt' and '--versions'
+    => line passes: no reachable wrong result; listings of every test on 14
+       configurations scanned (2438 rewritten retests per x86_64
+       configuration: no flag reader before a writer on either path; no
+       data in text; no '$' outside shortened symbols), runs of the default
+       against '--nopt' and '--versions=first' against 'last'; three latent
+       assumptions now asserted: no conditional branch right after a
+       rewritten retest ('remove_retests', the class comment says the flags
+       after the branch are not read first), no 'switch_section' inside a
+       'capture' (a dropped version does not restore the section), data
+       only outside the text section ('assembler::add_data', and
+       'add_data_record' of rv32i)
+    => design: one 'assembler::comment' (the overload with a location was
+       the same text with a '[location] ' prefix); 'pop_allocation' and
+       'register_pool::pop' free the top allocation at its own site, the
+       callers passed that site and index back
+    => newcomer walk: 9 places, comments and one rename ('stmt_call::site'
+       to 'make_call_site', 'site' is an 'emit_site'); the stale site of
+       'held_registers'; 'main.cpp' says 'README N' is a section of
+       'etc/docs/README.md'
+    => not done: an assert that no code follows 'optimize' (needs a flag),
+       the 7 small candidates of the design agent, both in 'etc/todo.txt'
+       round 604
+    => listings equal to round 603 on every case
 [x] easy: round 603 (2026-12-07, final sweep of 'src/', 6 reviewers, one
     slice each, every line read, differential runs x86_64 against rv32i,
     folded against run time, inlined against noinline; 'fuzz-all.sh 1

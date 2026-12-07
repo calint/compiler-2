@@ -1,7 +1,8 @@
 // the driver: reads the options, makes the backend that '--target' names,
 // compiles the program and writes the output, or prints the first error with
 // its source line; it reads from 'main' at the end upwards: 'parse_options',
-// 'compile_file', 'compile_to_stdout', which makes the 'program'
+// 'compile_file', 'compile_to_stdout', which makes the 'program'; 'README N'
+// in the comments of the sources is a section of 'etc/docs/README.md'
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -122,6 +123,7 @@ constexpr std::array<target_name, 4> target_names{
     },
 };
 
+// a value of '--versions'
 struct kept_version_name {
     machine::kept_version kind{};
     std::string_view text;
@@ -140,6 +142,7 @@ struct report_options {
     bool registers{};
 };
 
+// a value of '--report' and the flag of 'report_options' it sets
 struct report_name {
     std::string_view text;
     bool report_options::* member{};
@@ -150,6 +153,8 @@ constexpr std::array<report_name, 1> report_names{
     report_name{.text{"registers"}, .member{&report_options::registers}},
 };
 
+// the command line as parsed, an empty option takes its default where it is
+// read, e.g. in 'make_target_options'
 struct options {
     // the default is 'default_src_file_name'
     std::optional<std::string_view> src_file_name;

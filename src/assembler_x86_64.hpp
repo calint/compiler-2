@@ -235,19 +235,12 @@ class assembler_x86_64 final : public assembler {
         add_text(std::format("{}{}", comment_start(indent), text));
     }
 
-    auto comment(const size_t indent, const std::string_view location,
-                 const std::string_view text) -> void override {
-
-        add_text(
-            std::format("{}[{}] {}", comment_start(indent), location, text));
-    }
-
     auto data(const size_t element_size_bytes,
               const std::span<const int64_t> values) -> void override {
 
         const std::string_view directive{data_directive(element_size_bytes)};
 
-        add_text(data_text(directive, values));
+        add_data(data_text(directive, values));
     }
 
     auto define_constant(const std::string_view name, const int64_t value)
@@ -258,7 +251,7 @@ class assembler_x86_64 final : public assembler {
 
     auto reserve(const size_t size_bytes) -> void override {
         for_each_chunk(size_bytes, [&](const size_t chunk_bytes) -> void {
-            add_text(std::format("resb {}", chunk_bytes));
+            add_data(std::format("resb {}", chunk_bytes));
         });
     }
 
@@ -268,12 +261,12 @@ class assembler_x86_64 final : public assembler {
     auto string_data(const std::string_view bytes) -> void override {
         const std::string text{escaped_text(bytes, "\"`", "\\x{:02x}")};
 
-        add_text(std::format("db `{}`", text));
+        add_data(std::format("db `{}`", text));
     }
 
     auto zero_data(const size_t size_bytes) -> void override {
         for_each_chunk(size_bytes, [&](const size_t chunk_bytes) -> void {
-            add_text(std::format("times {} db 0", chunk_bytes));
+            add_data(std::format("times {} db 0", chunk_bytes));
         });
     }
 

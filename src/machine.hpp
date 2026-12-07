@@ -239,6 +239,7 @@ class machine {
         check_options checks{};
     };
 
+    // what the output measured, see 'statistics'
     struct output_statistics {
         assembler::optimization_counts optimizations{};
         std::vector<assembler::function_summary> noinline_functions;
@@ -445,8 +446,8 @@ class machine {
     // the registers a front-end step allocates and holds until it ends: the
     // scratch registers of its operands, e.g. the address registers of a
     // path, and a register it needs by name, e.g. that of the exit code; it
-    // frees them in reverse when it goes out of scope, with the site it was
-    // made with, and what was allocated after them is freed by then. like
+    // frees them in reverse when it goes out of scope, each at the site of
+    // its allocation, and what was allocated after them is freed by then. like
     // 'operation_scope' for the backend, but it frees only what was added to
     // it
     //
@@ -516,8 +517,7 @@ class machine {
         // live
         auto free() -> void {
             for (const operand& reg : registers_ | std::views::reverse) {
-                // the comment of the free is at the site of the allocation
-                const register_pool::allocation entry{
+                const register_pool::allocation& entry{
                     machine_.state_.registers.top(),
                 };
 
@@ -527,8 +527,7 @@ class machine {
                 assert(entry.holder != register_pool::holder_kind::backend);
                 assert(entry.index == machine_.pool_index(reg.register_name()));
 
-                machine_.pop_allocation({entry.src_loc_tk, entry.indent},
-                                        entry.index);
+                machine_.pop_allocation();
             }
 
             registers_.clear();
@@ -701,11 +700,7 @@ class machine {
             assert(pool.allocations().size() >= saved_count_);
 
             while (pool.allocations().size() > saved_count_) {
-                // the comment of the free is at the site of the allocation
-                const register_pool::allocation entry{pool.top()};
-
-                machine_.pop_allocation({entry.src_loc_tk, entry.indent},
-                                        entry.index);
+                machine_.pop_allocation();
             }
 
             pool.restore_unavailable(saved_mask_);
@@ -751,6 +746,7 @@ class machine {
         bool lower_checked{};
     };
 
+    // a constant factor of 'multiply' at its width, see 'classify_factor'
     struct constant_factor {
         factor_kind kind{};
         // the factor with the bits above the width cleared
@@ -1307,7 +1303,7 @@ class machine {
 
         const std::string location{locations_.for_comment(site.src_loc_tk)};
 
-        output.comment(site.indent, location, line);
+        output.comment(site.indent, std::format("[{}] {}", location, line));
     }
 
     template <typename... args_t>
@@ -2500,7 +2496,9 @@ class machine {
         assert(state_.registers.top().holder ==
                register_pool::holder_kind::backend);
 
-        pop_allocation({token{}, 0}, pool_index(register_name));
+        assert(state_.registers.top().index == pool_index(register_name));
+
+        pop_allocation();
     }
 
     // the register 'name' is allocated or protected, it may hold a live value
@@ -2642,14 +2640,15 @@ class machine {
         return *index;
     }
 
-    // registers are freed in reverse order of allocation, the comment
-    // names the register as the report does
-    auto pop_allocation(const emit_site site, const size_t index) -> void {
-        comment(site, "free {} register {}",
-                holder_text(state_.registers.top().holder),
-                register_display_name(index));
+    // registers are freed in reverse order of allocation, the comment is at
+    // the site of the allocation and names the register as the report does
+    auto pop_allocation() -> void {
+        const register_pool::allocation entry{state_.registers.top()};
 
-        state_.registers.pop(index);
+        comment({entry.src_loc_tk, entry.indent}, "free {} register {}",
+                holder_text(entry.holder), register_display_name(entry.index));
+
+        state_.registers.pop();
     }
 
     // scratch, named and backend allocations share one stack, each is

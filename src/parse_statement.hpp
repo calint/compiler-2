@@ -537,6 +537,7 @@ inline auto parse_operand(parse_toc& tc, tokenizer& tz, unary_ops uops,
     return std::move(std::get<std::unique_ptr<stmt_identifier>>(parsed));
 }
 
+// a statement of a block, described at its declaration ('decouple.hpp')
 inline auto parse_statement(parse_toc& tc, tokenizer& tz, const token& tk)
     -> std::unique_ptr<statement> {
 

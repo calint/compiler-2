@@ -10,6 +10,22 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 604, design simplification) candidates too small for the
+    round, each a few lines in one place
+    1. merge 'range_of' into 'range_to_check' ('bulk_operands.hpp')
+    2. derive 'access_path::has_run_time_index_' from the steps instead of
+       keeping it
+    3. 'node_operand::index_only_place' as a bool, it repeats
+       'node->bare_path()'
+    4. fold 'noinline_call::compile_arguments_and_call' into
+       'compile_with_arguments'
+    5. move 'call_site::add_call_frame' into 'inline_call'
+    6. 'generic_type_info::fields_tk' a token, not an optional
+    7. drop the parameter of 'emit_stderr_write', both callers pass 1
+[ ] easy: (round 604, the line passes) nothing asserts that no code is added
+    after 'optimize' and 'resolve_jumps' (the comment of 'jumps_resolved_'
+    states it); code added then would skip the passes and an rv32i jump
+    would not grow; an assert needs a flag of the base set in 'optimize'
 [p] easy: (round 603, final sweep of 'src/') need approval: three messages
     and listings, each changes expected files
     1. R1-4: a built-in type where a name stands says "e.g. 'a void'", and

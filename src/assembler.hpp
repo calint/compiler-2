@@ -83,7 +83,8 @@
 //
 // tests removed by 'remove_retests', after 'remove_copies', on x86_64: the
 // branch after a test of what a 'setcc' just stored reads the flags of the
-// comparison, with no such label in between:
+// comparison, with no such label in between; no instruction after the branch
+// reads the flags before it sets them:
 //
 //     sete r15b
 //     test r15b, r15b
@@ -107,6 +108,7 @@ class assembler {
         bool conditional{};
     };
 
+    // a line of the output and what the optimizations read of it
     struct line {
         std::string text;
         // the label the line defines, empty for other lines
@@ -231,10 +233,6 @@ class assembler {
 
     virtual auto comment(const size_t indent, const std::string_view text)
         -> void = 0;
-
-    // 'location' is the source the comment is about, as 'file:line:column'
-    virtual auto comment(const size_t indent, const std::string_view location,
-                         const std::string_view text) -> void = 0;
 
     virtual auto data(const size_t element_size_bytes,
                       const std::span<const int64_t> values) -> void = 0;
@@ -425,11 +423,25 @@ class assembler {
 
     // e.g. back to the code after the data of a failure handler
     auto switch_section(const section which) -> void {
+        // note: a dropped version does not restore the section
+
+        assert(not is_capturing());
+
         current_section_ = which;
         add_text(std::string{section_directive(which)});
     }
 
   protected:
+    // a line of data, 'record' the target's form of it; the passes take a line
+    // without code size as one that executes nothing
+    auto add_data(std::string text,
+                  const std::optional<size_t> record = std::nullopt) -> void {
+
+        assert(current_section_ != section::text);
+
+        add_line(std::move(text), 0, record);
+    }
+
     // 'text' is the instruction of 'jump' without indentation, 'record' the
     // target's form of a branch
     auto add_jump(const size_t indent, const std::string_view text,
@@ -883,12 +895,23 @@ class assembler {
             // the two instructions executed right before 'l'
             line* set{};
             line* test{};
+            // the instruction before 'l' is a branch that reads the flags of
+            // 'set'
+            bool is_after_retest{};
             for (line& l : lines_of(run)) {
                 if (l.code_size == 0) {
                     continue;
                 }
 
                 const bool is_branch{l.jump and l.jump->conditional};
+
+                // note: the flags after a rewritten branch are those of
+                //       'set', not of the test; a branch on a bool is the last
+                //       reader of its test
+
+                assert(not is_after_retest or not is_branch);
+
+                is_after_retest = false;
 
                 if (set != nullptr and is_branch and
                     retest_branch(*set, *test, l)) {
@@ -898,6 +921,7 @@ class assembler {
 
                     // note: the next instructions see 'set' before 'l'
                     test = set;
+                    is_after_retest = true;
                 }
 
                 set = test;

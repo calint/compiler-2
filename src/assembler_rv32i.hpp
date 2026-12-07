@@ -303,23 +303,16 @@ class assembler_rv32i final : public assembler {
             std::format("{}{} {}", indentation(indent), comment_marker_, text));
     }
 
-    auto comment(const size_t indent, const std::string_view location,
-                 const std::string_view text) -> void override {
-
-        add_text(std::format("{}{} [{}] {}", indentation(indent),
-                             comment_marker_, location, text));
-    }
-
     auto data(const size_t element_size_bytes,
               const std::span<const int64_t> values) -> void override {
 
         const std::string_view directive{data_directive(element_size_bytes)};
 
-        add_record(data_text(directive, values), 0,
-                   data_values{
-                       .element_size_bytes{element_size_bytes},
-                       .values{values.begin(), values.end()},
-                   });
+        add_data_record(data_text(directive, values),
+                        data_values{
+                            .element_size_bytes{element_size_bytes},
+                            .values{values.begin(), values.end()},
+                        });
     }
 
     auto define_constant(const std::string_view name, const int64_t value)
@@ -345,18 +338,18 @@ class assembler_rv32i final : public assembler {
 
         const std::string text{escaped_text(bytes, "\"", "\\{:03o}")};
 
-        add_record(std::format(".ascii \"{}\"", text), 0,
-                   data_values{
-                       .element_size_bytes{1},
-                       .values{std::move(values)},
-                   });
+        add_data_record(std::format(".ascii \"{}\"", text),
+                        data_values{
+                            .element_size_bytes{1},
+                            .values{std::move(values)},
+                        });
     }
 
     auto zero_data(const size_t size_bytes) -> void override {
-        add_record(std::format(".zero {}", size_bytes), 0,
-                   zero_fill{
-                       .size_bytes{size_bytes},
-                   });
+        add_data_record(std::format(".zero {}", size_bytes),
+                        zero_fill{
+                            .size_bytes{size_bytes},
+                        });
     }
 
     //
@@ -1052,6 +1045,11 @@ class assembler_rv32i final : public assembler {
     //
     // class methods
     //
+
+    auto add_data_record(std::string text, record structured) -> void {
+        const size_t index{records_.add(std::move(structured))};
+        add_data(std::move(text), index);
+    }
 
     auto add_instruction(const size_t indent, instruction ins) -> void {
         assert(has_valid_immediate(ins));
