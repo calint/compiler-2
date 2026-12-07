@@ -171,7 +171,7 @@ struct target_description {
 //                  'check_frame_capacity'; 'call_function' checks the stack
 //   versions       'emit_most_efficient', 'dry_run', 'is_dry_run'
 //   comments       'comment'
-//   target         'default_type', 'address_size_bytes',
+//   target         'builtins', 'default_type', 'address_size_bytes',
 //                  'has_indexed_addressing', 'can_lower_index_scale',
 //                  'address_space_bytes', 'sector_size_bytes',
 //                  'foo_counter_in_memory', 'frame_base_register',

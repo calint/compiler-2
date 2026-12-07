@@ -34,7 +34,7 @@
 // through 'assembler_rv32i'; the targets derive from it: 'rv32i' is
 // 'machine_rv32i_linux' for linux in qemu user mode, 'rv32i-qemu' and
 // 'rv32i-fpga' are 'machine_rv32i_qemu' and 'machine_rv32i_fpga', which share
-// 'machine_rv32i_bare_metal'. the formatter sorts the functions by name, so
+// 'machine_rv32i_bare_metal'; the formatter sorts the functions by name, so
 // by topic they are:
 //
 //   registers    'machine' allocates them, here the order
@@ -1305,8 +1305,7 @@ class machine_rv32i : public machine {
 
         assembler_.la(0, base, variables_label_);
 
-        assembler_.addi(0, base, base,
-                        static_cast<int64_t>(variables_base_past_vars_bytes_));
+        assembler_.addi(0, base, base, variables_base_past_vars_bytes_);
     }
 
     auto finish_target() -> void override {

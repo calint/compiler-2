@@ -16,11 +16,11 @@ done
 
 # the sources have every '[[nodiscard]]' and 'const' that 'fix-source.py' adds
 echo "fix-source.py"
-./fix-source.py | tee /dev/stderr |
-    grep -q "^0 '\[\[nodiscard\]\]' and 0 'const' to add$" || {
+if ! ./fix-source.py | tee /dev/stderr |
+    grep -q "^0 '\[\[nodiscard\]\]' and 0 'const' to add$"; then
     echo "run 'qa/lint/fix-source.py --apply'" >&2
     exit 1
-}
+fi
 
 # the shell scripts keep the layout of 'shfmt -i 4', the tree-sitter grammar
 # has its own

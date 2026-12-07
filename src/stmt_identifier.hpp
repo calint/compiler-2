@@ -222,8 +222,8 @@ struct lea_request {
 // reaches ('accessed_bytes_', the whole array after a run-time index), the
 // compile resolves the root again in the current scopes and steps the fields;
 // a path with an index or an address held in a slot is then walked into one
-// memory operand ('compile_lea', see 'etc/docs/README.md' chapter 6); a path
-// that names a constant has no storage
+// memory operand ('compile_lea', see README chapter 6); a path that names a
+// constant has no storage
 class stmt_identifier final : public statement {
     // what an indexed path reaches: the element, or from it to the end of
     // the array, e.g. the 'g[1]' of 'array_copy(s, g[1], 3)'

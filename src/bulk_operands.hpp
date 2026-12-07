@@ -289,11 +289,11 @@ class bulk_operands final {
             return range;
         }
 
-        // the range from the start of 'array': 'start' holds a run-time
-        // start, which the walk of the address checked up to the length,
-        // 'count_register' a run-time count, none for a constant one;
-        // 'count_lower_checked' when an earlier range tested the count's sign
-        // the range of 'array' that a run-time check tests, none without one
+        // the range of 'array', from its start, that a run-time check tests,
+        // none without one; 'start' holds a run-time start, which the walk of
+        // the address checked up to the length, 'count_register' a run-time
+        // count, none for a constant one; 'count_lower_checked' when an earlier
+        // range tested the count's sign
         [[nodiscard]] auto
         range_to_check(const stmt_identifier& array,
                        const std::optional<operand>& start,

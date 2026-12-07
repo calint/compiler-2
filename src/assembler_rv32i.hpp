@@ -664,12 +664,6 @@ class assembler_rv32i final : public assembler {
         register_op(indent, op::or_op, rd, rs1, rs2);
     }
 
-    auto ori(const size_t indent, const std::string_view rd,
-             const std::string_view rs1, immediate value) -> void {
-
-        immediate_op(indent, op::ori, rd, rs1, std::move(value));
-    }
-
     auto register_op(const size_t indent, const op code,
                      const std::string_view rd, const std::string_view rs1,
                      const std::string_view rs2) -> void {

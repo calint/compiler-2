@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 603 (2026-12-07, final sweep of 'src/', 6 reviewers, one
+    slice each, every line read, differential runs x86_64 against rv32i,
+    folded against run time, inlined against noinline; 'fuzz-all.sh 1
+    607001' clean)
+    => no bug and no design finding
+    => nits applied: the 'ori' wrapper of 'assembler_rv32i' had no caller;
+       a cast 'immediate' does not need; 'builtins' in the groups of the
+       'machine' comment; three comments reflowed or reordered
+       ('range_to_check', 'call_path_at', the copy comment of
+       'assert_no_shared_storage'); the one 'zip(iota, ...)' loop of
+       'stmt_call' indexed like its neighbors; two README references in the
+       short form; 'check-all.sh' passes the shfmt 3.15 check of itself
+    => not done: 'const auto' for the 'std::ranges::find' of 'checks_named'
+       (clang-tidy 'readability-qualified-auto' and AGENTS.md want the
+       pointer form); one constant for the message written twice in
+       'stmt_def_type' (two short literals read better); 'std::optional'
+       for the brace tokens of 'expr_type' (the empty token is an idiom too)
+    => need approval: R1-4, R1-9, R1-14, see 'etc/todo.txt' round 603
 [x] easy: round 602 (2026-11-26, the items of the triage of round 600 marked
     "should", asked for by the owner)
     => messages for what a newcomer writes in the first hour: a built-in

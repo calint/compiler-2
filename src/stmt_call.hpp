@@ -151,7 +151,7 @@ parse_array_param_argument(parse_toc& tc, tokenizer& tz,
 
 // the instance of a generic function that a call names, its type arguments
 // written, e.g. 'tz.to<name>()', or deduced from the arguments, e.g. 'f(x)' of
-// 'func f<T type>(s T)', see 'etc/docs/README.md' section 2.10
+// 'func f<T type>(s T)', see README 2.10
 //
 // 'written_instance' reads '<...>' and makes the instance before the
 // arguments are parsed. without '<' the call deduces: 'stmt_call' parses the
@@ -2261,9 +2261,9 @@ class stmt_call final : public statement {
         }
 
         for (size_t i{}; i < args_.size(); ++i) {
-            // a value or a constant is passed as a copy
             const std::optional<place>& arg_place{places.at(i)};
 
+            // a value or a constant is passed as a copy
             if (not arg_place) {
                 continue;
             }
@@ -2780,8 +2780,8 @@ class stmt_call final : public statement {
             });
         }
 
-        for (const auto [i, passed] :
-             std::views::zip(std::views::iota(size_t{}), places)) {
+        for (size_t i{}; i < places.size(); ++i) {
+            const std::optional<place>& passed{places.at(i)};
 
             // a value or a constant is passed as a copy
             if (not passed) {
