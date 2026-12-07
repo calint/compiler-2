@@ -3296,6 +3296,7 @@ baz_write:
 baz_bad_descriptor:
     mov rax, -9
     ret
+; free backend register rbp
 
 section .data
 align 16
@@ -3355,7 +3356,6 @@ align 16
 vars:
 resb 65536
 vars.end:
-; free backend register rbp
 
 ;           noinline functions:
 ;                    factorial: 1 body, 2 calls, 29 instructions

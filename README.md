@@ -272,10 +272,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9548           8238          27380
-C++                              1            240            132            890
+C/C++ Header                    64           9558           8251          27394
+C++                              1            240            137            890
 -------------------------------------------------------------------------------
-SUM:                            65           9788           8370          28270
+SUM:                            65           9798           8388          28284
 -------------------------------------------------------------------------------
 ```
 
@@ -5516,6 +5516,7 @@ baz_write:
 baz_bad_descriptor:
     mov rax, -9
     ret
+; free backend register rbp
 
 section .data
 align 16
@@ -5575,7 +5576,6 @@ align 16
 vars:
 resb 65536
 vars.end:
-; free backend register rbp
 
 ;           noinline functions:
 ;                    factorial: 1 body, 2 calls, 29 instructions

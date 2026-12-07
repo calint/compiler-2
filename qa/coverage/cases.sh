@@ -9097,3 +9097,9 @@ SRC=8544 && COMPERR
 SRC=8545 && COMPERR
 # a constant parameter named like a global type, where a type is written
 SRC=8546 && EXP=7 && RUN
+# a sized array parameter with 'mut', the message writes the parameter whole
+SRC=8550 && COMPERR
+# 'void' before the name, the example is 'a int'
+SRC=8551 && COMPERR
+# 'i64' before the name, the example is 'a int' where the target lacks 'i64'
+SRC=8552 && COMPERR

@@ -1,0 +1,4 @@
+
+8550.baz:2:17: an array parameter takes arrays of any size, write 'a mut i8[]'
+func f(a mut i8[4]) {}
+                ^

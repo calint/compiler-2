@@ -1,0 +1,4 @@
+# 'i64' before the name, the example is 'i64' where the target has it
+func f(i64 a) {}
+
+func main() {}

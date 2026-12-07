@@ -1,0 +1,4 @@
+# 'void' before the name, the example is a type a value can have
+func f(void a) {}
+
+func main() {}

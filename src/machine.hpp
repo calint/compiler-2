@@ -1444,11 +1444,13 @@ class machine {
     }
 
     // the code after the program: the handlers its checks branch to, then the
-    // routines that the code and the handlers call
+    // routines that the code and the handlers call; the variables base is
+    // freed after the last code, the comment of the free stays in the code
     auto emit_runtime() -> void {
         emit_used_failure_handlers();
         emit_used_routines();
         assert_used_routines_emitted();
+        free_backend_register(variables_base_register());
     }
 
     auto emit_string_data(const std::string_view bytes) -> void {
@@ -1491,12 +1493,10 @@ class machine {
         return target_.target_calls.arguments.front();
     }
 
-    // frees the variables base and asserts that the registers are
-    // balanced, runs the passes of 'assembler::optimize' over the output,
-    // then the target's last steps; called once at the end of the compile pass
+    // asserts that the registers are balanced, runs the passes of
+    // 'assembler::optimize' over the output, then the target's last steps;
+    // called once at the end of the compile pass
     auto finish() -> void {
-        free_backend_register(variables_base_register());
-
         // every operation freed what it allocated
         assert(state_.registers.is_empty());
         assert(state_.registers.unavailable_mask() == 0);
@@ -1628,7 +1628,7 @@ class machine {
     }
 
     // the header, the entry of the program and the variables base, held until
-    // 'finish', then the target's own setup
+    // the end of 'emit_runtime', then the target's own setup
     auto start() -> void {
         assembler& output{output_.get()};
 
@@ -2774,7 +2774,7 @@ class machine {
     }
 
     // a register the backend holds itself, which no source location asked
-    // for, e.g. the variables base from 'start' to 'finish'
+    // for, e.g. the variables base from 'start' to the end of 'emit_runtime'
     auto reserve_backend_register(const std::string_view register_name)
         -> void {
 

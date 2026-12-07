@@ -59,12 +59,16 @@ class stmt_def_func_param final : public statement {
 
             const std::optional<token> type_tk{read_declared_type(tc, tz)};
 
-            return {
+            syntax param{
                 .name_tk{name_tk},
                 .mut_tk{mut_tk},
                 .type_tk{type_tk},
-                .brackets{read_brackets(tz, type_tk)},
+                .brackets{},
             };
+
+            param.brackets = read_brackets(tz, param);
+
+            return param;
         }
 
       private:
@@ -72,9 +76,9 @@ class stmt_def_func_param final : public statement {
         // statics
         //
 
-        // 'type_tk' names the element type in the message
-        [[nodiscard]] static auto
-        read_brackets(tokenizer& tz, const std::optional<token>& type_tk)
+        // 'param', read up to its type, is written in the message
+        [[nodiscard]] static auto read_brackets(tokenizer& tz,
+                                                const syntax& param)
             -> std::optional<bracket_tokens> {
 
             const std::optional<token> open_bracket_tk{
@@ -91,10 +95,20 @@ class stmt_def_func_param final : public statement {
 
             // e.g. the '4' of 'a i8[4]', each size gets a body of its own
             if (not close_bracket_tk) {
+                std::string written{param.name_tk.text()};
+
+                if (param.mut_tk) {
+                    written += " mut";
+                }
+
+                if (param.type_tk) {
+                    written += std::format(" {}", param.type_tk->text());
+                }
+
                 throw compile_error{
                     tz, std::format("an array parameter takes arrays of any "
                                     "size, write '{}[]'",
-                                    type_tk ? type_tk->text() : "")};
+                                    written)};
             }
 
             return bracket_tokens{

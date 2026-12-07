@@ -1,0 +1,4 @@
+
+8551.baz:2:8: 'void' is a built-in type, a name comes before its type, e.g. 'a int'
+func f(void a) {}
+       ^~~~

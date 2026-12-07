@@ -831,6 +831,7 @@ func.print_num:
 5:
     li a0, -9
     jr a7
+# free backend register s0
 
 .data
 .balign 16
@@ -842,7 +843,6 @@ dat.end:
 vars:
 .zero 65536
 vars.end:
-# free backend register s0
 
 #           noinline functions:
 #                    print_num: 1 body, 1 call, 38 instructions, no reuse

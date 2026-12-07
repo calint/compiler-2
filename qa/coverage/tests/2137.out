@@ -1,4 +1,4 @@
 
-2137.baz:2:10: an array parameter takes arrays of any size, write '[]'
+2137.baz:2:10: an array parameter takes arrays of any size, write 'a[]'
 func f(a[4]) {
          ^

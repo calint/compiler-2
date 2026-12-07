@@ -26,18 +26,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     after 'optimize' and 'resolve_jumps' (the comment of 'jumps_resolved_'
     states it); code added then would skip the passes and an rv32i jump
     would not grow; an assert needs a flag of the base set in 'optimize'
-[p] easy: (round 603, final sweep of 'src/') need approval: three messages
-    and listings, each changes expected files
-    1. R1-4: a built-in type where a name stands says "e.g. 'a void'", and
-       on rv32i "e.g. 'a i64'", forms the next check rejects; build the
-       example only from a type a value has on the target, else 'a int'
-       (none of the 13 expected files with this message changes)
-    2. R1-9: 'func f(a[4])' says "write '[]'"; name the parameter: "write
-       'a[]'", "write 'a i8[]'" ('stmt_def_func_param::syntax::read_brackets')
-    3. R1-14: every x86_64 listing ends with '; free backend register rbp'
-       inside 'section .bss.vars' after 'vars.end:'; free the variables base
-       before 'reserve_variables' ('machine::finish'); every full listing
-       and the README listings change
 [ ] easy: (round 596, mutation tests of the calls and rules) code emitted
     under checks only is pinned by no case kind: 'LISTING' compiles
     without checks, 'DIFF' cases with '--checks' compare only the results

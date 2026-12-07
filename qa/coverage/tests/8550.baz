@@ -1,0 +1,4 @@
+# a sized array parameter with 'mut', the message writes the parameter whole
+func f(a mut i8[4]) {}
+
+func main() {}

@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: (round 603, final sweep of 'src/') need approval: three messages
+    and listings, each changes expected files
+    1. R1-4: a built-in type where a name stands says "e.g. 'a void'", and
+       on rv32i "e.g. 'a i64'", forms the next check rejects; build the
+       example only from a type a value has on the target, else 'a int'
+       (none of the 13 expected files with this message changes)
+    2. R1-9: 'func f(a[4])' says "write '[]'"; name the parameter: "write
+       'a[]'", "write 'a i8[]'" ('stmt_def_func_param::syntax::read_brackets')
+    3. R1-14: every x86_64 listing ends with '; free backend register rbp'
+       inside 'section .bss.vars' after 'vars.end:'; free the variables base
+       before 'reserve_variables' ('machine::finish'); every full listing
+       and the README listings change
+    => approved (2026-12-07); done (2026-12-07, round 605): 1. the example
+       is the type where 'get_type_or_throw' accepts it, else 'a int'
+       ('parse_toc::is_wider_than_target' shared with it); 2. the message
+       writes the parameter up to its type, 'mut' included ('a mut i8[]');
+       3. 'emit_runtime' frees the variables base after the last code, the
+       comment ends the code; tests 8550 to 8552 (8552 with an rv32i
+       expected file), 1482 and 2137 updated; 'prog.s',
+       'etc/codegen-inefficiencies.s' and 'README.md' regenerated; listings
+       and errors of every test on x86_64 and rv32i equal to round 604 but
+       for the moved comment and these 5 cases
 [x] easy: round 604 (2026-12-07, bug hunts: the blind spots of the fuzzers;
     the preconditions of the passes on the emitted lines; design
     simplification; newcomer walk of 'var x = a[i] + f(b)')

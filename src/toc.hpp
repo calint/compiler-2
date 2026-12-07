@@ -2757,12 +2757,23 @@ class parse_toc final : public toc {
         // a value would hide the type only in some places, e.g. 'i8(300)'
         // still converts after 'var i8 = 3'
         if (types().is_builtin(name_tk.text())) {
-            throw compile_error{name_tk,
-                                std::format("{} is a built-in type, a name "
-                                            "comes before its type, e.g. "
-                                            "'a {}'",
-                                            in_quotes(name_tk.text()),
-                                            name_tk.text())};
+            const type& tp{types().get(name_tk.text())};
+
+            // the example is a declaration 'get_type_or_throw' accepts
+            const bool is_value_type{
+                not tp.is_same(builtins().void_type()) and
+                    not is_wider_than_target(tp),
+            };
+
+            const std::string_view example{
+                is_value_type ? name_tk.text() : "int",
+            };
+
+            throw compile_error{
+                name_tk, std::format("{} is a built-in type, a name "
+                                     "comes before its type, e.g. "
+                                     "'a {}'",
+                                     in_quotes(name_tk.text()), example)};
         }
 
         // a value would hide a type parameter only in some places, e.g.
@@ -2876,12 +2887,7 @@ class parse_toc final : public toc {
                 std::format("{} is not a type of a value", in_quotes(name))};
         }
 
-        // the default type is the widest integer the target computes with,
-        // e.g. 32 bits on rv32i; in bytes, since it is as wide as 'i64' to
-        // the rules ('type::is_wider_than')
-        const type& widest{builtins().default_type()};
-
-        if (tp.is_builtin() and tp.size_bytes() > widest.size_bytes()) {
+        if (is_wider_than_target(tp)) {
             throw compile_error{
                 type_tk,
                 std::format("{} is not available on this target, use 'i32' "
@@ -2992,6 +2998,14 @@ class parse_toc final : public toc {
             std::format("type {} of {} B is too large, the target allows at "
                         "most {} B",
                         in_quotes(tp.name()), tp.size_bytes(), max_bytes - 1)};
+    }
+
+    // a built-in wider than the default type, e.g. 'i64' on rv32i; the
+    // default type is the widest integer the target computes with, in bytes,
+    // since it is as wide as 'i64' to the rules ('type::is_wider_than')
+    [[nodiscard]] auto is_wider_than_target(const type& tp) const -> bool {
+        const type& widest{builtins().default_type()};
+        return tp.is_builtin() and tp.size_bytes() > widest.size_bytes();
     }
 };
 

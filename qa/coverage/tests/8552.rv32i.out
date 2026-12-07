@@ -1,0 +1,4 @@
+
+8552.baz:2:8: 'i64' is a built-in type, a name comes before its type, e.g. 'a int'
+func f(i64 a) {}
+       ^~~
