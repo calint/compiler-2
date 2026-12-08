@@ -29,10 +29,6 @@ class stmt_builtin_array_copy final : public statement {
                                            "source",
                                            "destination",
                                            bulk_operands::second_use::written} {
-
-        const stmt_identifier& dst{operands_.second()};
-
-        dst.record_write(tc, "copy into");
     }
 
     //

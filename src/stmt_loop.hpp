@@ -37,7 +37,8 @@ class stmt_loop final : public statement {
         const std::string label{tc.unique_label(tok(), "loop")};
         x.label(tc.indent(), label);
 
-        // a 'continue' jumps back to the head at 'label'
+        // a 'break' jumps to the end label of 'label', a 'continue' back to
+        // the head at 'label'
         const compile_toc::scope_entry loop{
             tc,
             scope::loop(label, label),

@@ -216,8 +216,9 @@ class expr_bool_op final : public statement {
     // 'branch_on_true', nowhere when 'target' is empty; an 'and' element and
     // the last element of any list branch when false, an 'or' element before
     // the last when true; 'inverted' is the inversion of the list, 'joined_by'
-    // its connective after the inversion; returns the value after 'inverted'
-    // when the element folds, empty when the run decides it
+    // its connective after the inversion, named in the listing comment;
+    // returns the value after the element's 'not's and 'inverted' when the
+    // element folds, empty when the run decides it
     [[nodiscard]] auto
     compile_branch(compile_toc& tc, const std::string_view target,
                    const bool branch_on_true, const bool inverted,
@@ -336,31 +337,32 @@ class expr_bool_op final : public statement {
     // numbers, e.g. 'p1 == p2' of instances, but 'p1 < p2' or 'p1 == 1' is
     // rejected; true for memory
     [[nodiscard]] auto classify_operands(const toc& tc,
-                                         const comparison& cmp) const -> bool {
+                                         const comparison_operator op,
+                                         const expr_arith& rhs) const -> bool {
 
-        const bool equality{is_equality(cmp.op)};
+        const bool equality{is_equality(op)};
 
         const bool is_memory{
             equality and is_memory_operand(tc, lhs_) and
-                is_memory_operand(tc, cmp.rhs),
+                is_memory_operand(tc, rhs),
         };
 
         if (equality) {
             assert_instance_stored(lhs_);
-            assert_instance_stored(cmp.rhs);
+            assert_instance_stored(rhs);
         }
 
         if (not is_memory) {
             assert_number_side(lhs_, equality);
-            assert_number_side(cmp.rhs, equality);
+            assert_number_side(rhs, equality);
             return false;
         }
 
         // a whole array is compared only with an array, e.g. not the 'ps' of
         // 'ps == p'; 'assert_number_side' rejects it in 'ps < q' or 'ps == 1'
-        if (is_whole_array(lhs_) != is_whole_array(cmp.rhs)) {
+        if (is_whole_array(lhs_) != is_whole_array(rhs)) {
             assert_not_whole_array(lhs_);
-            assert_not_whole_array(cmp.rhs);
+            assert_not_whole_array(rhs);
         }
 
         return true;
@@ -585,21 +587,21 @@ class expr_bool_op final : public statement {
 
         const token op_tk{tz.seen_operator()};
 
-        comparison cmp{
-            .op_tk{op_tk},
-            .op{*op},
-            .rhs{tc, tz},
-            .is_memory{},
-        };
+        expr_arith rhs{tc, tz};
 
-        cmp.is_memory = classify_operands(tc, cmp);
+        const bool is_memory{classify_operands(tc, *op, rhs)};
 
         // e.g. the first '<' of 'x < 1 < 2', comparisons do not chain
         if (comparison_of(tz.peek_operator())) {
             throw_condition_not_operand(op_tk, "a comparison");
         }
 
-        return cmp;
+        return comparison{
+            .op_tk{op_tk},
+            .op{*op},
+            .rhs{std::move(rhs)},
+            .is_memory{is_memory},
+        };
     }
 
     //
@@ -1067,8 +1069,8 @@ class expr_bool final : public statement {
 
     // a condition known at compile time is 1 or 0
     // note: a probe ('statement::is_known') folds the sides checked, since
-    //       the values decide whether a condition is known; nothing comes
-    //       before it, a 'bool' is never narrowed
+    //       the values decide whether a condition is known; a 'bool' is
+    //       never narrowed, so no error of 'fold_checked' precedes the probe
     [[nodiscard]] auto fold(const toc& tc,
                             [[maybe_unused]] const value_use& use) const
         -> std::optional<folded_value> override {

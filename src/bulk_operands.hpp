@@ -371,7 +371,8 @@ class bulk_operands final {
         }
     };
 
-    // 'name_tk' is the name of the built-in, e.g. 'array_copy'
+    // 'name_tk' is the name of the built-in, e.g. 'array_copy'; a written
+    // second array is recorded as the destination of a copy
     bulk_operands(parse_toc& tc, tokenizer& tz, const token& name_tk,
                   const std::string_view first_role,
                   const std::string_view second_role, const second_use use)
@@ -382,7 +383,14 @@ class bulk_operands final {
                 argument_count_,
                 argument_count_},
           first_role_{first_role}, second_role_{second_role},
-          is_second_written_{use == second_use::written} {}
+          is_second_written_{use == second_use::written} {
+
+        if (not is_second_written_) {
+            return;
+        }
+
+        second().record_write(tc, "copy into");
+    }
 
     // the checks of the arguments in the order the statement reads: nothing
     // an argument reads is written by a later one, the element types match, a

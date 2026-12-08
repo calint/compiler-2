@@ -268,7 +268,7 @@ class stmt_if final : public statement {
         const std::string code_label{std::format("{}.code", label)};
 
         // a false condition continues at the next branch or the 'else'
-        const std::string jmp_if_false{
+        const std::string false_label{
             is_last_branch ? else_label(if_label)
                            : branch_label(if_label, branch_index + 1),
         };
@@ -280,7 +280,7 @@ class stmt_if final : public statement {
         const std::optional<bool> known{
             b.condition.compile_branches(tc,
                                          {
-                                             .if_false{jmp_if_false},
+                                             .if_false{false_label},
                                              .if_true{code_label},
                                          },
                                          {}),

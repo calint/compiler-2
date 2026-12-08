@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 606 (2026-12-08, bug hunt: short-circuit conditions with
+    effects and checks; design simplification; newcomer walk of 'if' with
+    'or', 'and', 'not' and a call in a loop)
+    => bug hunt: no defect; five model-based generators (about 20000
+       programs: 'and'/'or'/'not' lists to depth 8 with checked arithmetic,
+       out-of-bounds indexes, division, 'mut' parameters, globals, records
+       compared as memory, calls that print, inline and 'noinline') and
+       boundary immediates of every comparison, on x86_64, rv32i,
+       rv32i-qemu and rv32i-fpga with '--nopt' and '--versions'; skipped
+       operands run no check and no effect, results equal the model
+    => design: 'bulk_operands' records the write of a written second array
+       (the destination of 'array_copy'), which 'array_copy' stated a second
+       time; 'expr_bool_op::parse_comparison' builds the comparison once,
+       'classify_operands' takes the operator and 'rhs'
+    => newcomer walk: comments of 'compile_branch', 'expr_bool::fold' and
+       the loop scope; 'jmp_if_false' renamed 'false_label' ('stmt_if')
+    => listings and errors equal to round 605 on every case
 [x] easy: (round 603, final sweep of 'src/') need approval: three messages
     and listings, each changes expected files
     1. R1-4: a built-in type where a name stands says "e.g. 'a void'", and
