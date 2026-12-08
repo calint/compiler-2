@@ -108,7 +108,7 @@ class machine_rv32i_bare_metal : public machine_rv32i {
 
         emit_uart_setup();
         output.mv(1, "a5", "a1");
-        // the descriptor is checked so 'a0' holds the end
+        // the descriptor was checked and is not needed, so 'a0' holds the end
         output.add(1, "a0", "a1", "a2");
         // the end test sits at the bottom, one branch per byte, the guard
         // handles a count of zero

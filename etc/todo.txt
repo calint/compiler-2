@@ -676,6 +676,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
        rv32i-fpga 10 cases -40 instructions; 3: nasm already encodes
        'mov rax, 60' as 'mov eax'; 4: 'test rdi, rdi' and 'xor edx, edx';
        2 is open
+    => (round 609, newcomer walk) a second range test whose limit is above
+       the first is implied by it: 'array_copy(greeting[1], buf, n)' with
+       'noub' on x86_64 tests 'cmp rcx, 7' then 'cmp rcx, 8'; 'tests_alike'
+       merges only equal limits
 [ ] easy: (round 433, bug hunt of 'int' beside the sized types)
     1. the one more 'mv' of test 1218 on rv32i goes away when the
        argument is compiled into the target register viewed at the

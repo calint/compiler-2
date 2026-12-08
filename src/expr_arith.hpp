@@ -18,6 +18,7 @@
 
 #include "constant_arith.hpp"
 #include "decouple.hpp"
+#include "expr_zero.hpp"
 #include "ident_info.hpp"
 #include "machine.hpp"
 #include "operand.hpp"
@@ -342,8 +343,8 @@ class expr_arith final : public statement {
 
     // the first element is an enclosed list; a first element given by the
     // caller keeps it false: the element before a higher-precedence operator,
-    // which makes two or more elements, or a zero value, e.g. '{}', which is
-    // never enclosed
+    // which makes two or more elements, or a zero value, which is never
+    // enclosed
     bool is_first_enclosed_{};
 
     // an element of the list, 'is_enclosed' for a '(...)' list
@@ -392,9 +393,8 @@ class expr_arith final : public statement {
             };
         }
 
-        // a list that starts with an element already read: of an operation
-        // of a higher precedence, e.g. the 'b * c' of 'a + b * c', or at
-        // 'list_start_precedence' a zero value
+        // a list that starts with an element already read, of an operation
+        // of a higher precedence, e.g. the 'b * c' of 'a + b * c'
         [[nodiscard]] static auto implied(const uint8_t precedence,
                                           std::unique_ptr<statement> first,
                                           const type* const destination_type)
@@ -425,6 +425,15 @@ class expr_arith final : public statement {
 
     expr_arith(parse_toc& tc, tokenizer& tz)
         : expr_arith{tc, tz, options::plain(nullptr)} {}
+
+    // a list of one element that no operator follows, the zero value of a
+    // built-in type, e.g. the 'i8' of 'var x = i8' or the '{}' of 'n = {}'
+    explicit expr_arith(std::unique_ptr<expr_zero> zero)
+        : statement{zero->tok().start_position()} {
+
+        set_type(zero->get_type());
+        exprs_.emplace_back(std::move(zero));
+    }
 
     // the list is located at its '(' or where its first element starts
     expr_arith(parse_toc& tc, tokenizer& tz, options opts)
@@ -759,8 +768,8 @@ class expr_arith final : public statement {
     }
 
   private:
-    // the caller might have parsed the first element: the element before a
-    // higher-precedence operator or a zero value
+    // the caller might have parsed the first element, the element before a
+    // higher-precedence operator
     // e.g. the 'b' of 'b * c' in 'a + b * c'
     auto add_first_element(parse_toc& tc, tokenizer& tz,
                            std::unique_ptr<statement> first_expression,

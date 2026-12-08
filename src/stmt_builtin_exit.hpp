@@ -44,6 +44,10 @@ class stmt_builtin_exit final : public statement {
 
         machine& x{tc.machine()};
 
+        // note: the code is compiled into the register of the exit, without a
+        //       scratch register, so an argument that needs that register is
+        //       rejected, e.g. 'arrays_equal' on x86_64 (README chapter 8)
+
         machine::held_registers held{x};
 
         const operand exit_code{

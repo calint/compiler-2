@@ -48,7 +48,8 @@ enum class name_in_initializer : uint8_t { visible, hidden_if_type };
 // at them
 class initializer_declaration final {
     token name_tk_;
-    // where a destination that names it continues
+    // the tokenizer past the name, where 'stmt_def_var' reads the name again
+    // as the destination of its assignment ('after_name')
     tokenizer after_name_;
     token equals_tk_;
     name_in_initializer name_visibility_{};

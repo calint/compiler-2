@@ -1215,7 +1215,7 @@ class expr_any final : public statement {
             throw_known_type(tk, tp.name(), "{}");
         }
 
-        return zero_value(tc, tz, std::make_unique<expr_zero>(tp, tk));
+        return expr_arith{std::make_unique<expr_zero>(tp, tk)};
     }
 
     // the value of a single value at the type 'tp': an instance, a zero value,
@@ -1234,7 +1234,7 @@ class expr_any final : public statement {
                 tz.accept_char_token('{'),
             }) {
 
-            return parse_zero_braces(tc, tz, tp, *open_brace_tk);
+            return parse_zero_braces(tz, tp, *open_brace_tk);
         }
 
         const token tk{tz.next_token()};
@@ -1264,8 +1264,7 @@ class expr_any final : public statement {
     }
 
     // e.g. 'n = {}' is 'n = 0' and 'b = {}' is 'b = false'
-    [[nodiscard]] static auto parse_zero_braces(parse_toc& tc, tokenizer& tz,
-                                                const type& tp,
+    [[nodiscard]] static auto parse_zero_braces(tokenizer& tz, const type& tp,
                                                 const token& open_brace_tk)
         -> expr_variant {
 
@@ -1282,9 +1281,9 @@ class expr_any final : public statement {
                 tz, "'{}' is a whole value, an operator cannot follow it"};
         }
 
-        return zero_value(
-            tc, tz,
-            std::make_unique<expr_zero>(tp, open_brace_tk, close_brace_tk));
+        return expr_arith{
+            std::make_unique<expr_zero>(tp, open_brace_tk, close_brace_tk),
+        };
     }
 
     // the parse checks a string for a known length ('assert_string_fits'),
@@ -1316,18 +1315,6 @@ class expr_any final : public statement {
         }
 
         return list.prefix->size.array_size();
-    }
-
-    // the zero value of a built-in type as an 'expr_arith' of one operand,
-    // e.g. the 'i8' of 'var x = i8', the 'bool' of 'var b = bool' or the '{}'
-    // of 'n = {}'
-    [[nodiscard]] static auto zero_value(parse_toc& tc, tokenizer& tz,
-                                         std::unique_ptr<expr_zero> zero)
-        -> expr_variant {
-
-        return expr_arith{tc, tz,
-                          expr_arith::options::implied(
-                              list_start_precedence, std::move(zero), nullptr)};
     }
 };
 

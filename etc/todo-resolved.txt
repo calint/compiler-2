@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 609 (2026-12-08, bug hunt: implicit width flows; design:
+    arithmetic expressions and constants; newcomer walk of 'dat', 'let',
+    'read', 'write', 'array_copy', 'arrays_equal' and 'exit')
+    => bug hunt: no defect; model-based generators of mixed-width
+       assignments, arguments, results, fields, elements, '1 + k' against
+       'k + 1', comparisons, narrow indexes and shift counts, 'mut'
+       parameters of other widths, wrapping conversions, and the immediate
+       edges of both targets (about 146000 runs on x86_64, rv32i,
+       rv32i-qemu and rv32i-fpga, inline and noinline, '--nopt',
+       '--versions', with and without checks) and about 120 hand probes
+    => design: a zero value ('i8', '{}') is an 'expr_arith' of one element
+       made by its own constructor; it ran the parse loop through
+       'options::implied' at 'list_start_precedence' for nothing, which gave
+       'implied' a second meaning; 'expr_any::zero_value' removed
+    => newcomer walk: notes on the x86_64 direction flag, the exit register
+       reserved before its code, where a 'dat' lives; comments of
+       'after_name_' and of the bare-metal write routine
+    => not done: an implied second range test, added to the round 434 item
+       of 'etc/todo.txt' ('tests_alike')
+    => listings and errors equal to round 608 on every case
 [x] easy: round 608 (2026-12-08, bug hunt: control flow in inlined and
     'noinline' bodies; design: the parse layer and the program structure;
     newcomer walk of a generic function and a generic record type)

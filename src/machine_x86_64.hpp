@@ -165,6 +165,8 @@ class machine_x86_64 final : public machine {
         "rdi",
         "rcx",
     };
+    // note: the string instructions run forward, linux starts the process
+    //       with the direction flag clear and no code sets it
 
     // the registers of 'rep stosb': the byte, the destination and the count
     static constexpr std::array<std::string_view, 3> stosb_registers_{
