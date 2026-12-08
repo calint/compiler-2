@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 611 (2026-12-08, bug hunt: malformed and unusual source
+    text; design: calls; newcomer walk of the passes over the emitted
+    lines)
+    => bug hunt: no defect; about 141000 inputs, with and without asan, on
+       the four targets under random options: mutations of every test
+       (tokens, lines, stray and non-ASCII bytes, CR and tabs, long names
+       and literals, unbalanced brackets, broken includes), mutations that
+       keep programs mostly valid, every truncation and one-byte deletion
+       of 80 small tests; each ended in a compile or one error whose file,
+       line, column and source line are right; the known end-of-file
+       position is the round 597 item
+    => design: no change; the modes of 'call_site' (merged on purpose),
+       round 604 items 1.4 and 1.5, one widened-result mechanism, a shared
+       loop of 'assert_no_shared_storage' and 'visit_callee_effects', and
+       more considered
+    => newcomer walk: comments of 'line_records' (records of a dropped
+       version stay), 'last_instruction' (the innermost capture), the
+       'remove_retests' note (the flags are of the comparison before
+       'set'), rv32i 'copy_end' and 'choose_version' (versions are counted
+       before 'optimize' and the far jumps)
+    => listings and errors equal to round 610 on every case
+    => loop end: rounds 610 and 611 fixed no defect and changed no design
 [x] easy: round 610 (2026-12-08, bug hunt: frames and stacks of 'noinline'
     functions; design: identifiers, assignment and the no-UB analyses;
     newcomer walk of 'foo', 'array_length' of an unsized array parameter

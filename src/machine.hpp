@@ -2255,6 +2255,9 @@ class machine {
 
         const assembler& output{output_.get()};
 
+        // note: counted before 'assembler::optimize' and the far jumps of
+        //       rv32i, so a jump or reload those passes remove still counts
+
         const size_t first_count{output.instruction_count_of(first.lines)};
         const size_t second_count{output.instruction_count_of(second->lines)};
 

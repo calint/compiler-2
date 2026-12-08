@@ -1136,7 +1136,9 @@ class assembler_rv32i final : public assembler {
     }
 
     // the index in 'lines' of the instruction that writes register 'copied',
-    // none when one before it writes 'source', jumps or calls
+    // none when one before it writes 'source' or is neither a store nor an
+    // instruction that only writes a register, e.g. a jump, a call or a
+    // branch, or when none writes 'copied'
     [[nodiscard]] auto copy_end(const std::span<const line> lines,
                                 const uint8_t copied,
                                 const uint8_t source) const

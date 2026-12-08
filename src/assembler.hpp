@@ -151,7 +151,9 @@ class assembler {
 
   protected:
     // the structured forms of a target's lines, a variant 'record_t' with an
-    // alternative for each kind of line, found by 'line::record'
+    // alternative for each kind of line, found by 'line::record'; the records
+    // of lines a dropped version discarded stay, unused, so an index never
+    // moves
     template <typename record_t> class line_records {
         std::vector<record_t> records_;
 
@@ -492,7 +494,9 @@ class assembler {
         return labels;
     }
 
-    // the line of the instruction added last, none when a label is after it
+    // the line of the instruction added last, in the innermost capture when
+    // capturing, so a version never rewrites a line before it; none when a
+    // label is after it
     [[nodiscard]] auto last_instruction() -> line* {
         for (line& l : std::views::reverse(current_lines())) {
             if (not l.label.empty()) {
@@ -905,9 +909,9 @@ class assembler {
 
                 const bool is_branch{l.jump and l.jump->conditional};
 
-                // note: the flags after a rewritten branch are those of
-                //       'set', not of the test; a branch on a bool is the last
-                //       reader of its test
+                // note: the flags after a rewritten branch are those of the
+                //       comparison before 'set', not of the test; a branch on
+                //       a bool is the last reader of its test
 
                 assert(not is_after_retest or not is_branch);
 
