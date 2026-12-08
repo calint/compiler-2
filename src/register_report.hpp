@@ -43,10 +43,10 @@ struct register_use_report final {
   public:
     // a frame and the registers it holds, each as 'name location'
     struct frame_use {
-        // the name of the function
+        // the name of the frame, e.g. 'sum (noinline body)'
         std::string callee;
 
-        // the function and where it was called
+        // the name and, but for the outermost frame, where it was called
         std::string label;
 
         std::vector<std::string> registers;

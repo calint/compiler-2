@@ -864,7 +864,8 @@ class stmt_def_func final : public statement {
     // the result and the parameters in the order of 'frame_slots', placed by
     // 'placement_of'; the array lengths are those of the body instance, empty
     // where no call gives them: in the parse and in 'check_body'; one is
-    // unknown where 'check_body' passes an unsized array parameter on
+    // unknown in a body that a call in 'check_body' asks for by passing an
+    // unsized array parameter on, e.g. 'len.u.8'
     auto add_signature_vars(
         toc& tc, const var_access& access,
         const std::span<const std::optional<size_t>> array_lengths) const
@@ -1035,9 +1036,9 @@ class stmt_def_func final : public statement {
     // a call ('scope::takes_from_call'):
     //   1. without array lengths it is compiled without a call: a noinline
     //      body without array parameters takes nothing, it is checked as it
-    //      is emitted, as 'main' is; 'check_body' takes what a call gives,
-    //      the array lengths or, inlined, the bindings of the parameters and
-    //      the result
+    //      is emitted, as 'main' is; else it is 'check_body', which takes
+    //      from a call the array lengths or, inlined, the bindings of the
+    //      parameters and the result
     //   2. with array lengths it takes from a call when one is unknown, as
     //      'check_body' does
     [[nodiscard]] auto frame_scope(

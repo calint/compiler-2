@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 610 (2026-12-08, bug hunt: frames and stacks of 'noinline'
+    functions; design: identifiers, assignment and the no-UB analyses;
+    newcomer walk of 'foo', 'array_length' of an unsized array parameter
+    and '--report=registers')
+    => bug hunt: no defect; model-based generators of up to 4 functions
+       with 'mut' arrays and records reaching up to the grandparent frame,
+       local arrays and pads, calls inside 'foo' and 'loop', results into
+       elements and fields (9100 programs, about 36000 runs), and of deep
+       recursion under random '--vars' and '--stack' (3000 programs: every
+       run finished, or failed the frame or stack check after a prefix of
+       the model's output, the same on the rv32i targets), and about a
+       dozen hand probes; the 4 rejections on x86_64 only are of a fixed
+       register ('write' nested in inlined calls, README chapter 8)
+    => design: no change; 'is_destination_itself' (kept in round 596), a
+       merge of 'reaches_destination' and 'assert_written_not_reached', the
+       default constructors of 'stmt_block' and 'statement', and the round
+       604 item 3 considered
+    => newcomer walk: comments of 'array_length' fold, 'add_signature_vars',
+       'frame_scope', 'add_noinline_body', the zero length of 'foo' and the
+       fields of 'frame_use' in 'register_report.hpp'
+    => listings and errors equal to round 609 on every case
 [x] easy: round 609 (2026-12-08, bug hunt: implicit width flows; design:
     arithmetic expressions and constants; newcomer walk of 'dat', 'let',
     'read', 'write', 'array_copy', 'arrays_equal' and 'exit')

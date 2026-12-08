@@ -112,8 +112,8 @@ class stmt_builtin_array_length final : public statement {
                                             in_quotes(get_type().name()))};
         }
 
-        // typed, so a comparison gets the verdict of the length computed at
-        // run time, e.g. in a function checked without a call
+        // typed, so a comparison gets the verdict it gets where the length is
+        // unknown, e.g. in a function checked without a call
         return folded_value{
             .value{
                 get_unary_ops().evaluate_at(length, use.width_ref(),

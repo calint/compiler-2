@@ -98,8 +98,8 @@ class stmt_builtin_foo final : public statement {
         x.copy_value({tok(), tc.indent()}, counter,
                      operand::imm(0, tc.builtins().default_type()));
 
-        // a limit of 0, a count that folds to 0 or the length
-        // 'discarded_array_len', skips the body like a branch that folds to
+        // a limit of 0, a count that folds to 0 or the 'discarded_array_len'
+        // of an unknown length, skips the body like a branch that folds to
         // false, see 'compile_toc::check_skipped'
         if (limit.is_immediate() and limit.immediate() == 0) {
             tc.check_skipped([&] -> void { code_.compile(tc, destination{}); });
