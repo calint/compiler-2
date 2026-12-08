@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 607 (2026-12-08, bug hunt: storage shared between 'mut'
+    arguments, results, receivers, globals and the bulk built-ins; design:
+    the backends; newcomer walk of a record with a method that changes its
+    receiver, passed as a 'mut' parameter)
+    => bug hunt: no defect; a model of every cell and the names that reach
+       it in each frame (8000 generated programs of calls, inlined and
+       'noinline' flipped, 4300 of destinations that may be operands, about
+       60 hand probes), on x86_64, rv32i, rv32i-qemu and rv32i-fpga with
+       '--nopt' and '--versions'; every real conflict was rejected, every
+       accepted program equal to the model
+    => design: the exit after the line report is in 'machine' once
+       ('emit_used_routines'), beside the move of the code into
+       'report_exit_code_register' it pairs with; both
+       'emit_report_line_routine' overrides only write the line; on rv32i
+       the 'mv a0' moves below the '.rodata' table of the routine (3204
+       compiles with line reports, the same instructions in the text), 9
+       expected '.diff' files of 2583, 2960 and 2961 differ in line numbers
+    => newcomer walk: comments of 'access_step', 'access_path',
+       'call_site::begin_tk', 'make_stmt_def_type', the self-containing
+       field check and 'narrow_to_element'; 'type_fields' takes
+       'type_name_tk', the name its field gets; 'is_last' names the end of a
+       path in the path constructor
+    => not done: a rv32i 'noinline' leaf saves 'ra', in 'etc/todo.txt'
+       section 2 (round 607)
+    => checks: four targets, cli, linters, far jumps, versions, roome,
+       linear growth, fpga emulator, asan and the fuzzers (seed 607001)
 [x] easy: round 606 (2026-12-08, bug hunt: short-circuit conditions with
     effects and checks; design simplification; newcomer walk of 'if' with
     'or', 'and', 'not' and a call in a loop)

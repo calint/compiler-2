@@ -1111,10 +1111,10 @@ class stmt_identifier final : public statement {
         };
     }
 
-    // the index of the last path element parsed, 'array_info' its array,
-    // 'is_range' when it starts a range; an array element that is not known
-    // leaves the whole array as the accessed range and adds a run-time index
-    // to 'access_path_'
+    // the index of the last path element parsed, nothing when it has none,
+    // 'array_info' its array, 'is_range' when it starts a range; an array
+    // element that is not known leaves the whole array as the accessed range
+    // and adds a run-time index to 'access_path_'
     auto narrow_to_element(const toc& tc, const ident_info& array_info,
                            bool is_range) -> void;
 

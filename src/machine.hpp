@@ -1781,8 +1781,9 @@ class machine {
     virtual auto emit_panic_message(const std::string_view message_label,
                                     const std::string_view message) -> void = 0;
 
-    // the routine at 'routine_labels::report_line', after its label, which a
-    // handler that reports the line jumps to
+    // writes the line in 'report_line_register' to stderr, after the label
+    // 'routine_labels::report_line'; it may change any register but
+    // 'report_exit_code_register', which the exit after it reads
     virtual auto emit_report_line_routine() -> void = 0;
 
     // the routines at 'routine_labels::sector_read' and 'sector_write', each
@@ -2431,8 +2432,14 @@ class machine {
         const routine_labels& routines{target_.routines};
 
         if (is_used(routines.report_line)) {
+            const operand code{
+                make_register_operand(target_.report_exit_code_register,
+                                      default_type()),
+            };
+
             label(0, routines.report_line);
             emit_report_line_routine();
+            exit({token{}, 1}, code);
         }
 
         emit_target_routines();

@@ -1671,6 +1671,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 [ ] hard: make the operand the base way of addressing memory with 64 bit
     offset and machine dependent index register scalings, then lower the
     writing and reading to machine specific capabilities
+[ ] easy: (round 607, newcomer walk) rv32i: a 'noinline' body that makes no
+    call still saves and restores 'ra' ('emit_frame_entry',
+    'return_function'), e.g. 'func noinline twice(p mut point)' is
+    'addi sp; sw ra; ...; lw ra; addi sp; ret', 4 of its 9 instructions;
+    not measured over the tests; a body is a leaf only when it calls no
+    function and no runtime routine (I/O, divide), known when its code ends
 --------------------------------------------------------------------------------
 3. new features
 --------------------------------------------------------------------------------

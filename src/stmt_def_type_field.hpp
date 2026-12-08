@@ -35,9 +35,10 @@ class stmt_def_type_field final : public statement {
 
         type_tk_ = read_declared_type(tc, tz);
 
-        // a field of the type being defined, which is defined after its
-        // fields; a type parameter of that name names its argument, e.g. the
-        // 'T' of 'type box<T type> {x T}' in 'type T = box<i8>'
+        // the type being defined is added after its fields, so a field of it
+        // would be reported not found; a type parameter of that name names
+        // its argument, e.g. the 'T' of 'type box<T type> {x T}' in
+        // 'type T = box<i8>'
         if (type_tk_ and type_tk_->text() == type_name_tk.text() and
             not tc.types().has(type_tk_->text())) {
 

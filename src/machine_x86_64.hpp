@@ -21,7 +21,6 @@
 #include "assembler_x86_64.hpp"
 #include "machine.hpp"
 #include "operand.hpp"
-#include "token.hpp"
 #include "type.hpp"
 
 // the x86_64 linux backend, written as nasm text through 'assembler_x86_64';
@@ -777,9 +776,8 @@ class machine_x86_64 final : public machine {
         assembler_.instruction(1, op::syscall);
     }
 
-    // prints the line number in 'report_line_register_' and exits with the
-    // code in 'report_exit_code_register_'; the text ends below 'rsp': the
-    // newline is stored first, then the digits backwards; it never returns
+    // prints the line number in 'report_line_register_'; the text ends below
+    // 'rsp': the newline is stored first, then the digits backwards
     auto emit_report_line_routine() -> void override {
         constexpr int newline{'\n'};
         constexpr int decimal_base{10};
@@ -838,7 +836,6 @@ class machine_x86_64 final : public machine {
         assembler_.instruction(1, op::sub, "rdx", "rdi");
         assembler_.instruction(1, op::mov, "rdi", stderr_descriptor_);
         assembler_.instruction(1, op::syscall);
-        exit({token{}, 1}, qword_register(report_exit_code_register_));
     }
 
     // the routines take the sector in 'rdi', the address in 'rsi' and the size

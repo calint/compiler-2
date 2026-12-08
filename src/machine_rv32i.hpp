@@ -1192,10 +1192,9 @@ class machine_rv32i : public machine {
         emit_stderr_write(1);
     }
 
-    // writes the line number of 'report_line_register_' in decimal, then exits
-    // with the code in 'report_exit_code_register_': each power of ten of
-    // '.Lbaz_decimal_places' gives a digit by repeated subtraction, leading
-    // zeros are skipped
+    // writes the line number of 'report_line_register_' in decimal: each
+    // power of ten of '.Lbaz_decimal_places' gives a digit by repeated
+    // subtraction, leading zeros are skipped
     //
     // note: a line number is at least 1, so a digit is written
     auto emit_report_line_routine() -> void override {
@@ -1231,9 +1230,6 @@ class machine_rv32i : public machine {
         assembler_.mv(1, "a1", "sp");
         assembler_.li(1, "a0", stderr_descriptor_);
         emit_stderr_write(1);
-
-        exit({token{}, 1},
-             make_register_operand(report_exit_code_register_, default_type()));
 
         constexpr std::array<int64_t, 10> decimal_places{
             1000000000, 100000000, 10000000, 1000000, 100000,

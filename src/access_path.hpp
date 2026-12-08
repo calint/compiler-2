@@ -11,13 +11,13 @@
 // different variables or their paths select different fields or different
 // constant elements
 
-// one step of the path from a root variable to what is accessed: a field or
-// the range of indexes it selects, e.g. 'es[1].items[i]' is the range of the
-// one index 1, a field and a run-time index, which may select any element.
-// a field is the range of its offset alone, so two steps overlap when their
-// ranges do; an index always follows a field or the root variable; a longer
-// range is e.g. the elements a literal zeroes or those from the start of a
-// bulk operand on
+// one step of the path from a root variable to what is accessed: a field, or
+// the range of indexes an index selects, e.g. 'es[1].items[i]' is three
+// steps: the range of index 1, the field 'items' and the range of every
+// element, as a run-time index may select any; a field is the range of its
+// offset alone, so two steps overlap when their ranges do; an index always
+// follows a field or the root variable; a longer range is e.g. the elements a
+// literal zeroes or those from the start of a bulk operand on
 struct access_step {
     bool is_field{};
 
@@ -35,7 +35,7 @@ struct access_step {
 };
 
 // where a variable is accessed: the path of fields and indexes from its root
-// variable. two accesses cannot be the same bytes when their paths select
+// variable; two accesses cannot be the same bytes when their paths select
 // different fields or different constant elements of the same object
 class access_path final {
     std::vector<access_step> steps_;
@@ -104,7 +104,7 @@ class access_path final {
     // false only when the bytes cannot be the same: the paths select
     // different fields or different constant elements of the same object,
     // whatever their run-time indexes are, e.g. 'es[i].items' and
-    // 'es[1].other'. the steps of both start at the same root variable so they
+    // 'es[1].other'; the steps of both start at the same root variable so they
     // line up until a field or a constant index differs
     [[nodiscard]] auto overlaps(const access_path& other) const -> bool {
         const size_t common_count{

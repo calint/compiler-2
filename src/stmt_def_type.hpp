@@ -47,11 +47,11 @@ class type_fields final {
     token close_brace_tk_;
 
   public:
-    // 'name_tk' names the type the fields make, 'definition_tk' the
+    // 'type_name_tk' names the type the fields make, 'definition_tk' the
     // definition they are read from, e.g. 'str' and 'text' of
     // 'type str = text<8>'
     // note: the callers dispatch on the '{'
-    type_fields(parse_toc& tc, tokenizer& tz, const token& name_tk,
+    type_fields(parse_toc& tc, tokenizer& tz, const token& type_name_tk,
                 const token& definition_tk)
         : open_brace_tk_{tz.seen_char_token('{')} {
 
@@ -75,7 +75,7 @@ class type_fields final {
                                       tc.where(first.tok()));
             }
 
-            fields_.emplace_back(tc, field_tk, tz, name_tk);
+            fields_.emplace_back(tc, field_tk, tz, type_name_tk);
 
             if (accept_close_brace(tz)) {
                 break;
@@ -582,8 +582,8 @@ make_stmt_def_type(parse_toc& tc, const token& src_loc_tk, tokenizer& tz)
 
     const token name_tk{tz.next_token()};
 
-    // e.g. 'type read {x}' could have no method, 'read.get' reads as the
-    // built-in
+    // a built-in function name is rejected, e.g. 'type read {x}' could have
+    // no method, 'read.get' reads as the built-in
     tc.assert_valid_unqualified_name(name_tk);
 
     tc.definitions().assert_type_not_defined(name_tk);

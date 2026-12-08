@@ -591,7 +591,8 @@ struct call_site {
     token tk;
     // e.g. 'at' of 'point.at(1, 2)', else 'tk'; the limits are located at it
     token name_tk;
-    // the receiver of a method is written before the name
+    // where the call starts: the receiver of a method, written before the
+    // name, else 'tk'; the frame of an error in the body is located at it
     token begin_tk;
     token close_paren_tk;
     // e.g. 'lst.add(x)', for the comment of the call and the frame of an error

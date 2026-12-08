@@ -72,7 +72,10 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
 
         const path_field* const field{std::get_if<path_field>(&next)};
 
-        narrow_to_element(tc, prefix, starts_range(field == nullptr));
+        // the path ends here or at a method name, the receiver is the path
+        const bool is_last{field == nullptr};
+
+        narrow_to_element(tc, prefix, starts_range(is_last));
 
         // the path so far is resolved as the receiver
         if (const method_tokens* const method{
