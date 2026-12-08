@@ -512,7 +512,8 @@ class stmt_def_func final : public statement {
     token close_paren_tk_;
     std::optional<func_result> result_;
     stmt_block code_;
-    // the definition parsed again with the parameters naming the arguments
+    // what an instance keeps of its generic definition, none for a function
+    // of the user code
     std::optional<func_instance> instance_;
     // what the body reaches that its callers name too, see 'body_uses'
     body_uses body_uses_;
@@ -1485,7 +1486,9 @@ class func_instantiator final {
             generic_instance_text(generic_name, type_args),
         };
 
-        // note: an instance is a function, no generic one has its name
+        // note: a written function name has no '<', so a function of this name
+        //       is the instance an earlier call made
+
         if (not tc.funcs().has(name)) {
             // an error in the instance reports the call that needed it, like
             // the frames of a generic type instance

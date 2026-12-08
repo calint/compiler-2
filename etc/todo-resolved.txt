@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 608 (2026-12-08, bug hunt: control flow in inlined and
+    'noinline' bodies; design: the parse layer and the program structure;
+    newcomer walk of a generic function and a generic record type)
+    => bug hunt: no defect; model-based generators of up to 7 functions
+       with early 'return', 'break', 'continue' and 'exit' in nested loops,
+       'foo' and blocks, calls in conditions, results set on some paths,
+       noinline and constant-argument inlined recursion, shadowed names
+       (about 4300 programs, 52000 runs, each as generated, all noinline
+       and all inlined) and about 25 hand probes, on x86_64, rv32i,
+       rv32i-qemu and rv32i-fpga with '--nopt', line checks and
+       '--versions'; the slow compiles it saw were asan builds of inline
+       fan-out (28 by 23 calls of a 94-line body: 3.5 s and 1.77M lines
+       with the release build, linear in the output)
+    => design: no change; nine candidates rejected (the 'let' test in
+       'fold_let', the include accessors, a split 'source_files::load',
+       the call-or-identifier unpacking decided in round 467, ...)
+    => newcomer walk: comments of 'type_table::put_param' (why the assert
+       holds), 'generic_call', 'call_begin_tk_', 'deduce_param_type' (a
+       literal like 'true' does tell a type), 'instantiate_func',
+       'stmt_def_func::instance_' and 'generic_registry::add_func'
+    => listings and errors equal to round 607 on every case
 [x] easy: round 607 (2026-12-08, bug hunt: storage shared between 'mut'
     arguments, results, receivers, globals and the bulk built-ins; design:
     the backends; newcomer walk of a record with a method that changes its

@@ -766,7 +766,9 @@ class type_table final {
     auto put_param(const token& name_tk, const type& tp, const bool is_receiver)
         -> void {
 
-        // note: it hides a type of that name, see 'find'
+        // it hides a type of that name, see 'find'
+        // note: the parameters of one instance are named apart, also from
+        //       those of the generic type of a method and from that type
 
         assert(not is_param(name_tk.text()));
 

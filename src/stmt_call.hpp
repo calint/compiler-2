@@ -157,15 +157,16 @@ parse_array_param_argument(parse_toc& tc, tokenizer& tz,
 // arguments are parsed. without '<' the call deduces: 'stmt_call' parses the
 // arguments left to right, each at the type 'deduce_param_type' gives, which
 // deduces a type parameter at its deducing argument from the type that
-// argument tells ('argument_type', 'value_type') or from the destination,
-// and gives a parameter of a fixed type that type ('fixed_param_type'); an
-// argument whose type is not known is read by 'parse_untyped_argument';
+// argument tells ('argument_type', 'value_type') or from the destination; a
+// parameter not declared with a type parameter has the same type in every
+// instance ('fixed_param_type'); an argument whose type is not known is read
+// by 'parse_untyped_argument';
 // 'instantiate' makes the instance after the arguments
 class generic_call {
     // e.g. 'to' of 'tz.to()', the errors of the deduction are located at it
     token name_tk_;
-    // e.g. 'tz' of 'tz.to()', where an error in the instance is reported like
-    // the call frames are
+    // e.g. 'tz' of 'tz.to()', the "instantiated by" frame of an error in the
+    // instance points at it, as a call frame does
     token call_begin_tk_;
     // e.g. 'tokenizer.to'
     std::string generic_name_;
@@ -219,7 +220,7 @@ class generic_call {
     // the type that the argument at 'index', read at 'tz', is parsed at: the
     // type of its parameter in the instance; the deducing argument of a type
     // parameter, the first declared with it, deduces it when it tells a type
-    // ('argument_type'), none for a literal or an expression, else the
+    // ('argument_type'), which a number or an expression does not, else the
     // destination stays, see the constructor; a null type when not known: a
     // type parameter not deduced, which 'instantiate' reports, or a name that
     // is no type there, which the instance rejects

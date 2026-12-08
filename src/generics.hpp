@@ -619,6 +619,8 @@ class generic_registry final {
     //       method both exist, so 'add_method' lists it at the definition of
     //       its method
 
+    // e.g. 'make', or 'str.append' for the method 'text.append' of the
+    // instance 'str', whose report name is 'text.append'
     auto add_func(std::string name, generic_func_info info) -> void {
         if (not info.receiver) {
             instantiable_funcs_.push_back(info.report_name);
