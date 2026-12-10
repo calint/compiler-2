@@ -7,7 +7,6 @@
 #include <format>
 #include <optional>
 #include <ostream>
-#include <utility>
 
 #include "compile_error.hpp"
 #include "constant_arith.hpp"
@@ -29,9 +28,9 @@ class stmt_builtin_array_length final : public statement {
     builtin_arguments args_;
 
   public:
-    stmt_builtin_array_length(parse_toc& tc, unary_ops uops,
-                              const token& src_loc_tk, tokenizer& tz)
-        : statement{src_loc_tk, std::move(uops)},
+    stmt_builtin_array_length(parse_toc& tc, const token& src_loc_tk,
+                              tokenizer& tz)
+        : statement{src_loc_tk},
           args_{tc, tz, src_loc_tk, array_indexes_, 1, 1} {
 
         array().assert_array();
@@ -67,10 +66,10 @@ class stmt_builtin_array_length final : public statement {
         const ident_info src_info{array_info(tc)};
 
         // note: the destination has the default type, so a known length
-        //       folds and the 'expr_arith' holding it compiles the constant,
-        //       this compile emits nothing; the length is unknown
-        //       only in a function checked without a call or a body it
-        //       checks, whose code is discarded, e.g. the left side of
+        //       folds and the 'expr_arith' holding it compiles the constant
+        //       without calling this; the length is unknown only in a
+        //       function checked without a call or a body it checks, whose
+        //       code is discarded, e.g. the left side of
         //       'array_length(a) * i', which an operation with a run-time
         //       right side compiles without folding
 
@@ -123,8 +122,8 @@ class stmt_builtin_array_length final : public statement {
         };
     }
 
-    // the length is known at compile time so the value of an array is not
-    // read, only its indexes are
+    // the length is a constant wherever the code runs, so the elements of
+    // the array are not read, only its indexes are
     auto visit_operands(const operand_visitor visitor) const -> void override {
         args_.visit_operands(visitor, 0);
     }

@@ -46,6 +46,9 @@ class stmt_loop final : public statement {
 
         code_.compile(tc, destination{});
 
+        // note: emitted also after a body whose end is unreached; the jump
+        //       optimization 'unreachable_jumps' drops it then
+
         x.branch(tc.indent(), label);
         x.label(tc.indent(), compile_toc::end_label(label));
 

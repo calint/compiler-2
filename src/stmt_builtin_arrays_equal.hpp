@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <optional>
 #include <ostream>
-#include <utility>
 
 #include "bulk_operands.hpp"
 #include "parse_lookahead.hpp"
@@ -13,7 +12,6 @@
 #include "token.hpp"
 #include "type.hpp"
 #include "ub_reads.hpp"
-#include "unary_ops.hpp"
 
 // 'arrays_equal(a, b, count)' is a 'bool': whether the elements of the two
 // ranges are equal; unary ops are rejected like on any 'bool' operand
@@ -21,9 +19,9 @@ class stmt_builtin_arrays_equal final : public statement {
     bulk_operands operands_;
 
   public:
-    stmt_builtin_arrays_equal(parse_toc& tc, unary_ops uops,
-                              const token& src_loc_tk, tokenizer& tz)
-        : statement{src_loc_tk, std::move(uops)},
+    stmt_builtin_arrays_equal(parse_toc& tc, const token& src_loc_tk,
+                              tokenizer& tz)
+        : statement{src_loc_tk},
           operands_{tc,      tz,       src_loc_tk,
                     "first", "second", bulk_operands::second_use::read} {
 

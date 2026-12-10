@@ -10,6 +10,19 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 612, design of the value helpers and the newcomer walk
+    of a loop) candidates too small for the round
+    1. 'unary_ops::evaluate_at' takes the 'value_use' instead of its width
+       and 'checks_overflow', which all 4 callers pass from it
+    2. 'unary_ops::evaluate_constant' has one caller
+       ('stmt_identifier::assert_constant_fits'): 'evaluate_at' at 64 bits
+       with the overflow check
+    3. 'constant_arith::combine' private: its one outside user
+       'arith_steps::merge_run' gets the same from 'apply_operation'
+    4. 'stmt_if::compile_branch_at' emits the '.code' label also when no
+       'or' element jumps to it (listing noise only)
+    5. 'branch_targets::is_stored_only' tells a stored condition by its two
+       labels being equal; an explicit flag would state it
 [ ] easy: (round 604, design simplification) candidates too small for the
     round, each a few lines in one place
     1. merge 'range_of' into 'range_to_check' ('bulk_operands.hpp')

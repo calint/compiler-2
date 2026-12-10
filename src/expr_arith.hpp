@@ -356,9 +356,6 @@ class expr_arith final : public statement {
   public:
     // how a list starts, made by one of the statics
     struct options {
-        // the unary ops of an enclosed list apply to all of it
-        unary_ops uops;
-
         // the '(' of an enclosed list, which ends with its ')', none when not
         // enclosed
         std::optional<token> open_paren_tk;
@@ -379,13 +376,11 @@ class expr_arith final : public statement {
         //
 
         // a list in parentheses, e.g. '-(a + b)'
-        [[nodiscard]] static auto enclosed(unary_ops uops,
-                                           const token& open_paren_tk,
+        [[nodiscard]] static auto enclosed(const token& open_paren_tk,
                                            const type* const destination_type)
             -> options {
 
             return {
-                .uops{std::move(uops)},
                 .open_paren_tk{open_paren_tk},
                 .first_op_precedence{list_start_precedence},
                 .first_expression{},
@@ -401,7 +396,6 @@ class expr_arith final : public statement {
             -> options {
 
             return {
-                .uops{},
                 .open_paren_tk{},
                 .first_op_precedence{precedence},
                 .first_expression{std::move(first)},
@@ -414,7 +408,6 @@ class expr_arith final : public statement {
             -> options {
 
             return {
-                .uops{},
                 .open_paren_tk{},
                 .first_op_precedence{list_start_precedence},
                 .first_expression{},
@@ -437,11 +430,10 @@ class expr_arith final : public statement {
 
     // the list is located at its '(' or where its first element starts
     expr_arith(parse_toc& tc, tokenizer& tz, options opts)
-        : statement{start_of(tz, opts), std::move(opts.uops)},
-          parens_{
-              .open_tk{opts.open_paren_tk},
-              .close_tk{},
-          } {
+        : statement{start_of(tz, opts)}, parens_{
+                                             .open_tk{opts.open_paren_tk},
+                                             .close_tk{},
+                                         } {
 
         const parse_toc::parse_nesting_scope nesting{tc, tz};
 
@@ -803,10 +795,11 @@ class expr_arith final : public statement {
         exprs_.emplace_back(parse_element(tc, tz, destination_type).node);
     }
 
-    // the elements are operands of the operators of the list or of its unary
-    // ops, e.g. '-(a + b)'
+    // the elements are operands of the operators of the list; an element
+    // alone in parentheses is rejected or has unary ops, which
+    // 'parse_element' checks, e.g. '-(-a)'
     auto assert_arithmetic_operands() const -> void {
-        if (ops_.empty() and get_unary_ops().is_empty()) {
+        if (ops_.empty()) {
             return;
         }
 
@@ -1477,9 +1470,10 @@ class expr_arith final : public statement {
             std::unique_ptr<statement> enclosed{
                 std::make_unique<expr_arith>(
                     tc, tz,
-                    options::enclosed(std::move(uops), *open_paren_tk,
-                                      destination_type)),
+                    options::enclosed(*open_paren_tk, destination_type)),
             };
+
+            enclosed->set_unary_ops(std::move(uops));
 
             return {
                 .node{std::move(enclosed)},
@@ -1487,10 +1481,13 @@ class expr_arith final : public statement {
             };
         }
 
-        // the element holds its own unary ops: '[-a] + b'
         std::unique_ptr<statement> element{
-            parse_operand(tc, tz, std::move(uops), destination_type),
+            parse_operand(tc, tz, destination_type),
         };
+
+        // the element holds its own unary ops: '[-a] + b', the '-' of
+        // '-lst.size()' is the call's, not the receiver's
+        element->set_unary_ops(std::move(uops));
 
         if (has_unary_ops) {
             assert_number(*element);

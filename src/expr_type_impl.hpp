@@ -32,7 +32,6 @@
 #include "tokenizer.hpp"
 #include "type.hpp"
 #include "ub_reads.hpp"
-#include "unary_ops.hpp"
 
 inline auto expr_any::parse_instance(parse_toc& tc, tokenizer& tz,
                                      const type& tp,
@@ -109,14 +108,14 @@ inline auto expr_any::parse_instance_source(parse_toc& tc, tokenizer& tz,
     // a built-in is not a function, its value is a scalar of a built-in type
     if (is_builtin_term(tm)) {
         const std::unique_ptr<statement> builtin{
-            parse_builtin(tc, tz, tk, tm, unary_ops{}, builtin_place::value),
+            parse_builtin(tc, tz, tk, tm, builtin_place::value),
         };
 
         throw_type_mismatch(tk, tp.name(), builtin->get_type().name());
     }
 
     call_or_identifier parsed{
-        parse_call_or_identifier(tc, tz, tk, tm, unary_ops{}, &tp),
+        parse_call_or_identifier(tc, tz, tk, tm, &tp),
     };
 
     if (std::unique_ptr<stmt_call>* const call{

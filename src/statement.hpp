@@ -208,8 +208,7 @@ class statement {
     const type* type_{};
 
   public:
-    explicit statement(const token& tk, unary_ops uops = {})
-        : token_{tk}, uops_{std::move(uops)} {}
+    explicit statement(const token& tk) : token_{tk} {}
 
     statement(const statement&) = default;
     statement(statement&&) = default;
@@ -388,8 +387,8 @@ class statement {
 
     auto set_type(const type& tp) -> void { type_ = &tp; }
 
-    // an identifier parsed as a possible method receiver gets its unary ops
-    // after it turned out to be a value
+    // an operand gets the unary ops read before it once it is parsed
+    // ('expr_arith::parse_element')
     auto set_unary_ops(unary_ops uops) -> void { uops_ = std::move(uops); }
 
     //

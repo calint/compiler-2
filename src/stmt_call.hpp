@@ -1915,9 +1915,9 @@ class stmt_call final : public statement {
     // 'tz' is after the name, before its '<' or '('; 'expected_type' is the
     // type the call is assigned to, it tells a type parameter that is the
     // result, e.g. 'x.f = tz.to()'
-    stmt_call(parse_toc& tc, unary_ops uops, const token& tk, tokenizer& tz,
+    stmt_call(parse_toc& tc, const token& tk, tokenizer& tz,
               const type* const expected_type)
-        : statement{tk, std::move(uops)} {
+        : statement{tk} {
 
         assert_call_in_func(tc, tok());
 
@@ -1937,9 +1937,9 @@ class stmt_call final : public statement {
     }
 
     // e.g. 'lst.add(x)' calls 'list.add' with 'lst' as 'self'
-    stmt_call(parse_toc& tc, unary_ops uops, stmt_identifier receiver,
-              tokenizer& tz, const type* const expected_type)
-        : statement{receiver.method_name_token(), std::move(uops)},
+    stmt_call(parse_toc& tc, stmt_identifier receiver, tokenizer& tz,
+              const type* const expected_type)
+        : statement{receiver.method_name_token()},
           method_dot_tk_{receiver.method_dot_token()} {
 
         const std::string name{
@@ -1971,10 +1971,9 @@ class stmt_call final : public statement {
 
     // e.g. 'point.at(1, 2)' calls the constructor 'point.at', 'tz' is after
     // 'point'
-    stmt_call(constructor_call_tag /*tag*/, parse_toc& tc, unary_ops uops,
-              const token& type_tk, tokenizer& tz)
-        : statement{type_tk, std::move(uops)},
-          constructor_{read_constructor_tokens(tz)},
+    stmt_call(constructor_call_tag /*tag*/, parse_toc& tc, const token& type_tk,
+              tokenizer& tz)
+        : statement{type_tk}, constructor_{read_constructor_tokens(tz)},
           func_{&constructor_func(tc)} {
 
         // e.g. 'point.at<i8>(1, 2)', the '<' is not an operator after a

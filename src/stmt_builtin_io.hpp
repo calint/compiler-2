@@ -89,9 +89,9 @@ class stmt_builtin_io final : public statement {
     builtin_arguments args_;
 
   public:
-    stmt_builtin_io(parse_toc& tc, const io_function& io, unary_ops uops,
+    stmt_builtin_io(parse_toc& tc, const io_function& io,
                     const token& src_loc_tk, tokenizer& tz)
-        : statement{src_loc_tk, std::move(uops)}, io_{io},
+        : statement{src_loc_tk}, io_{io},
           args_{read_arguments(tc, io, src_loc_tk, tz)} {
 
         set_type(builtin_function_type(tc, src_loc_tk));

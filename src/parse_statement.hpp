@@ -43,7 +43,6 @@
 #include "toc.hpp"
 #include "token.hpp"
 #include "tokenizer.hpp"
-#include "unary_ops.hpp"
 
 // a call with a result as a statement of its own, e.g. 'f(x)'
 [[noreturn]] inline auto throw_discarded_result(const token& call_tk,
@@ -78,15 +77,14 @@ inline auto assert_builtin_place(const token& tk,
 
 // the statement of the built-in function at 'tk'
 [[nodiscard]] inline auto make_builtin_function(parse_toc& tc, tokenizer& tz,
-                                                const token& tk, unary_ops uops)
+                                                const token& tk)
     -> std::unique_ptr<statement> {
 
     if (const stmt_builtin_io::io_function* const io{
             stmt_builtin_io::find(tk.text()),
         }) {
 
-        return std::make_unique<stmt_builtin_io>(tc, *io, std::move(uops), tk,
-                                                 tz);
+        return std::make_unique<stmt_builtin_io>(tc, *io, tk, tz);
     }
 
     if (tk.is_text("array_copy")) {
@@ -98,8 +96,7 @@ inline auto assert_builtin_place(const token& tk,
     }
 
     if (tk.is_text("array_length")) {
-        return std::make_unique<stmt_builtin_array_length>(tc, std::move(uops),
-                                                           tk, tz);
+        return std::make_unique<stmt_builtin_array_length>(tc, tk, tz);
     }
 
     // note: every other built-in of 'reserved_names::builtin_functions' has
@@ -107,15 +104,14 @@ inline auto assert_builtin_place(const token& tk,
 
     assert(tk.is_text("arrays_equal"));
 
-    return std::make_unique<stmt_builtin_arrays_equal>(tc, std::move(uops), tk,
-                                                       tz);
+    return std::make_unique<stmt_builtin_arrays_equal>(tc, tk, tz);
 }
 
 // a call of the built-in at 'tk', classified as 'tm' ('is_builtin_term'); the
 // catalog says where a function may stand ('assert_builtin_place')
 [[nodiscard]] inline auto parse_builtin(parse_toc& tc, tokenizer& tz,
                                         const token& tk, const term_kind tm,
-                                        unary_ops uops, const builtin_place at)
+                                        const builtin_place at)
     -> std::unique_ptr<statement> {
 
     assert(is_builtin_term(tm));
@@ -129,8 +125,7 @@ inline auto assert_builtin_place(const token& tk,
             throw_discarded_result(tk, tk.text());
         }
 
-        return std::make_unique<stmt_builtin_convert>(tc, converted,
-                                                      std::move(uops), tk, tz);
+        return std::make_unique<stmt_builtin_convert>(tc, converted, tk, tz);
     }
 
     const reserved_names::builtin_function* const fn{
@@ -154,7 +149,7 @@ inline auto assert_builtin_place(const token& tk,
 
     assert_builtin_place(tk, *fn, at);
 
-    return make_builtin_function(tc, tz, tk, std::move(uops));
+    return make_builtin_function(tc, tz, tk);
 }
 
 // e.g. the 'a' of 'return a', a value on the line of the 'return' that no
@@ -310,39 +305,32 @@ inline auto assert_value_or_call(const parse_toc& tc, const tokenizer& tz,
 
 // parses what follows the token 'tk', classified as 'tm', as a call of a
 // function, a generic function, a constructor or a method, otherwise as an
-// identifier, 'uops' go to the call or the identifier and 'expected_type' is
-// the type the call is assigned to or null
-[[nodiscard]] inline auto parse_call_or_identifier(
-    parse_toc& tc, tokenizer& tz, const token& tk, const term_kind tm,
-    unary_ops uops, const type* const expected_type) -> call_or_identifier {
+// identifier; 'expected_type' is the type the call is assigned to or null
+[[nodiscard]] inline auto
+parse_call_or_identifier(parse_toc& tc, tokenizer& tz, const token& tk,
+                         const term_kind tm, const type* const expected_type)
+    -> call_or_identifier {
 
     assert_value_or_call(tc, tz, tk, tm);
 
     // e.g. 'f(x)' or 'show<name>(x)', the call reads the type arguments
     if (tm == term_kind::call or tm == term_kind::generic_call) {
-        return std::make_unique<stmt_call>(tc, std::move(uops), tk, tz,
-                                           expected_type);
+        return std::make_unique<stmt_call>(tc, tk, tz, expected_type);
     }
 
     // e.g. 'point.at(1, 2)'
     if (tm == term_kind::constructor_call) {
-        return std::make_unique<stmt_call>(constructor_call_tag{}, tc,
-                                           std::move(uops), tk, tz);
+        return std::make_unique<stmt_call>(constructor_call_tag{}, tc, tk, tz);
     }
 
     // e.g. 'x', 'p.x', 'a[i]' or the literal '0x80'
     stmt_identifier ident{tc, tk, tz};
 
-    // e.g. '-lst.size()' negates the result, not the receiver
+    // e.g. 'lst.size()'
     if (ident.is_method_receiver()) {
-        return std::make_unique<stmt_call>(tc, std::move(uops),
-                                           std::move(ident), tz, expected_type);
+        return std::make_unique<stmt_call>(tc, std::move(ident), tz,
+                                           expected_type);
     }
-
-    // note: the ops are the identifier's only now, a receiver's go to its
-    //       call
-
-    ident.set_unary_ops(std::move(uops));
 
     return std::make_unique<stmt_identifier>(std::move(ident));
 }
@@ -400,7 +388,7 @@ inline auto assert_not_compound_assignment(const tokenizer& tz,
     // would be discarded, rejected below like the result of a built-in; a
     // statement starts at its name, no unary operator comes before it
     call_or_identifier parsed{
-        parse_call_or_identifier(tc, tz, tk, tm, unary_ops{}, nullptr),
+        parse_call_or_identifier(tc, tz, tk, tm, nullptr),
     };
 
     if (std::unique_ptr<stmt_call>* const call{
@@ -504,7 +492,7 @@ inline auto assert_not_compound_assignment(const tokenizer& tz,
 }
 
 // an element of 'expr_arith', described at its declaration ('decouple.hpp')
-inline auto parse_operand(parse_toc& tc, tokenizer& tz, unary_ops uops,
+inline auto parse_operand(parse_toc& tc, tokenizer& tz,
                           const type* const destination_type)
     -> std::unique_ptr<statement> {
 
@@ -512,13 +500,11 @@ inline auto parse_operand(parse_toc& tc, tokenizer& tz, unary_ops uops,
     const term_kind tm{classify_operand(tc, tk, tz)};
 
     if (is_builtin_term(tm)) {
-        return parse_builtin(tc, tz, tk, tm, std::move(uops),
-                             builtin_place::value);
+        return parse_builtin(tc, tz, tk, tm, builtin_place::value);
     }
 
     call_or_identifier parsed{
-        parse_call_or_identifier(tc, tz, tk, tm, std::move(uops),
-                                 destination_type),
+        parse_call_or_identifier(tc, tz, tk, tm, destination_type),
     };
 
     if (std::unique_ptr<stmt_call>* const call{
@@ -555,8 +541,7 @@ inline auto parse_statement(parse_toc& tc, tokenizer& tz, const token& tk)
     // e.g. 'arrays_equal(a, b, 4)' or 'i8(x)' alone is rejected, its value is
     // all it does
     if (is_builtin_term(tm)) {
-        return parse_builtin(tc, tz, tk, tm, unary_ops{},
-                             builtin_place::statement);
+        return parse_builtin(tc, tz, tk, tm, builtin_place::statement);
     }
 
     // e.g. 'lst.add(1)'
