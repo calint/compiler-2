@@ -447,7 +447,7 @@ class machine {
     // scratch registers of its operands, e.g. the address registers of a
     // path, and a register it needs by name, e.g. that of the exit code; it
     // frees them in reverse when it goes out of scope, each at the site of
-    // its allocation, and what was allocated after them is freed by then. like
+    // its allocation, and what was allocated after them is freed by then; like
     // 'operation_scope' for the backend, but it frees only what was added to
     // it
     //

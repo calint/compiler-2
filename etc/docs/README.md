@@ -2371,9 +2371,9 @@ message, x86_64 stops with a signal.
   ("recursion of inlined function 'rec' runs out of registers"): the check
   of the body leaves the deeper levels to a call, and a call checks no
   skipped code.
-- A body that passes a parameter or a global on to a call, or calls a
-  method of it, reads it whole in its record (3.9), whatever the callee
-  reaches of it: 'f(p mut point, q mut point)' that calls 'gety(p)' or
+- A body that passes a parameter or a global, or a path into one, on to a
+  call, or calls a method of it, reads the passed path whole in its record
+  (3.9), whatever the callee reaches of it: 'f(p mut point, q mut point)' that calls 'gety(p)' or
   'sety(p)' and writes 'q.x' is rejected at 'f(a, a)', as is 'f(g)' of an
   'f(p mut point)' that calls 'sety(p)' and writes 'g.x'; so is the
   destination of a list passed to a call in it: 'p = {1, gety(p)}' says "'p'

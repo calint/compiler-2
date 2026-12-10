@@ -313,8 +313,8 @@ class stmt_identifier final : public statement {
         }
 
       private:
-        // the index goes into 'index_register'; without bounds checks a
-        // trailing '+ c' or '- c' is left out and returned for the
+        // the index goes into 'index_register'; without bounds and overflow
+        // checks a trailing '+ c' or '- c' is left out and returned for the
         // displacement, e.g. 'ix + 1' compiles 'ix' and returns 1; otherwise
         // the whole index is compiled, checked when bounds checks are on, and
         // 0 returned
@@ -1049,7 +1049,8 @@ class stmt_identifier final : public statement {
         -> std::optional<int64_t>;
 
     // walks the elements from the root: the root resolved, then each field
-    // stepped, e.g. 'w', 'w.rooms' and 'w.rooms.items'
+    // stepped, e.g. 'w', 'w.rooms' and 'w.rooms.items' of 'w.rooms[i].items',
+    // the indexes are left to the visitor
     auto for_each_prefix(
         const toc& tc,
         const std::function_ref<void(const prefix_step&)> visit) const -> void {

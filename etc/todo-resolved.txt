@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 614 (2026-12-10, bug hunt: assignments whose value reads
+    or writes the destination; design: types and type definitions;
+    newcomer walk of 'w.rs[i].x = w.rs[i].x + f(w.rs[j].x)')
+    => bug hunt: no defect; baz has no compound assignment ('+=' is
+       rejected, test 2214), so a model-based generator of 'dst = ...' with
+       every operator, unary ops and conversions at the edges of every
+       width, into locals, globals, elements by run-time index, nested
+       fields, arrays of records, 'mut' parameters and 'self' fields, with
+       calls that write the destination, its index or its array, in
+       inlined, noinline and mixed bodies (9000 programs, about 66000 runs
+       each on x86_64 and rv32i, 1480 each on rv32i-qemu and rv32i-fpga
+       under 'noub', '--nopt', the versions and the default checks), a
+       table of 'x op c' (13872 cases), three seeded model faults caught;
+       README 8.3 now says a body reads the passed path whole, not the
+       whole parameter or global; the generator as a fuzzer waits for
+       approval in 'etc/todo.txt'
+    => design: no change; the field-name map of 'type_fields', the
+       optional tokens of 'generic_type_info', 'generic_name' as a string,
+       'add_builtin', 'type_kind::empty' and 6 more considered and kept;
+       'add_dat' sums unchecked safely: every earlier dat was asserted to
+       fit the target
+    => newcomer walk: about 140 functions, 2 wrong comments
+       ('path_address::compile_index' leaves a trailing constant out also
+       only without the overflow check, 'stmt_assign_var' names
+       'assert_parts_not_clobbered'), 2 clarified; the scratch register of
+       'a = a + f(a)' is in 'etc/todo.txt' section 2
 [x] easy: round 613 (2026-12-10, bug hunt: conditions stored as values
     against the same conditions branched on; design: the register
     bookkeeping; newcomer walk of a condition stored into a variable)

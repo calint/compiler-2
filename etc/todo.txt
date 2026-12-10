@@ -10,6 +10,16 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 614, design of the types) 'type::fields_end_bytes_' can
+    be derived from the end of the last field; marginal: it adds a test of
+    no fields and the checked 'add_storage_size' stays for its error
+[p] easy: (round 614, bug hunt of assignments) need approval: a new fuzzer
+    'qa/fuzz/fuzz-assign.py' (from the round's generator, kept outside the
+    repository): destinations by run-time index into arrays of records and
+    field arrays, 'self' fields through a global index, inlined, noinline
+    and mixed bodies, a model of width and edges at the destination;
+    'fuzz-effects.py' keeps to the default int and masked values; 9000
+    programs, about 135000 runs found no defect
 [ ] easy: (round 613, design of the register bookkeeping) candidates too
     small for the round
     1. 'register_trace::frame::own_peak' a 'size_t', not optional, and
@@ -1711,6 +1721,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
     the 'mov ..., 1' is overwritten by the 'sete'; 'true and true' stores
     twice; proposed: store only when the constant decides its list or is
     the last element with no store before; not measured
+[ ] easy: (round 614, newcomer walk of an assignment) in 'a = a + f(a)'
+    the copy of 'a' onto itself is skipped ('is_destination_itself') but
+    'destination_is_clobbered_before_read' still counts it as a write, so
+    the sum goes through a scratch register: x86_64 'mov r15, [rbp]', 'add
+    r15, r14', 'mov [rbp], r15' instead of 'add [rbp], r14'; proposed: a
+    first element that is the destination itself with no unary ops is no
+    write; estimated 2 instructions, not measured
 --------------------------------------------------------------------------------
 3. new features
 --------------------------------------------------------------------------------
