@@ -10,6 +10,16 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 613, design of the register bookkeeping) candidates too
+    small for the round
+    1. 'register_trace::frame::own_peak' a 'size_t', not optional, and
+       'register_call_log::callees' lists every frame that ended: an
+       emitted noinline body always allocates its frame base, dry runs and
+       dropped versions are truncated; argued, not tested, confirm with an
+       assert and 'test-cli.sh' first
+    2. 'held_registers::free' and 'free_backend_register' both assert the
+       top is the expected register before 'pop_allocation'; a
+       'pop_allocation(expected_name)' holds the assert once
 [ ] easy: (round 612, design of the value helpers and the newcomer walk
     of a loop) candidates too small for the round
     1. 'unary_ops::evaluate_at' takes the 'value_use' instead of its width
@@ -1694,6 +1704,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
     'addi sp; sw ra; ...; lw ra; addi sp; ret', 4 of its 9 instructions;
     not measured over the tests; a body is a leaf only when it calls no
     function and no runtime routine (I/O, divide), known when its code ends
+[ ] easy: (round 613, newcomer walk of a stored condition)
+    'expr_bool_op::compile_constant' stores a constant that does not decide
+    its list: 'var ok = k == 3 and true' emits 'sete byte [rbp+8]', 'jne
+    end', 'mov byte [rbp+8], 1' (the 'mov' repeats); in 'true and k == 3'
+    the 'mov ..., 1' is overwritten by the 'sete'; 'true and true' stores
+    twice; proposed: store only when the constant decides its list or is
+    the last element with no store before; not measured
 --------------------------------------------------------------------------------
 3. new features
 --------------------------------------------------------------------------------

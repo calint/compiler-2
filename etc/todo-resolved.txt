@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 613 (2026-12-10, bug hunt: conditions stored as values
+    against the same conditions branched on; design: the register
+    bookkeeping; newcomer walk of a condition stored into a variable)
+    => bug hunt: no defect; model-based generators storing one condition
+       into variables, fields, elements, arguments, results and 'let' and
+       branching on it in 'if', 'else if', 'loop', early 'return' and
+       nested 'and' and 'or', with operands of every width at their edges,
+       immediate limits, wrapping conversions, calls with effects, bool and
+       memory comparisons and 'not' up to 3 levels (about 3600 programs,
+       27400 runs on x86_64, 20400 on rv32i, 1700 each on rv32i-fpga and
+       rv32i-qemu under 'noub', '--nopt', the versions and the default
+       checks), checked by two seeded model faults; hand probes of
+       destinations read by the condition
+    => design: no change; the variables base in the pool, freeing
+       'held_registers' by count, splitting 'unavailable_', a derived
+       'max_scratch_registers' and 8 more considered and kept; two small
+       candidates in 'etc/todo.txt' (round 613)
+    => newcomer walk: about 110 functions, no wrong comment; a note on the
+       flags of 'cmp' that the branch after 'store_condition' reads
+       (x86_64 'compare_and_branch'); constant stores of a stored condition
+       that do not decide it are in 'etc/todo.txt' section 2
 [x] easy: round 612 (2026-12-10, bug hunt: index expressions; design:
     the value helpers 'unary_ops', 'constant_arith', 'expr_zero' and
     'operand'; newcomer walk of a search 'loop' with 'break' and

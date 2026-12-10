@@ -270,6 +270,9 @@ class machine_x86_64 final : public machine {
 
         cmp(site, lhs, rhs);
 
+        // note: the branch reads the flags of 'cmp', 'store_condition' sets
+        //       none: 'setcc' and the 'mov' and 'lea' of 'lower_address'
+
         if (not action.destination.is_empty()) {
             store_condition(site, condition_for_comparison(action.operation),
                             action.destination);
