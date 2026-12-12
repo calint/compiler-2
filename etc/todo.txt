@@ -10,6 +10,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 618, a walk of the x86_64 listing) why the frame and
+    stack overflow handlers report no line ('takes_line' false) is written
+    nowhere; the help and README 1.5 state the behavior, the reason the
+    comment of 'reports_line' gave ("not at a statement") was wrong and is
+    removed; needs a reason or a decision
 [ ] easy: (round 617, design of the no-UB analyses) the default
     'statement::visit_call_effects' is defined in 'stmt_identifier.hpp' but
     needs only 'statement' and 'node_operand'; it could be defined in the
@@ -1600,6 +1605,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => round 617: in a noinline caller the register holding the address of
        the result is saved and restored too and not read after the call
        ('sw t0, 4(sp)' 'lw t0, 4(sp)' around 'res = g(k)')
+    => round 618: x86_64 the same ('push r15' 'call func.twice' 'pop r15'
+       'mov r15d, dword [rbp + 12]' for 'if twice(o) == 4'): 46 sites in 23
+       of the 1119 tests compiled with 'noub', 92 instructions; the
+       register comes from 'expr_bool::non_immediate_operand' before the
+       call; comparing the result temporary directly also saves the 'mov'
 [ ] easy: (round 409, a design reading of the unread parts) a 'foo' over
     an array parameter of a noinline body loads the address then copies it
     through an address computation: x86_64 'mov r14, [rbx]' 'lea r15, [r14]'

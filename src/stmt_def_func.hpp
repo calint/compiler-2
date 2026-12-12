@@ -1456,13 +1456,8 @@ class func_instantiator final {
         tc.add_generic_method(generic);
 
         // note: a method body defines no alias, the instances stay in place
-        for (const generic_type_instance& instance :
-             tc.generics().type_instances()) {
-
-            if (instance.generic_name == head.name_tk.text()) {
-                instantiate_method(tc, generic, instance);
-            }
-        }
+        instantiate_methods(tc, std::span{&generic, 1},
+                            tc.generics().type_instances());
     }
 
     // the instance of the generic function for the type arguments, e.g.
@@ -1505,17 +1500,17 @@ class func_instantiator final {
         return *tc.funcs().get(name).def;
     }
 
-    // the methods defined so far for a new instance of a generic type and its
-    // bases ('levels'), e.g. 'str.print' of 'func text.print()' for 'type str
-    // = text<8>'; made in the order they are defined, as a method defined
-    // after the alias is, so a body sees the methods a hand-written type
+    // the 'methods' of generic types for the instances 'levels' of their
+    // types, e.g. 'str.print' of 'func text.print()' for 'type str =
+    // text<8>'; an alias passes the methods defined so far and its instance
+    // and bases, a method its instances made so far; made in the order the
+    // methods are defined, so a body sees the methods a hand-written type
     // would
-    static auto
-    instantiate_methods(parse_toc& tc,
-                        const std::vector<generic_type_instance>& levels)
-        -> void {
+    static auto instantiate_methods(
+        parse_toc& tc, const std::span<const generic_func_info> methods,
+        const std::span<const generic_type_instance> levels) -> void {
 
-        for (const generic_func_info& method : tc.generics().methods()) {
+        for (const generic_func_info& method : methods) {
             for (const generic_type_instance& level : levels) {
                 if (level.generic_name == method.src_loc_tk.text()) {
                     instantiate_method(tc, method, level);

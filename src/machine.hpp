@@ -2778,8 +2778,8 @@ class machine {
         return saved;
     }
 
-    // with '--checks=line', the failure of 'handler' reports its line, e.g.
-    // not a frame overflow, which is not at a statement
+    // with '--checks=line', the failure of 'handler' reports its line when it
+    // 'takes_line', e.g. not a frame or a stack overflow
     [[nodiscard]] auto reports_line(const failure_handler& handler) const
         -> bool {
 

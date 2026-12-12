@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 618 (2026-12-12, bug hunt: the I/O built-ins and 'dat';
+    design: generics; newcomer walk of the x86_64 listing of a method on
+    an element of a global array of records)
+    => bug hunt: no defect; a generator with a model of the bytes: 'dat'
+       tables of every width with edge values and every escape, records
+       and record arrays with padding, 'read' and 'write' whole, with a
+       count and with a start at the edges (empty input, partial reads,
+       count 0, start at the length), bad descriptors, 'array_copy' and
+       'arrays_equal', sector built-ins, 'noub' bounds and overlap panics
+       (about 3200 programs, 19000 runs on x86_64 and rv32i, rv32i-fpga
+       2572 runs, rv32i-qemu 810)
+    => design: 'func_instantiator::instantiate_methods' takes the methods
+       and the type instances, so both callers ('define' for a new method,
+       'type_instantiator::instantiate' for a new alias) pair them by one
+       rule; no listing changes
+    => newcomer walk: about 95 functions, 2 wrong comments
+       ('reports_line': a frame overflow is at a statement;
+       'check_divisor': a constant divisor other than -1 never reaches it,
+       the branch in both backends is now an 'assert'), 1 clarified; the
+       x86_64 count added to the round 414 item; the reason a frame or
+       stack overflow reports no line in 'etc/todo.txt'
 [x] easy: round 617 (2026-12-12, bug hunt: programs split across
     included files; design: the no-UB analyses; newcomer walk of the rv32i
     listing of a 'noinline' function with a 'foo' and an early 'return')

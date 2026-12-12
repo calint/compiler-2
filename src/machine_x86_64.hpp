@@ -1208,8 +1208,8 @@ class machine_x86_64 final : public machine {
     }
 
     // a zero divisor and the minimum of the dividend width divided by -1 jump
-    // to the failure handler, the dividend is in 'rax'; a constant divisor
-    // other than -1 passes, -1 tests the dividend only
+    // to the failure handler, the dividend is in 'rax'; a constant divisor is
+    // -1, which tests the dividend only
     auto check_divisor(const emit_site site, const operand& divisor,
                        const size_t dividend_size_bytes,
                        const std::optional<int64_t> constant_divisor) -> void {
@@ -1217,16 +1217,10 @@ class machine_x86_64 final : public machine {
         const bool is_constant{constant_divisor.has_value()};
 
         // note: a constant zero divisor is rejected at compile time
-        //       ('expr_arith::assert_constant_operand')
+        //       ('expr_arith::assert_constant_operand'), any other but -1
+        //       cannot fail and gets no check ('expr_arith::emit_operation')
 
-        assert(not is_constant or *constant_divisor != 0);
-
-        if (is_constant and *constant_divisor != -1) {
-            comment(site, "constant divisor {} passes the division check",
-                    *constant_divisor);
-
-            return;
-        }
+        assert(not is_constant or *constant_divisor == -1);
 
         const std::string not_minus_one{
             std::format(".Lbaz_division.{}", next_local_label_number()),

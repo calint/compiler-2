@@ -1708,24 +1708,18 @@ class machine_rv32i : public machine {
 
     // jumps to the failure handler when the divisor in 'a1' is zero or the
     // dividend in 'a0' is the minimum of its width and the divisor is -1; a
-    // constant divisor other than -1 passes, -1 tests the dividend only;
-    // changes 'a2', which the helper changes too, so the call saved it
+    // constant divisor is -1, which tests the dividend only; changes 'a2',
+    // which the helper changes too, so the call saved it
     auto check_divisor(const emit_site site, const size_t dividend_size_bytes,
                        const std::optional<int32_t> constant_divisor) -> void {
 
         const bool is_constant{constant_divisor.has_value()};
 
         // note: a constant zero divisor is rejected at compile time
-        //       ('expr_arith::assert_constant_operand')
+        //       ('expr_arith::assert_constant_operand'), any other but -1
+        //       cannot fail and gets no check ('expr_arith::emit_operation')
 
-        assert(not is_constant or *constant_divisor != 0);
-
-        if (is_constant and *constant_divisor != -1) {
-            comment(site, "constant divisor {} passes the division check",
-                    *constant_divisor);
-
-            return;
-        }
+        assert(not is_constant or *constant_divisor == -1);
 
         const int64_t minimum{
             constant_arith::signed_minimum(dividend_size_bytes * bits_per_byte),

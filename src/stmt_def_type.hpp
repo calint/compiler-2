@@ -416,7 +416,8 @@ class type_instantiator final {
             tc.add_generic_type_instance(instance);
         }
 
-        func_instantiator::instantiate_methods(tc, instances);
+        func_instantiator::instantiate_methods(tc, tc.generics().methods(),
+                                               instances);
     }
 
   private:
