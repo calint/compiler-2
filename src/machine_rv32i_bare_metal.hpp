@@ -12,7 +12,8 @@
 // memory, the uart access, the sector routines and how the program ends
 class machine_rv32i_bare_metal : public machine_rv32i {
     // the memory of the device, the image is loaded at its start, the stack
-    // grows down from its end
+    // grows down from its end; the code reaches its labels relative to the
+    // pc, so the start places only the stack
     size_t memory_start_address_{};
     size_t memory_size_bytes_{};
 
@@ -68,7 +69,8 @@ class machine_rv32i_bare_metal : public machine_rv32i {
         output.jr(1, "a7");
     }
 
-    // the uart is written only by the routine
+    // the write routine holds the only code that writes the uart, so a
+    // failure calls it, and its check passes 'stderr_descriptor_'
     auto emit_stderr_write(const size_t indent) -> void override {
         call_io_routine(indent, write_label_);
     }

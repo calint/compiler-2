@@ -1,6 +1,35 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 621 (2026-12-12, bug hunt: shifts and bitwise
+    operators; design: the assembler and its line passes; newcomer walk of
+    the bare-metal targets)
+    => bug hunt: no defect; a generator with a model of evaluation width,
+       '<<' wrapping, arithmetic '>>' and panics in left-to-right order:
+       '<< >> & | ^ ~ -' with '+ - *' at every width, counts constant,
+       run-time, negative, at and beyond the width, masked or from calls,
+       shifts nested in counts (the 'rcx' pressure), indexes and
+       destinations, short-circuited operands that would panic (10000
+       programs, about 105000 runs: the last batch of 4000 programs ran on
+       x86_64, 2359 on rv32i, 138 on rv32i-fpga, 145 on rv32i-qemu, under
+       'noub', the default, no checks, '--nopt', the versions, 'shift' and
+       'overflow,line' only)
+    => design: no change; 14 candidates kept, among them the stub passes
+       into the base, an optional 'line::jump', a derived
+       'line::removed' and one 'move_consumed' skeleton for both targets
+    => newcomer walk: about 45 functions; a defect of a run script:
+       'run-rv32i-bin-as-elf.sh' ran 'qemu-riscv32' in its temporary
+       directory, so the 'sdcard.img' of a program was never found ("panic:
+       sd card", where a direct run exits normally); it now runs from its
+       own directory as './run.sh' does; 1 wrong comment (the same script:
+       the variables are mapped in memory, not in the file), 5 clarified
+       ('memory_start_address_' places only the stack, the code being
+       relative to the pc; the device addresses come from
+       'fpga-emulator/src/main_config.hpp'; a sector transfer moves the
+       whole sector)
+    => checks: 'fuzz-mutate.py' (seed 621001) timed out once, the known
+       mutant of test 1698 under '--versions=nested' while other agents ran
+       ('compiler-hang-e9a4e600bc'), 0 new findings
 [x] easy: round 620 (2026-12-12, bug hunt: compile-time folding against
     run time; design: declarations and initializers; newcomer walk of
     definite assignment)

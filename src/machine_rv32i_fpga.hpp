@@ -11,7 +11,8 @@
 // runs the flat image loaded at address 0 on the fpga or its emulator,
 // input and output go through the memory mapped uart, a panic prints its
 // message there like on rv32i-qemu, the sectors go through the memory mapped
-// sd card
+// sd card; the device addresses are those of
+// 'fpga-emulator/src/main_config.hpp'
 class machine_rv32i_fpga final : public machine_rv32i_bare_metal {
     // the uart addresses 0xffff'fff4 and 0xffff'fff8 are reached as sign
     // extended offsets from the zero register
@@ -51,8 +52,9 @@ class machine_rv32i_fpga final : public machine_rv32i_bare_metal {
 
     // the card has a buffer of one sector: a read fills it from the sector,
     // a write sends it to the sector, the bytes pass one at a time through
-    // the next byte address; its index wraps, so every transfer moves the
-    // whole sector; a sector past the end of the card is not detected, the
+    // the next byte address; its index wraps and is not reset by a read or a
+    // write, so every transfer moves the whole sector and the next one starts
+    // at byte 0; a sector past the end of the card is not detected, the
     // emulator stops at it
     auto emit_sector_routines(const bool read_used, const bool write_used)
         -> void override {
@@ -85,6 +87,8 @@ class machine_rv32i_fpga final : public machine_rv32i_bare_metal {
             output.addi(1, "a5", "a5", 1);
             output.bne(1, "a5", "a6", "2b");
             output.sw(1, "a0", sd_write_sector_offset_, "zero");
+            // returns when the sector is written, e.g. before the program
+            // exits
             emit_wait_while_busy(output, "3");
             output.jr(1, "a7");
         }

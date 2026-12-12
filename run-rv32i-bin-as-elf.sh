@@ -11,7 +11,8 @@ fi
 cd "$(dirname "$0")"
 
 IMAGE="$(realpath "${1:-prog-rv32i.bin}")"
-# the image ends at the data, the variables area follows it unmapped
+ROOT="$(pwd)"
+# the image ends at the data, the variables follow it in memory, not in the file
 VARS_SIZE="${2:-65536}"
 WORK="$(mktemp -d /tmp/baz-rv32i-image.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -32,4 +33,6 @@ SECTIONS {
 EOF
 
 ld.lld -m elf32lriscv -T image.ld -e 0x10000 -o image image.o
-qemu-riscv32 ./image
+# the program opens 'sdcard.img' where it runs, like './run.sh' runs it
+cd "$ROOT"
+qemu-riscv32 "$WORK/image"
