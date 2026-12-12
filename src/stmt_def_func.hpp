@@ -1512,6 +1512,7 @@ class func_instantiator final {
 
         for (const generic_func_info& method : methods) {
             for (const generic_type_instance& level : levels) {
+                // note: the 'src_loc_tk' of a method names its generic type
                 if (level.generic_name == method.src_loc_tk.text()) {
                     instantiate_method(tc, method, level);
                 }
@@ -1706,9 +1707,9 @@ class stmt_def_func_generic final : public statement {
         }
     }
 
-    // the type parameter 'param_tk' is a valid name apart from the type
-    // parameters of the generic type of a method, the function, the receiver
-    // type, the parameters and the result
+    // the type parameter 'param_tk' is a valid name apart from the
+    // parameters of the generic type of a method, also its constants, the
+    // function, the receiver type, the parameters and the result
     static auto assert_type_param_apart(const parse_toc& tc,
                                         const func_head& head,
                                         const generic_signature& signature,

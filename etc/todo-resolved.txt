@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 619 (2026-12-12, bug hunt: methods and receivers;
+    design: the reports and listing annotations; newcomer walk of a
+    generic record type with a constant parameter as an array length)
+    => bug hunt: no defect; a generator with a model of reference
+       semantics: records with nested records, array fields and fields of
+       every width, 29 methods ('mut' and not, early 'return', methods
+       calling methods of 'self' and of its fields, a generic 'box'), on
+       locals, globals, elements by run-time index, fields of fields and
+       elements of array fields, with arguments that read or write the
+       receiver or its index (2600 programs, 59150 runs on x86_64 and
+       rv32i, 1 in 8 on rv32i-qemu and rv32i-fpga, under 'noub',
+       '--nopt', the versions and the default checks; 2114 rejected
+       statements); inlined, 'noinline' and mixed never differ in verdict,
+       message, line or result
+    => design: no change; 11 candidates kept, among them one log for
+       'failure_locations_' and 'call_log_', 'peak_use::held' derived and
+       'register_use_report' merged with 'register_reporter'
+    => newcomer walk: about 75 functions, 1 wrong comment
+       ('assert_type_param_apart' checks the constants of the generic type
+       too), 1 clarified; no defect
 [x] easy: round 618 (2026-12-12, bug hunt: the I/O built-ins and 'dat';
     design: generics; newcomer walk of the x86_64 listing of a method on
     an element of a global array of records)
