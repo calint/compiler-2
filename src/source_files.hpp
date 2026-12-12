@@ -27,9 +27,12 @@
 // path of an 'include' and loads each file once; the text stays where it is
 // when files are added, tokens refer to it
 class source_files final {
-    // a file that was read: its name as given and its text, with what the
-    // messages need to place a token in it
+    // a file that was read: the path it was opened by and its text, with
+    // what the messages need to place a token in it
     struct file {
+        // the main file as given, an included one from the directory of its
+        // includer ('include_path'), e.g. 'lib/b.baz' of 'include "b.baz"' in
+        // 'lib/a.baz'
         std::string name;
         std::string text;
         // see 'relative_name'
@@ -305,8 +308,8 @@ class source_locations final {
                            line_column(src_loc_tk, ':'));
     }
 
-    // where an error is, 'file:line:column', always with the file name as
-    // given, not the relative name
+    // where an error is, 'file:line:column', with the path the file was
+    // opened by ('source_files::name'), not the relative name
     [[nodiscard]] auto for_error(const source_span& where) const
         -> std::string {
 

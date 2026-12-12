@@ -133,7 +133,7 @@ throw_known_literal_type(const tokenizer& tz, const token& type_tk,
     const bool has_values{after_literal.peek_char_after_whitespace() == '{'};
 
     // note: a literal that does not end is reported by its type
-    if (not has_values or after_literal.skip_braced_block()) {
+    if (not has_values or after_literal.skip_enclosed()) {
         assert_value_ends(after_literal, type_tk, kind, tp);
     }
 

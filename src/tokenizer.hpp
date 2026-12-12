@@ -40,6 +40,10 @@ class tokenizer final {
         " \t\r\n(){}[]=,.:+-*/%&|^<>!~#",
     };
 
+    // the brackets, each opener at the index of its closer
+    static constexpr std::string_view openers_{"([{"};
+    static constexpr std::string_view closers_{")]}"};
+
     // the operators of expressions, the longer first so that '<<' and '<='
     // are not read as '<'; '=' and '!' alone are not operators
     static constexpr std::array<std::string_view, 17> operators_{
@@ -282,51 +286,43 @@ class tokenizer final {
         return next_delimiter_token(op_size);
     }
 
-    // skips the braced block that starts at the next '{' with its nested
-    // brackets and literals, e.g. all of '{ a = { 1 } b = "}" }'; false when
-    // no '}' closes it, see 'skip_to_unnested'
-    [[nodiscard]] auto skip_braced_block() -> bool {
-        return skip_enclosed('{', '}');
-    }
-
     // skips the next braced block and returns the source text from the end of
     // 'tk' to the end of the block; a block without its '}' is rejected as a
     // parsed one, see 'throw_unclosed_block'
     [[nodiscard]] auto skip_braced_block_after(const token& tk)
         -> std::string_view {
 
-        if (not skip_braced_block()) {
+        assert(peek_char_after_whitespace() == '{');
+
+        if (not skip_enclosed()) {
             throw_unclosed_block();
         }
 
         return text_after(tk);
     }
 
-    // skips from the 'open' that is next to the 'close' that ends it, e.g.
-    // the '[2]' of '[2]{1, 2}'; false when no 'close' ends it
-    [[nodiscard]] auto skip_enclosed(const char open, const char close)
-        -> bool {
+    // skips from the '(', '[' or '{' that is next to the closer that ends it,
+    // past nested brackets and literals, e.g. all of '{ a = { 1 } b = "}" }';
+    // false when nothing closes it, see 'skip_to_unnested'
+    [[nodiscard]] auto skip_enclosed() -> bool {
+        const char open{peek_char_after_whitespace()};
+        const size_t bracket_ix{openers_.find(open)};
 
-        // note: every caller has seen the 'open'
+        // note: every caller has seen the opener
+
+        assert(bracket_ix != std::string_view::npos);
+
         std::ignore = seen_char_token(open);
 
-        if (not skip_to_unnested(std::string_view{&close, 1})) {
+        const char close{closers_.at(bracket_ix)};
+
+        if (not skip_to_unnested(close)) {
             return false;
         }
 
         std::ignore = seen_char_token(close);
 
         return true;
-    }
-
-    // skips up to and including the ')' that closes a '(' that is already
-    // read, e.g. the ')' before ' + d' of 'b, f(c)) + d'; stops at the end of
-    // the source, at a closer that does not close the last open bracket or at a
-    // keyword that starts a definition
-    auto skip_to_close_paren() -> void {
-        if (skip_to_unnested(")")) {
-            std::ignore = seen_char_token(')');
-        }
     }
 
     // what follows a message about the '/' next: the hint that a comment
@@ -609,15 +605,12 @@ class tokenizer final {
         char_ix_ = newline == std::string_view::npos ? src_.size() : newline;
     }
 
-    // skips tokens up to a character of 'stops' that is outside of brackets
-    // opened by the skipped tokens, the character is not read; false when
-    // the source ends, a closer that does not close the last open bracket
-    // ends the skip, e.g. the '}' of 'a[1 }', or a keyword that starts a
-    // definition is next, which no skipped text has
-    [[nodiscard]] auto skip_to_unnested(const std::string_view stops) -> bool {
-        constexpr std::string_view openers{"([{"};
-        constexpr std::string_view closers{")]}"};
-
+    // skips tokens up to the 'close' that is outside of brackets opened by
+    // the skipped tokens, 'close' is not read; false when the source ends, a
+    // closer that does not close the last open bracket ends the skip, e.g.
+    // the '}' of 'a[1 }', or a keyword that starts a definition is next,
+    // which no skipped text has
+    [[nodiscard]] auto skip_to_unnested(const char close) -> bool {
         // the closers of the open brackets, the innermost last
         std::string expected_closers;
 
@@ -628,11 +621,11 @@ class tokenizer final {
 
             const char next{peek_char_after_whitespace()};
 
-            if (expected_closers.empty() and stops.contains(next)) {
+            if (expected_closers.empty() and next == close) {
                 return true;
             }
 
-            const bool is_closer{closers.contains(next)};
+            const bool is_closer{closers_.contains(next)};
 
             if (is_closer and not expected_closers.ends_with(next)) {
                 return false;
@@ -642,10 +635,10 @@ class tokenizer final {
                 expected_closers.pop_back();
             }
 
-            const size_t opener_ix{openers.find(next)};
+            const size_t opener_ix{openers_.find(next)};
 
             if (opener_ix != std::string_view::npos) {
-                expected_closers.push_back(closers.at(opener_ix));
+                expected_closers.push_back(closers_.at(opener_ix));
             }
 
             skip_token();

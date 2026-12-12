@@ -1077,11 +1077,11 @@ class expr_any final : public statement {
                  names_generic_method(tc, tk, probe)),
         };
 
-        if (not is_generic or not probe.accept_char_token('(')) {
+        if (not is_generic or probe.peek_char_after_whitespace() != '(') {
             return false;
         }
 
-        probe.skip_to_close_paren();
+        std::ignore = probe.skip_enclosed();
 
         return not continues_expression(probe);
     }
@@ -1203,7 +1203,7 @@ class expr_any final : public statement {
         // after a bare type
         if (is_zero_value(tz)) {
             tokenizer after_value{tz};
-            std::ignore = after_value.skip_braced_block();
+            std::ignore = after_value.skip_enclosed();
             assert_zero_not_reached_into(after_value);
         }
 

@@ -20,8 +20,8 @@
 class tokenizer;
 
 // an error of the user without a place in the source, e.g. a file that cannot
-// be read; 'main' reports it as the user's, any other 'std::exception' as a
-// defect of the compiler
+// be read; 'compile_file' reports it, as 'option_error' and 'compile_error',
+// as the user's, any other 'std::exception' as a defect of the compiler
 class unlocated_error final : public std::runtime_error {
   public:
     using std::runtime_error::runtime_error;
@@ -72,8 +72,9 @@ class compile_error final : public std::exception {
     // calls depend on the arguments of a call; the readers, the only code
     // that changes an error instead of ending with it:
     //   1. 'machine::compile_available_version' drops a limit of a version
-    //   2. 'inline_call::compile_within_limits' rewords 'out_of_registers'
-    //      in an inlined recursion
+    //   2. 'inline_call::compile_within_limits' replaces 'out_of_registers'
+    //      in an inlined recursion by an error that names the recursion,
+    //      without the register use
     //   3. 'inline_call::check_recursion' drops a limit in a recursion of the
     //      check of a body that takes from a call, but not 'inlining_limit'
     //      in one that nests as deep at every call

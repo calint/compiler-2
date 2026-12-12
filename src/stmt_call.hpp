@@ -489,11 +489,11 @@ class generic_call {
         // the type names the result, the constructor, e.g. 'at', does not
         std::ignore = tz.next_token();
 
-        if (not tz.accept_char_token('(')) {
+        if (tz.peek_char_after_whitespace() != '(') {
             return nullptr;
         }
 
-        tz.skip_to_close_paren();
+        std::ignore = tz.skip_enclosed();
 
         return &tc.get_type_or_throw(tk);
     }
@@ -518,7 +518,7 @@ class generic_call {
         // e.g. 'point{1, 2}', a missing '}' is left to the parse of the
         // argument
         if (tm == term_kind::instance_literal) {
-            std::ignore = tz.skip_braced_block();
+            std::ignore = tz.skip_enclosed();
             return &tc.get_type_or_throw(tk);
         }
 
@@ -530,11 +530,11 @@ class generic_call {
         if (const type* const builtin_type{builtin_value_type(tc, tk, tm)};
             builtin_type != nullptr) {
 
-            if (not tz.accept_char_token('(')) {
+            if (tz.peek_char_after_whitespace() != '(') {
                 return nullptr;
             }
 
-            tz.skip_to_close_paren();
+            std::ignore = tz.skip_enclosed();
 
             return builtin_type;
         }
@@ -545,8 +545,7 @@ class generic_call {
             return nullptr;
         }
 
-        std::ignore = tz.seen_char_token('(');
-        tz.skip_to_close_paren();
+        std::ignore = tz.skip_enclosed();
 
         // note: a function without a result tells 'void', which the parse of
         //       the argument rejects as it does without a type

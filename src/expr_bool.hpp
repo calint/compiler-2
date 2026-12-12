@@ -1551,19 +1551,19 @@ class expr_bool final : public statement {
 
         std::ignore = condition_nots{probe};
 
-        return probe.accept_char_token('(') and
+        return probe.peek_char_after_whitespace() == '(' and
                not is_parenthesized_operand(probe);
     }
 
     // a binary operator or a comparison after the ')' that closes the '('
-    // just read makes the parentheses part of an operand, decided on a copy
-    // before anything is parsed; a lone '=' or '!' too, so the comparison
+    // next makes the parentheses part of an operand, decided on a copy before
+    // anything is parsed; a lone '=' or '!' too, so the comparison
     // reports it ('assert_no_lone_operator_char')
     [[nodiscard]] static auto is_parenthesized_operand(const tokenizer& tz)
         -> bool {
 
         tokenizer after_paren{tz};
-        after_paren.skip_to_close_paren();
+        std::ignore = after_paren.skip_enclosed();
 
         if (after_paren.is_binary_operator_next()) {
             return true;

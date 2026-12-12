@@ -425,13 +425,12 @@ builtin_value_type(const parse_toc& tc, const token& tk, const term_kind tm)
 // end
 [[nodiscard]] inline auto skip_literal(tokenizer& probe) -> bool {
     if (probe.peek_char_after_whitespace() == '[' and
-        not probe.skip_enclosed('[', ']')) {
+        not probe.skip_enclosed()) {
 
         return false;
     }
 
-    return probe.peek_char_after_whitespace() != '{' or
-           probe.skip_braced_block();
+    return probe.peek_char_after_whitespace() != '{' or probe.skip_enclosed();
 }
 
 // the literal at 'tz', see 'skip_literal', is not an operand of a condition,

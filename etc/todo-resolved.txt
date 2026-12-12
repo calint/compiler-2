@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 616 (2026-12-12, bug hunt: comparisons; design: the
+    lexical layer; newcomer walk of how an error reaches the user)
+    => bug hunt: no defect; model-based generators of '==', '!=', '<',
+       '<=', '>', '>=' with sides of every width (variables, elements by
+       run-time index, fields, inlined and noinline results, 'let', literals
+       at and beyond the edges, typed constants that wrap, conversions,
+       unary ops, operator lists), stored, branched in 'if', 'else if',
+       'loop' and 'and', 'or', 'not' chains, folded against run time, and
+       panics in left-to-right order (about 179000 runs: x86_64 85700,
+       rv32i 69200, rv32i-fpga 12000, rv32i-qemu 12000, under 'noub',
+       '--nopt', the versions and the default checks); 3156 compiles of
+       'x op C' at the edges matched the model; 150 "swap the operands"
+       suggestions applied compile and agree
+    => design: one 'tokenizer::skip_enclosed' skips the '(', '[' or '{'
+       next to its closer from a table of openers and closers; it replaces
+       'skip_enclosed(open, close)', 'skip_to_close_paren' and the bracket
+       argument of 'skip_braced_block'; 'skip_to_unnested' takes one
+       closer; no listing changes (2856 cases)
+    => newcomer walk: about 70 functions, 4 wrong comments
+       ('source_files::file' and 'source_locations::for_error' name the
+       opened path, not the name as given; 'unlocated_error' names
+       'compile_file' and the user errors; 'located_in_text' as in round
+       615), 1 clarified ('compile_within_limits' replaces the error)
 [x] easy: round 615 (2026-12-12, bug hunt: expressions of ordinary size
     under register pressure; design: the control-flow statements; newcomer
     walk of source text to tokens and constants)
