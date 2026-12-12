@@ -816,7 +816,8 @@ struct source_line {
 }
 
 // an error at the end of the source is shown after its last character that
-// is not whitespace, e.g. after the last token of an unclosed block
+// is not a space, a tab or a line end, e.g. after the last token or comment of
+// an unclosed block
 [[nodiscard]] auto located_in_text(const std::string_view src,
                                    const source_span& where) -> source_span {
 

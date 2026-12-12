@@ -277,6 +277,7 @@ class scope final {
 
     // what only a function scope has
     struct function_part {
+        std::string name;
         func_kind kind{};
 
         // keeps the labels of the body unique: the source locations of the
@@ -315,14 +316,13 @@ class scope final {
 
     // what only a loop scope has
     struct loop_part {
+        // where a 'break' jumps, the end of the loop
+        std::string break_label;
         // where a 'continue' jumps, e.g. the head of a 'loop' or the counter
         // step of a 'foo'
         std::string continue_label;
         loop_reach reach;
     };
-
-    // the function name or the loop label, empty for a block
-    std::string name_;
 
     // the bytes of variable storage this scope uses
     size_t allocated_storage_size_bytes_{};
@@ -381,6 +381,10 @@ class scope final {
 
     [[nodiscard]] auto body_uses_of_func() -> body_uses& {
         return func_part().uses;
+    }
+
+    [[nodiscard]] auto break_label() const -> std::string_view {
+        return this_loop().break_label;
     }
 
     [[nodiscard]] auto call_path() const -> std::string_view {
@@ -447,7 +451,7 @@ class scope final {
     }
 
     [[nodiscard]] auto is_name(const std::string_view name) const -> bool {
-        return name_ == name;
+        return func_part().name == name;
     }
 
     [[nodiscard]] auto is_result(const std::string_view name) const -> bool {
@@ -462,7 +466,9 @@ class scope final {
 
     auto mark_without_call() -> void { func_part().is_without_call = true; }
 
-    [[nodiscard]] auto name() const -> std::string_view { return name_; }
+    [[nodiscard]] auto name() const -> std::string_view {
+        return func_part().name;
+    }
 
     // the index of the parameter 'name'
     [[nodiscard]] auto param_index(const std::string_view name) const
@@ -537,13 +543,13 @@ class scope final {
     // statics
     //
 
-    [[nodiscard]] static auto block() -> scope { return scope{""}; }
+    [[nodiscard]] static auto block() -> scope { return {}; }
 
     // a block that declares a variable while its initializer is parsed, so a
     // name in it resolves to the variable, e.g. the 'x' of 'var x = x + 1',
     // which is not set yet
     [[nodiscard]] static auto initializer() -> scope {
-        scope scp{""};
+        scope scp{};
 
         scp.is_initializer_ = true;
 
@@ -560,14 +566,15 @@ class scope final {
                         std::move(return_label));
     }
 
-    // the body of a loop named by its label: a 'break' jumps to the
-    // 'compile_toc::end_label' of 'name', a 'continue' to 'continue_label'
-    [[nodiscard]] static auto loop(const std::string_view name,
+    // the body of a loop: a 'break' jumps to 'break_label', a 'continue' to
+    // 'continue_label'
+    [[nodiscard]] static auto loop(std::string break_label,
                                    std::string continue_label) -> scope {
 
-        scope scp{name};
+        scope scp{};
 
         scp.loop_ = loop_part{
+            .break_label{std::move(break_label)},
             .continue_label{std::move(continue_label)},
             .reach{loop_reach{}},
         };
@@ -595,7 +602,7 @@ class scope final {
     }
 
   private:
-    explicit scope(const std::string_view name) : name_{name} {}
+    scope() = default;
 
     [[nodiscard]] auto func_part() -> function_part& {
         assert(func_);
@@ -630,9 +637,10 @@ class scope final {
                                        std::string call_path,
                                        std::string return_label) -> scope {
 
-        scope scp{name};
+        scope scp{};
 
         scp.func_ = function_part{
+            .name{name},
             .kind{kind},
             .call_path{std::move(call_path)},
             .return_label{std::move(return_label)},
@@ -1969,8 +1977,8 @@ class ident_resolver final {
     }
 
   private:
-    // a number, 'true' or 'false'; the diagnostic names what any other
-    // identifier is instead
+    // a number, a character, 'true' or 'false'; the diagnostic names what any
+    // other identifier is instead
     [[nodiscard]] auto resolve_literal(const token& src_loc_tk,
                                        const std::string_view ident) const
         -> ident_info {
@@ -2794,7 +2802,7 @@ class parse_toc final : public toc {
     // a top-level definition starts, see 'definition_order'
     auto begin_definition() -> void { tables().order.begin_definition(); }
 
-    // a number, untyped, or a constant with its type
+    // a number or a character, untyped, or a named constant with its type
     [[nodiscard]] auto constant_value_of(const token& tk) const
         -> std::optional<folded_value> {
 

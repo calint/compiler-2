@@ -86,7 +86,7 @@ class stmt_builtin_foo final : public statement {
 
         const compile_toc::scope_entry foo{
             tc,
-            scope::loop(loop_label, compile_toc::continue_label(loop_label)),
+            scope::loop(end_label, compile_toc::continue_label(loop_label)),
         };
 
         const operand counter{

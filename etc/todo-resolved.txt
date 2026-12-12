@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 615 (2026-12-12, bug hunt: expressions of ordinary size
+    under register pressure; design: the control-flow statements; newcomer
+    walk of source text to tokens and constants)
+    => bug hunt: no defect; a model-based generator of right-nested chains
+       up to depth 34 with calls (inlined and 'noinline'), elements by
+       run-time index, fields, 'mut' arguments, conversions and unary ops
+       at width edges, shifts and divisions, conditions with 'and', 'or'
+       and 'not' (4300 programs, 84663 runs: x86_64 41019, rv32i 40452,
+       rv32i-qemu 1611, rv32i-fpga 1581, under 'noub', '--nopt', the
+       versions, the default and other checks, inlined against noinline);
+       register-limit rejections all of the limit kind; the x86_64 count
+       is added to the item of round 256 WF, a version cost on a very long
+       expression to the item of round 465
+    => design: a loop scope holds both of its jump targets: 'loop_part'
+       has 'break_label' next to 'continue_label', so 'break' no longer
+       derives its target from the loop's name; the name moves into
+       'function_part', the only scope that reads it; no listing changes
+       (2856 cases)
+    => newcomer walk: about 75 functions, 4 wrong comments
+       ('skip_enclosed' example, 'located_in_text' names what is skipped,
+       'resolve_literal' and 'constant_value_of' leave out characters), 3
+       clarified; character literals above 127 into 'i8' in 'etc/todo.txt'
 [x] easy: round 614 (2026-12-10, bug hunt: assignments whose value reads
     or writes the destination; design: types and type definitions;
     newcomer walk of 'w.rs[i].x = w.rs[i].x + f(w.rs[j].x)')

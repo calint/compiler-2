@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 615, character literals) a character literal is a value
+    from 0 to 255, so 'i8[]{'\xe9'}' is rejected ("does not fit 'i8'")
+    while the string "é" fills an 'i8' array; the message for a literal of
+    more than one byte suggests '\xe9'; options: an ASCII example in the
+    message, or README states that a character above 127 needs a wider
+    type; character literals are barely covered in 'etc/docs/README.md'
 [ ] easy: (round 614, design of the types) 'type::fields_end_bytes_' can
     be derived from the end of the last field; marginal: it adds a test of
     no fields and the checked 'add_storage_size' stays for its error
@@ -1129,6 +1135,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        "register rdx is always used by the operation", e.g. 'write(1, s,
        a % 4)', 19 "rdx holds a value computed at", 7 the same for 'rax',
        3 'rcx', 2 out of scratch registers)
+    => round 615, register pressure against a model: of 4119 generated
+       programs rv32i accepts with 'noub', x86_64 rejects 554 (462 "register
+       rax/rdx/rcx holds a value computed at", e.g. a '%' in an inlined
+       callee whose argument took 'rax'; 92 out of scratch registers); the
+       'noinline' variant accepts most of them
 [ ] easy: user decision (round 258 WH): a failed '--reproduce-source' writes
     'diff.baz' in the working directory without checking the name, so
     compiling 'diff.baz' from its directory overwrites it (only through a
@@ -1198,6 +1209,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
     program past 120 s); the default and 'first' stay under 15 ms; '--help'
     says the time doubles per level for 'first' and 'last'; the limit of
     round 601 counts inlined bodies only
+    => round 615, extreme input: one generated program of 496 KB (one
+       expression of 253 KB, every function 'noinline') compiles on rv32i
+       with 'noub' in 4.6 s, with '--versions=last' or 'nested' in 72 s;
+       the same program with mixed inlining 0.5 s and 0.6 s
 [p] medium: a chain of distinct inlined functions with deeply nested
     expressions overflows the compiler's stack (segfault on both targets,
     bug hunt round 6 S2): each limit holds alone, parse nesting 128 per body

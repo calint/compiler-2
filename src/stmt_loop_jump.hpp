@@ -32,7 +32,7 @@ class stmt_loop_jump final : public statement {
 
         if (tok().is_text("break")) {
             tc.record_break();
-            x.branch(tc.indent(), compile_toc::end_label(loop.name()));
+            x.branch(tc.indent(), loop.break_label());
         } else {
             tc.record_continue();
 

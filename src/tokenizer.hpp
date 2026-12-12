@@ -303,7 +303,7 @@ class tokenizer final {
     }
 
     // skips from the 'open' that is next to the 'close' that ends it, e.g.
-    // the '<i32, i8>' of 'conv<i32, i8>(y)'; false when no 'close' ends it
+    // the '[2]' of '[2]{1, 2}'; false when no 'close' ends it
     [[nodiscard]] auto skip_enclosed(const char open, const char close)
         -> bool {
 

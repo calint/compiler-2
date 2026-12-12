@@ -41,6 +41,7 @@
     return tz.is_binary_operator_next() or continues_condition(tz);
 }
 
+// 'ch' is what 'peek_char_after_whitespace' gives, '\0' at the end
 [[nodiscard]] inline auto is_closer_or_end(const char ch) -> bool {
     return ch == ')' or ch == ']' or ch == '}' or ch == '\0';
 }

@@ -35,13 +35,14 @@ class stmt_loop final : public statement {
         x.comment({tok(), tc.indent()}, "loop");
 
         const std::string label{tc.unique_label(tok(), "loop")};
+        const std::string end_label{compile_toc::end_label(label)};
+
         x.label(tc.indent(), label);
 
-        // a 'break' jumps to the end label of 'label', a 'continue' back to
-        // the head at 'label'
+        // a 'continue' jumps back to the head
         const compile_toc::scope_entry loop{
             tc,
-            scope::loop(label, label),
+            scope::loop(end_label, label),
         };
 
         code_.compile(tc, destination{});
@@ -50,7 +51,7 @@ class stmt_loop final : public statement {
         //       optimization 'unreachable_jumps' drops it then
 
         x.branch(tc.indent(), label);
-        x.label(tc.indent(), compile_toc::end_label(label));
+        x.label(tc.indent(), end_label);
 
         // the end is reached only by a 'break' that is compiled, the parse
         // rejects code after a loop without one

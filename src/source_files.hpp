@@ -46,7 +46,8 @@ class source_files final {
     std::filesystem::path main_dir_;
 
   public:
-    // the column is 1-based, at a line end the one after its last character
+    // the column is 1-based and counts bytes, at a line end the one after its
+    // last character
     [[nodiscard]] auto column(const size_t file_ix, const size_t char_ix) const
         -> size_t {
 
@@ -293,6 +294,8 @@ class source_locations final {
   public:
     explicit source_locations(const source_files& files) : files_{files} {}
 
+    // 'file:line:column' with the relative name, so the listing does not
+    // depend on where the compiler was run from
     [[nodiscard]] auto for_comment(const token& src_loc_tk) const
         -> std::string {
 
