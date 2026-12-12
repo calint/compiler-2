@@ -134,9 +134,10 @@ class stmt_builtin_foo final : public statement {
         }
 
         flow.trace_loop([&] -> void {
-            // note: the count is not folded here, so the body may be skipped;
-            //       the counter step reaches the end with at least what the
-            //       skip assigned
+            // note: neither the count nor the length is folded here, so the
+            //       body may be skipped, also over an 'i32[4]'; the counter
+            //       step reaches the end with at least what the skip
+            //       assigned, a path only adds bytes
 
             flow.record_jump_to_loop_end();
             code_.trace_assignment(flow);

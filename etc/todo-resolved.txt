@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 620 (2026-12-12, bug hunt: compile-time folding against
+    run time; design: declarations and initializers; newcomer walk of
+    definite assignment)
+    => bug hunt: no defect; generators of expression trees with every
+       operator, unary op and conversion at every width and edge, each leaf
+       spelled as a constant, a 'let' chain, a conversion, an inlined call
+       with a constant argument or a 'noinline' value, in assignments,
+       'let', 'dat', inlined and noinline bodies, folded conditions with the
+       reach of the code after them, indexes and array sizes; pairwise
+       tables of every operator over the edges in 13 spellings; flat lists
+       that the wrapping passes regroup (about 590000 jobs: x86_64 268000,
+       rv32i-fpga 145000, rv32i 86000, rv32i-qemu 89000, under 'noub',
+       '--nopt', the versions, 'overflow', no checks and the default); a
+       fold and the run time agree on every value and every verdict; one
+       measurement added to the item of round 256 WF
+    => design: an unsized literal initializer ('i8[]{1, 2}', a string) is
+       parsed twice, not three times: 'parse_value' parses at the unknown
+       length and 'set_literal_length' takes its count, which removes
+       'deduce_literal_length' and 'trial_parse'; 20 lines fewer, no listing
+       changes; one rule for a name in its own initializer waits for
+       approval in 'etc/todo.txt'
+    => newcomer walk: about 45 functions, 1 incomplete comment
+       ('stmt_builtin_foo::trace_assignment': the length is not folded
+       either), 6 clarified; a 'foo' over an array of constant length that
+       counts as possibly skipped and the location of "may return without
+       setting its result" in 'etc/todo.txt'
 [x] easy: round 619 (2026-12-12, bug hunt: methods and receivers;
     design: the reports and listing annotations; newcomer walk of a
     generic record type with a constant parameter as an array length)

@@ -3626,9 +3626,9 @@ class compile_toc final : public toc {
         end_path();
     }
 
-    // a branch to the end of the innermost 'loop' or 'foo' that the code
-    // after it may pass, e.g. the skip of a 'foo' whose count is 0 or less or
-    // its counter step that runs out; the end is reached when the branch is,
+    // a branch to the end of the innermost 'loop' or 'foo' that does not end
+    // the path, e.g. the skip of a 'foo' whose count is 0 or less or its
+    // counter step that runs out; the end is reached when the branch is,
     // e.g. not after 'foo a, stop()' with 'stop' an inlined 'exit'
     auto record_jump_to_loop_end() -> void {
         if (not is_reachable()) {

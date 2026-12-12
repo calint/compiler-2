@@ -45,7 +45,7 @@ enum class name_in_initializer : uint8_t { visible, hidden_if_type };
 // the name of a definition, its '=' and the type and the array size that its
 // initializer gives, e.g. 'var a = i8[]{1, 2}' or 'dat p = point{1, 2}', and
 // its value at them; the initializer is parsed once to learn them and again
-// at them
+// at them, where an unsized literal gives the size
 class initializer_declaration final {
     token name_tk_;
     // the tokenizer past the name, where 'stmt_def_var' reads the name again
@@ -57,13 +57,13 @@ class initializer_declaration final {
     // an assignment and is not checked for it
     read_only_cause read_only_why_{};
     const type* type_{};
-    // of unknown length only while the initializer that gives the length is
-    // parsed
+    // of unknown length only until 'parse_value' has parsed the literal that
+    // gives the length
     array_shape shape_;
 
   public:
     // 'tz' is at the name, after 'keyword', and is left at the initializer
-    // for 'parse_value'
+    // for 'parse_value', the next call
     initializer_declaration(parse_toc& tc, tokenizer& tz,
                             const std::string_view keyword,
                             const name_in_initializer name_visibility)
@@ -75,16 +75,14 @@ class initializer_declaration final {
           } {
 
         deduce_declaration(tc, tz);
-
-        // note: both deductions reject an array whose size is not known
-        assert(not shape_.is_length_unknown());
     }
 
     // the destination is read where it ends at '=', past it the '[2]' in
     // 'var a = [2]{}' would read as an index
     [[nodiscard]] auto after_name() const -> tokenizer { return after_name_; }
 
-    // the variable the definition declares, a 'var', a 'let' or a 'dat'
+    // the variable the definition declares, a 'var', a 'let' or a 'dat'; of
+    // unknown length before 'parse_value' for an unsized literal
     [[nodiscard]] auto declared_var() const -> var_info {
         return {
             .name{name_tk_.text()},
@@ -101,10 +99,10 @@ class initializer_declaration final {
 
     [[nodiscard]] auto name_tk() const -> const token& { return name_tk_; }
 
-    // the value at the deduced type and size
-    [[nodiscard]] auto parse_value(parse_toc& tc, tokenizer& tz) const
-        -> expr_any {
-
+    // the value at the deduced type and size; the size of an unsized string
+    // or array literal is the count it gives, e.g. 'var a = i8[]{1, 2}' or
+    // 'var s = "hi"'
+    [[nodiscard]] auto parse_value(parse_toc& tc, tokenizer& tz) -> expr_any {
         // note: set by the parse, which throws when it fails
         std::optional<expr_any> value;
 
@@ -113,6 +111,10 @@ class initializer_declaration final {
         });
 
         assert(value);
+
+        if (shape_.is_length_unknown()) {
+            set_literal_length(*value);
+        }
 
         return std::move(*value);
     }
@@ -125,15 +127,14 @@ class initializer_declaration final {
         // note: the placeholder has the default type until the type is known
         set_type(tc.builtins().default_type());
 
-        trial_parse(tc, tz, [this, &tc](tokenizer& probe) -> void {
+        // a value cannot be parsed at its type before the type is known, so
+        // the initializer is parsed once to learn the type or size and that
+        // tree is dropped
+        tokenizer probe{tz};
+
+        with_placeholder(tc, [this, &tc, &probe] -> void {
             deduce_from_initializer(tc, probe);
         });
-
-        if (not shape_.is_length_unknown()) {
-            return;
-        }
-
-        deduce_literal_length(tc, tz);
     }
 
     // note: the type of a whole initializer, e.g. 'bool' for 'a < b' and the
@@ -223,32 +224,6 @@ class initializer_declaration final {
         deduce_whole_array_copy(tc, tk, *ident);
     }
 
-    // the length that a string or an array literal gives, e.g.
-    // 'var a = i8[]{1, 2}' or 'var s = "hi"'
-    auto deduce_literal_length(parse_toc& tc, const tokenizer& tz) -> void {
-        std::optional<token> size_tk;
-
-        trial_parse(tc, tz, [this, &tc, &size_tk](tokenizer& probe) -> void {
-            // an unsized array, the initializer gives the count
-            const expr_any initializer{tc, probe, type_ref(),
-                                       literal_typing::written, shape_};
-
-            // later statements read the size while parsing, e.g. 'var b = a'
-            shape_ = array_shape::array(initializer.array_count());
-            size_tk = initializer.size_token();
-        });
-
-        if (shape_.length().value_or(0) == 0) {
-            // e.g. the '[' of 'var a = i8[]{}' or the '""' of 'var s = ""'
-            assert(size_tk);
-
-            throw compile_error{
-                *size_tk,
-                std::format("an empty {} needs a size",
-                            size_tk->is_string() ? "string" : "array")};
-        }
-    }
-
     // e.g. 'var c = a' copies the whole array 'a'
     auto deduce_whole_array_copy(const toc& tc, const token& tk,
                                  const stmt_identifier& ident) -> void {
@@ -269,24 +244,29 @@ class initializer_declaration final {
         shape_ = info.shape();
     }
 
+    // the length that the string or array literal 'value' gives, read by
+    // later statements while parsing, e.g. 'var b = a'
+    auto set_literal_length(const expr_any& value) -> void {
+        shape_ = array_shape::array(value.array_count());
+
+        if (shape_.length().value_or(0) != 0) {
+            return;
+        }
+
+        // e.g. the '[' of 'var a = i8[]{}' or the '""' of 'var s = ""'
+        const token& size_tk{value.size_token()};
+
+        throw compile_error{
+            size_tk, std::format("an empty {} needs a size",
+                                 size_tk.is_string() ? "string" : "array")};
+    }
+
     auto set_type(const type& tp) -> void { type_ = &tp; }
 
-    // an array of 'element_type' that 'deduce_literal_length' sizes
+    // an array of 'element_type' that 'parse_value' sizes
     auto set_unsized_array(const type& element_type) -> void {
         set_type(element_type);
         shape_ = array_shape::array(std::nullopt);
-    }
-
-    // a value cannot be parsed at its type before the type is known, so the
-    // initializer is parsed once to learn the type or size and that tree is
-    // dropped
-    auto trial_parse(parse_toc& tc, const tokenizer& tz,
-                     const std::function_ref<void(tokenizer&)> parse) const
-        -> void {
-
-        tokenizer probe{tz};
-
-        with_placeholder(tc, [&parse, &probe] -> void { parse(probe); });
     }
 
     // the variable is in scope while its initializer is parsed, so a read of
@@ -574,7 +554,7 @@ class stmt_def_var final : public statement {
 make_stmt_def_var(parse_toc& tc, const token& keyword_tk, tokenizer& tz)
     -> std::unique_ptr<statement> {
 
-    const initializer_declaration declaration{
+    initializer_declaration declaration{
         tc,
         tz,
         keyword_tk.text(),

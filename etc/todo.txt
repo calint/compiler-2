@@ -10,6 +10,25 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 620, a walk of definite assignment) a 'foo' over an
+    array of constant nonzero length without a count counts as possibly
+    skipped: 'var a = i32[4]' then 'foo a { res = e }' is rejected with
+    "may return without setting its result 'res'"; stricter than needed and
+    not in README chapter 8; options: document it, or skip the
+    'record_jump_to_loop_end' at the body start when the parse knows the
+    limit is above 0
+[ ] easy: (round 620, a walk of definite assignment) "may return without
+    setting its result" points at the result in the header, never at the
+    'return' or the end that leaves it unset; 'assert_set_at_return' could
+    take the token of the 'return' or of the closing brace; changes the
+    expected errors of the tests that hold the message
+[p] easy: (round 620, design of declarations) need approval: one rule for
+    a definition's name in its own initializer: 'dat point = point{1, 2}'
+    hides the variable where the name is a type, 'var point = point{1, 2}'
+    sees the variable and is rejected as read in its own initializer; the
+    'dat' rule for 'var' and 'let' too removes the 'name_in_initializer'
+    enum and parameter (about 8 lines) and accepts more programs; test
+    8163 and README change
 [ ] easy: (round 618, a walk of the x86_64 listing) why the frame and
     stack overflow handlers report no line ('takes_line' false) is written
     nowhere; the help and README 1.5 state the behavior, the reason the
@@ -1151,6 +1170,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
        rax/rdx/rcx holds a value computed at", e.g. a '%' in an inlined
        callee whose argument took 'rax'; 92 out of scratch registers); the
        'noinline' variant accepts most of them
+    => round 620, folding against run time (about 180000 x86_64 jobs): 4
+       such rejections (3 'rdx', 1 'rax'), e.g. 'res = -a == b + d * (k +
+       rem(m, n))' with an inlined 'rem' doing 'a % b', 10 of 13 registers
+       live, rejected in the check of the body whatever calls it; a direct
+       'm % n' or a 'noinline' 'rem' compiles; redundant parentheses add live
+       registers: a fully parenthesized line was rejected, its flat form
+       accepted
 [ ] easy: user decision (round 258 WH): a failed '--reproduce-source' writes
     'diff.baz' in the working directory without checking the name, so
     compiling 'diff.baz' from its directory overwrites it (only through a

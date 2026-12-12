@@ -498,7 +498,7 @@ class expr_any final : public statement {
         const array_prefix* const prefix{array_prefix_of()};
 
         // note: only a declaration that sees a string or an array literal
-        //       asks ('initializer_declaration::deduce_declaration')
+        //       asks ('initializer_declaration::parse_value')
 
         assert(prefix != nullptr);
 

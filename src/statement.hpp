@@ -281,7 +281,8 @@ class statement {
     [[nodiscard]] virtual auto tok() const -> const token& { return token_; }
 
     // definite assignment: checks the reads of the result and records its
-    // assignments
+    // assignments and the paths that end, see 'assignment_flow'; by default
+    // the node only reads
     virtual auto trace_assignment(assignment_flow& flow) const -> void {
         assert_result_set_before_read(flow);
     }

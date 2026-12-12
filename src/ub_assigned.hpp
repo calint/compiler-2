@@ -62,6 +62,7 @@ class assigned_bytes final {
         ranges_ = std::move(result);
     }
 
+    // note: one range suffices, 'add' joins adjacent ranges
     [[nodiscard]] auto covers(const byte_range accessed) const -> bool {
         if (accessed.size_bytes == 0) {
             return true;
@@ -75,6 +76,8 @@ class assigned_bytes final {
     }
 
     // keeps only the bytes assigned on both paths
+    // note: the pieces keep the order and the gaps of both lists, so
+    //       'ranges_' stays sorted and none are adjacent
     auto intersect(const assigned_bytes& other) -> void {
         assert(size_bytes_ == other.size_bytes_);
 
@@ -199,7 +202,8 @@ class assignment_flow final {
 
       private:
         // every path starts at the 'if', which is reached: a statement that is
-        // not is rejected ('stmt_block::trace_assignment')
+        // not is rejected ('stmt_block::trace_assignment'); the conditions
+        // before a path assign nothing, so it starts with what the 'if' has
         auto begin_path() -> void {
             flow_.assigned_ = entry_;
             flow_.is_reachable_ = true;
@@ -244,8 +248,8 @@ class assignment_flow final {
         end_path();
     }
 
-    // a jump to the end of the innermost loop that the code after it may
-    // pass, e.g. the skip of a 'foo' body that runs zero times
+    // a jump to the end of the innermost loop that does not end the path,
+    // e.g. the skip of a 'foo' body that runs zero times
     auto record_jump_to_loop_end() -> void {
         // note: a block traces only a reached statement
         assert(is_reachable_);
