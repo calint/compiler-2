@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 617, design of the no-UB analyses) the default
+    'statement::visit_call_effects' is defined in 'stmt_identifier.hpp' but
+    needs only 'statement' and 'node_operand'; it could be defined in the
+    class in 'statement.hpp' and its line in the map of 'stmt_identifier.hpp'
+    dropped ('visit_reads' and 'assert_result_set_before_read' need
+    'stmt_identifier' and stay)
 [ ] easy: (round 615, character literals) a character literal is a value
     from 0 to 255, so 'i8[]{'\xe9'}' is rejected ("does not fit 'i8'")
     while the string "é" fills an 'i8' array; the message for a literal of
@@ -1575,10 +1581,25 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => checked (2026-11-26): "'array_copy(a[i], a, 2)' under '--checks=noub'";
        "'arrays_equal(a, c[1], y)' (not in 2145)"; suite: 'push rdi' 85 times,
        rv32i 'sw a0, N(sp)' 82
+[ ] easy: (round 617, a walk of the rv32i listing) rv32i: a narrowing
+    conversion of a memory value loads the word, then sign-extends it with
+    two shifts ('b + i8(x)' with 'x i32': 'lw t1' 'slli t1, t1, 24' 'srai
+    t1, t1, 24'); on little-endian rv32i an 'lb' of the same address gives
+    the value; 135 sites in 22 tests, 2 instructions each, roome none;
+    likely in 'machine_rv32i::copy_value' or 'load_into', loading at the
+    destination width
+[ ] easy: (round 617, a walk of the rv32i listing) rv32i: 'address_of'
+    into a memory destination copies the base before storing it (passing a
+    parameter's address on: 'lw t1, 4(s1)' 'mv t2, t1' 'sw t2, 12(s1)');
+    storing the base directly when the destination is memory and the
+    displacement is 0: 24 tests 79 instructions fewer, roome 5084 to 5082
 [ ] easy: (round 414, a walk of a noinline call) rv32i: a register
     allocated for the result of a call is saved and restored around the
     call, then overwritten by the load of the result ('lw t0, 0(sp)'
     followed by 'lw t0, -1988(s0)')
+    => round 617: in a noinline caller the register holding the address of
+       the result is saved and restored too and not read after the call
+       ('sw t0, 4(sp)' 'lw t0, 4(sp)' around 'res = g(k)')
 [ ] easy: (round 409, a design reading of the unread parts) a 'foo' over
     an array parameter of a noinline body loads the address then copies it
     through an address computation: x86_64 'mov r14, [rbx]' 'lea r15, [r14]'

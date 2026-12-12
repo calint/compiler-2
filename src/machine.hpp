@@ -1103,8 +1103,11 @@ class machine {
         assert(frame_address.base_register() == frame_base_register() or
                frame_address.base_register() == variables_base_register());
 
-        // the callee may use every register but the variables base, so only
-        // values live at the call need saving
+        // the callee may use every register but the variables base, so every
+        // other register allocated at the call is saved, e.g. the frame base
+        // of a noinline caller
+        // todo: a register held only for the result is saved too, e.g. the
+        //       one the load of the result overwrites after the call
         const std::vector<std::string_view> saved{registers_saved_by_call()};
 
         if (state_.trace.is_enabled()) {

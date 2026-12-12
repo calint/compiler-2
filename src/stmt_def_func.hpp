@@ -973,7 +973,12 @@ class stmt_def_func final : public statement {
         }
 
         code_.compile(tc, destination{});
-        x.return_function(1);
+
+        // as in 'compile_main', a body that returns on every path has no
+        // end to return from
+        if (tc.is_reachable()) {
+            x.return_function(1);
+        }
     }
 
     // the body compiled in a frame of its own for 'array_lengths', nothing

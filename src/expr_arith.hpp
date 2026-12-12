@@ -1252,8 +1252,8 @@ class expr_arith final : public statement {
     }
 
     // the element read where it is stored, a register that holds the result
-    // of unary ops may be overwritten;
-    // 'a + -b' is 'a - b' and 'a - -b' is 'a + b'
+    // of its unary ops may be overwritten; 'a + -b' is 'a - b' and 'a - -b' is
+    // 'a + b'
     static auto compile_stored_step(compile_toc& tc, const destination& dst,
                                     const step& s) -> void {
 

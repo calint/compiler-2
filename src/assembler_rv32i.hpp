@@ -509,7 +509,8 @@ class assembler_rv32i final : public assembler {
                                 });
     }
 
-    // a jump that is never grown, to a nearby label such as '1b' or a handler
+    // a jump that is never grown, to a nearby label such as '1b'; a jump to a
+    // handler is a 'resolved_jump'
     auto j(const size_t indent, const std::string_view target) -> void {
         add_instruction(indent, {
                                     .code{op::j},

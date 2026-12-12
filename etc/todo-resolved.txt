@@ -1,6 +1,33 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 617 (2026-12-12, bug hunt: programs split across
+    included files; design: the no-UB analyses; newcomer walk of the rv32i
+    listing of a 'noinline' function with a 'foo' and an early 'return')
+    => bug hunt: no defect; generators of 2 to 6 files in nested
+       directories with include chains, diamonds and '..', globals read
+       across files, generic and 'noinline' functions (370 programs on
+       x86_64, rv32i and rv32i-fpga with '--reproduce-source', listings
+       byte-identical from 3 working directories with '--report=registers',
+       1600 runs of the versions and checks), panics in included files (240
+       programs, 1440 runs, every message names its file and line),
+       collisions of every kind of name across files, odd file names, CRLF
+       and empty files, symlinked directories
+    => design: no change; 9 candidates kept, among them merging
+       'reaches_destination' with 'assert_written_not_reached', a
+       pseudo-root for a named register, 'use_kind' as a bool and deriving
+       'call_effect::name'; the place of the default
+       'statement::visit_call_effects' in 'etc/todo.txt'
+    => newcomer walk: about 60 functions, 2 wrong comments
+       ('assembler_rv32i::j' names no handler, 'machine::call_function'
+       saves every allocated register, not only the live ones), 1 clarified
+    => code: a 'noinline' body that returns on every path no longer gets a
+       second epilogue: 'stmt_def_func::compile_in_frame' emits the return
+       only when the end is reachable, as 'compile_main' does for its exit
+       (5 tests, x86_64 1 instruction each, rv32i 19 fewer in all)
+    => into 'etc/todo.txt' section 2: rv32i narrowing load of a memory
+       value, rv32i 'address_of' into memory through a copy, the saved
+       register of a result address in a noinline caller (round 414 item)
 [x] easy: round 616 (2026-12-12, bug hunt: comparisons; design: the
     lexical layer; newcomer walk of how an error reaches the user)
     => bug hunt: no defect; model-based generators of '==', '!=', '<',
