@@ -10,6 +10,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 625, a walk of the program) README 1.6 explains the
+    usage entries of the report but not its "noinline functions" lines ("N
+    bodies, M calls, K instructions, no reuse"); 'calls' counts the call
+    instructions in the code and "no reuse" means no more calls than
+    bodies (now in the comment of 'report_renderer::noinline_report')
 [ ] easy: (round 623, design of the versions) in a dry run outside any
     version, '--versions=nested' and 'last' still compile and measure both
     versions though the lines are dropped; the second adds no error and no

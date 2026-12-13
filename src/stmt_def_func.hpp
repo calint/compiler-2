@@ -1039,11 +1039,12 @@ class stmt_def_func final : public statement {
     // the scope of the body in a frame of its own, entered before the frame
     // base and the receiver register are taken; whether the body takes from
     // a call ('scope::takes_from_call'):
-    //   1. without array lengths it is compiled without a call: a noinline
-    //      body without array parameters takes nothing, it is checked as it
-    //      is emitted, as 'main' is; else it is 'check_body', which takes
-    //      from a call the array lengths or, inlined, the bindings of the
-    //      parameters and the result
+    //   1. without array lengths it is compiled without a call, emitted or
+    //      in 'check_body', and takes from a call what it lacks there: the
+    //      array lengths of a noinline function or, inlined, the bindings of
+    //      the parameters and the result; so a noinline body without array
+    //      parameters takes nothing, it is checked as it is emitted, as
+    //      'main' is
     //   2. with array lengths it takes from a call when one is unknown, as
     //      'check_body' does
     [[nodiscard]] auto frame_scope(

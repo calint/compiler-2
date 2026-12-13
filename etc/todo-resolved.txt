@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 625 (2026-12-13, bug hunt: 'loop' and 'foo'; design: error
+    reporting; newcomer walk of how a whole program is put together)
+    => bug hunt: no defect; a generator with a model of nested 'loop' and
+       'foo' up to 4 levels, 'break' and 'continue' at every level, early
+       'return' in inlined, noinline and recursive functions, 'foo' over
+       globals of every width, records, fields, 'let' arrays and unsized
+       parameters, counts constant, run-time, from calls and past the end,
+       bodies writing the element, the array, the count and the index
+       source, calls that change the array through 'mut' or globals (7389
+       programs, 138123 runs: x86_64 and rv32i about 66000 each, rv32i-qemu
+       and rv32i-fpga about 2950 each, under 'noub' as written, all inlined
+       and all noinline, '--nopt', the default, no checks and the versions;
+       261 overrun counts panicked as predicted)
+    => design: 'generic_trace' adds its frames one way: 'add_to' skips a
+       frame the error already has and 'add_new_to' is removed (round 618
+       kept it; the other callers never meet a frame they added, the
+       errors of every test are unchanged)
+    => newcomer walk: about 45 functions, no wrong comment, 5 clarified
+       (what 'program' checks, the "calls" and "no reuse" of the noinline
+       report, 'emit_noinline_bodies', 'frame_scope'), a note on why the
+       root scope of the parse is popped in a block; README 1.6 on the
+       noinline lines in 'etc/todo.txt'
 [x] easy: round 624 (2026-12-13, bug hunt: globals and their
     initialization; design: 'toc.hpp'; newcomer walk of
     '--reproduce-source')

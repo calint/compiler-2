@@ -30,8 +30,9 @@
 //                            the report after the code
 //   'program'                parses the source, compiles the globals,
 //                            'main', the noinline bodies it reaches, checks
-//                            every function without its calls
-//                            ('check_body'), writes the output
+//                            every function but 'main' without its calls
+//                            ('check_body') and the noinline bodies that
+//                            only the checks ask for, writes the output
 //
 
 // a line of a report section, e.g. 'removed unreachable jumps: 0', without a
@@ -128,6 +129,9 @@ class report_renderer final {
         return section;
     }
 
+    // the calls are the call instructions of the code; 'no reuse' when there
+    // are no more calls than bodies, each body serves one call, so inlining
+    // the function would not repeat its code
     [[nodiscard]] static auto
     noinline_report(const machine::output_statistics& stats) -> report_section {
 
@@ -233,8 +237,7 @@ class report_renderer final {
 // the whole program: the constructor parses the main file and the files it
 // includes into 'parsed_files_' through a 'parse_toc', an included file before
 // the file that includes it; 'build' compiles from the parsed statements
-// through a 'compile_toc', the globals then 'main', see 'etc/docs/README.md'
-// section 1.2
+// through a 'compile_toc', the globals then 'main', see README 1.2
 class program final {
     // the statements of one file: its includes, then its definitions
     struct parsed_file {
@@ -264,6 +267,9 @@ class program final {
         : tables_{backend, files, vars_size_bytes} {
 
         parse_toc tc{tables_};
+
+        // note: the scopes are in 'tables_', so the root of the parse is popped
+        //       before 'build' pushes the root of the compile
 
         {
             const parse_toc::scope_entry root{tc, scope::block()};
@@ -387,8 +393,9 @@ class program final {
         x.reserve_variables(tc.layout().vars_capacity_bytes());
     }
 
-    // each noinline function that is called has one body per array lengths,
-    // after 'main'; a function nothing calls leaves no code
+    // each noinline function that the emitted code calls has one body per
+    // array lengths, after 'main'; a function called only in skipped code or
+    // not at all leaves no code
     static auto emit_noinline_bodies(compile_toc& tc) -> void {
 
         // note: the calls in a body can request more bodies, so the count
