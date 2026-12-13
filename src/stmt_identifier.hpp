@@ -206,8 +206,8 @@ class stmt_identifier;
 
 // what a caller asks of the address of an identifier
 struct lea_request {
-    // a run-time start of the range a bulk operand starts is copied here, the
-    // caller checks it against a count after the later arguments
+    // the run-time index where the range of a bulk operand starts is copied
+    // here, the caller checks it with the count after the later arguments
     std::optional<operand> start_register;
 
     // the register the caller prefers the address to start in, none without

@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 623 (2026-12-13, bug hunt: generic functions and their
+    type deduction; design: the code versions; newcomer walk of the bulk
+    built-ins)
+    => bug hunt: no defect; a generator with a model of 15 generic
+       functions and a generic method on aliases of a generic type,
+       inlined, noinline and mixed, type arguments deduced from every width,
+       records, aliases, elements, fields, typed 'let', conversions and
+       results, or from the destination, written ones mixed in, nested
+       calls, calls in conditions, indexes and 'mut' arguments, a quarter of
+       the programs with the definitions in an included file (11300
+       programs, 149160 runs: x86_64 67800, rv32i 67800, rv32i-qemu 6780,
+       rv32i-fpga 6780, under the default checks, 'noub', '--nopt' and the
+       versions); the listings of 6000 programs hold one body per instance,
+       each named once; 500 instantiation chains name their frames in order
+    => design: no change; 8 candidates kept, among them one template for
+       the logs that versions drop, 'is_dry_run' outside 'version_state' and
+       skipping the second version under 'first' (its count is in the
+       listing); a faster dry run in 'etc/todo.txt'
+    => newcomer walk: about 60 functions, 2 wrong comments
+       ('argument_emitters::free_done_starts': only 'both_addresses' nests
+       the walks; rv32i 'load_bulk_addresses': two run-time indexes need a
+       temporary and a move), 3 clarified; 3 needless instructions in
+       'etc/todo.txt' section 2
+    => the round is clean: no defect, no design change
 [x] easy: round 622 (2026-12-12, bug hunt: record and array values as
     wholes; design: conditions; newcomer walk of how the type of an
     expression is decided and checked)

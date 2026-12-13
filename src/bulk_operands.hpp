@@ -212,7 +212,7 @@ class bulk_operands final {
         }
 
         // once the ranges are checked, frees the starts whose walk has
-        // returned, the last allocated first; when the machine nests the
+        // returned, the last allocated first; when 'both_addresses' nests the
         // walks, the first start is under the registers of the first address
         // and is freed after its walk returns
         auto free_done_starts() -> void {
@@ -439,8 +439,8 @@ class bulk_operands final {
 
     auto source_to(std::ostream& os) const -> void { args_.source_to(os); }
 
-    // the arrays and the count in their order, the second array written by
-    // a copy
+    // the arrays and the count in their order; a copy reads only the indexes
+    // of the second array, which it writes
     auto visit_operands(const operand_visitor visitor) const -> void {
         args_.visit_operands(visitor, is_second_written_ ? std::optional{1UZ}
                                                          : std::nullopt);

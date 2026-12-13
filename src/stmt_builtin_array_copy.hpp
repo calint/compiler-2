@@ -51,9 +51,9 @@ class stmt_builtin_array_copy final : public statement {
             operands_.constant_size_bytes(tc, element_type),
         };
 
-        // the overlap check compares the addresses of the loop at run time
-        // where the destination may start inside the source; a call rejects
-        // arguments that may share storage
+        // the overlap check compares the two addresses at run time, emitted
+        // only where the destination may start inside the source; a call
+        // rejects arguments that may share storage
         // ('stmt_call::assert_no_shared_storage'), e.g. two 'mut' parameters
         // bound to one array
         const bool checks_overlap{

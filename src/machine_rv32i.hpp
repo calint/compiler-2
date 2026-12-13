@@ -2863,8 +2863,8 @@ class machine_rv32i : public machine {
         address_of(site, bulk.pointer(slot), address);
     }
 
-    // each address is built in its pointer register when the emitter can, so
-    // an indexed address needs no temporary and no move
+    // each address is offered its pointer register, so an address with one
+    // run-time index is built there without a temporary or a move
     auto load_bulk_addresses(const emit_site site, bulk_operation& bulk,
                              const address_emitter& first,
                              const address_emitter& second) -> void {

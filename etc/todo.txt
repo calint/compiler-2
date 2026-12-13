@@ -10,6 +10,25 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 623, design of the versions) in a dry run outside any
+    version, '--versions=nested' and 'last' still compile and measure both
+    versions though the lines are dropped; the second adds no error and no
+    checked body, so taking the first in every dry run would cut compile
+    time with the same output; measure on test 1698 and roome first; the
+    three hand-written truncations of the logs that versions drop
+    ('machine::version_scope', 'register_call_log', 'data_table') would
+    share a helper only if a fourth log appears
+[ ] easy: (round 623, a walk of the bulk built-ins) 'machine::equal_elements'
+    takes 'alignment' and 'dst' as parameters where 'copy_elements' takes
+    a 'copy_request'
+[ ] easy: (round 623, generics) the frames of an error in a generic method
+    of an alias asked for inside another generic instance: for 'fill<L>'
+    calling 'l.put(k)' with an error in 'list.put<U>', 'L.put<i8>' at
+    4:45, then the alias "type L = list<i8, 3>" at 2:6, then 'fill<L>' at
+    7:5; the alias frame between two call frames reads as if 'fill<L>' made
+    'L' ('func_instance::add_trace_to' adds the call, then the receiver's
+    trace, per instance); the receiver's trace could be added once, after
+    all call frames
 [ ] easy: (round 622, a walk of the types) 'expr_arith::assert_number'
     advises 'int(t)' for a 'bool' operand whatever the type of the list:
     in 'y = y + t' with an 'i8' 'y' the advice gives "'int(t)' of type 'i64'
@@ -1622,6 +1641,20 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => checked (2026-11-26): "'array_copy(a[i], a, 2)' under '--checks=noub'";
        "'arrays_equal(a, c[1], y)' (not in 2145)"; suite: 'push rdi' 85 times,
        rv32i 'sw a0, N(sp)' 82
+[ ] easy: (round 623, a walk of the bulk built-ins) rv32i: in
+    'walk_runtime_chunks', when the alignment of the type is the access
+    width ('i32' elements, 4-byte accesses), 'andi t4, t2, -4' changes
+    nothing and 'andi t2, t2, 3' is dead (no head or tail follows); 2
+    instructions at 22 sites of the 1107 tests compiled with 'noub'
+[ ] easy: (round 623, a walk of the bulk built-ins) x86_64: 'equal_elements'
+    emits 'test rcx, rcx' right after 'sal rcx, k', which already sets
+    the zero flag for a nonzero 'k'; element sizes of a power of two above
+    1 byte; 1 instruction at 3 of the 36 'repe cmpsb' sites
+[ ] easy: (round 623, a walk of the bulk built-ins) rv32i: 'lower_address'
+    of a scaled index whose destination is the base refuses the
+    destination ('can_reuse_address_destination'): 'slli tmp; add tmp, tmp,
+    base; mv base, tmp' where 'slli tmp; add base, tmp, base' does; 1
+    instruction at 2 sites, a bulk operand with two run-time indexes
 [ ] easy: (round 617, a walk of the rv32i listing) rv32i: a narrowing
     conversion of a memory value loads the word, then sign-extends it with
     two shifts ('b + i8(x)' with 'x i32': 'lw t1' 'slli t1, t1, 24' 'srai
