@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 631 (2026-12-13, bug hunt: control flow; design: the front
+    end below the statements; newcomer walk of the reports)
+    => bug hunt: no defect; two generators with a model (nested 'loop' and
+       'foo' of every form, 'if' chains, 'break', 'continue' and 'return' at
+       several depths in inlined and noinline bodies, conditions with
+       short-circuit calls with effects and folding constants, 'exit' in
+       branches, hiding 'foo' names), every seed also with inline and
+       noinline swapped (108000 runs on x86_64 and rv32i, 3600 on rv32i-qemu
+       and rv32i-fpga); about 25 probes of 'res' set on some paths, folded
+       'return', 'loop' and 'exit' and the unreachable-code rule; one
+       measurement added to the item of round 256 WF
+    => design: a token no longer stores its line: 'source_files' derives it
+       as it does the column ('source_files::line', one binary search over
+       'line_begins'); the tokenizer drops the line count kept in 4 places
+       and 'move_back', a token without a place is told by its file index
+       ('has_place'), 'assert_return_without_value' tests 'ends_line',
+       'located_in_text' only moves the index; round 337 kept the line for
+       its errors only, now every user derives it and 'source_files' is the
+       one owner; 21 lines fewer, a token 8 B smaller, no listing changes
+    => newcomer walk: about 45 functions, 4 wrong comments (the cli check
+       of the register report: 13 of 14 only in a noinline body, rv32i has
+       29; 'report_renderer' also writes the register report; two of the
+       four tables cover the whole build; 'max_scratch_registers' leaves out
+       named registers); the help of '--report=registers' names its four
+       parts, README 1.6 lists them; 3 items in 'etc/todo.txt'
 [x] easy: round 630 (2026-12-13, bug hunt: 'let' as a read-only value;
     design: the x86_64 backend; newcomer walk of initializer lists)
     => bug hunt: no defect; about 60 probes of writes to a 'let' (direct,

@@ -255,8 +255,9 @@ class register_reporter final {
         return error;
     }
 
-    // the use of registers at the busiest point of the build, as lines after
-    // the code when asked for, else none
+    // the use of registers at the busiest point of the build, then over the
+    // whole build per callee and per call of a body of its own, as lines
+    // after the code when asked for, else none
     [[nodiscard]] auto peak_report() const -> std::vector<std::string> {
         const machine& x{machine_.get()};
 

@@ -223,9 +223,10 @@ options:
   --help, -h          this help
 
 reports:
-  registers  how the scratch registers are used at the busiest point: what
-             each call frame holds, what a noinline frame would save and what
-             each callee holds
+  registers  how the scratch registers are used: at the busiest point what
+             each call frame holds and what a noinline frame would save, over
+             the whole program the most one call of each callee holds and the
+             most a call of each noinline function saves
 
 checks:
   upper    runtime upper array bounds only, a negative index passes
@@ -272,10 +273,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9544           8346          27310
-C++                              1            240            139            890
+C/C++ Header                    64           9541           8355          27293
+C++                              1            239            138            887
 -------------------------------------------------------------------------------
-SUM:                            65           9784           8485          28200
+SUM:                            65           9780           8493          28180
 -------------------------------------------------------------------------------
 ```
 

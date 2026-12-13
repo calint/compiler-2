@@ -35,10 +35,9 @@ class option_error final : public std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
-// where in the source: the file, the line and the bytes of a token
+// where in the source: the file and the bytes of a token
 struct source_span {
     size_t file_ix{};
-    size_t line{};
     size_t start_index{};
     size_t end_index{};
 
@@ -46,13 +45,9 @@ struct source_span {
     // statics
     //
 
-    // 'src_loc_tk' has a place in the source, line 0 is a token without one
     [[nodiscard]] static auto at(const token& src_loc_tk) -> source_span {
-        assert(src_loc_tk.at_line() != 0);
-
         return {
             .file_ix{src_loc_tk.file_index()},
-            .line{src_loc_tk.at_line()},
             .start_index{src_loc_tk.start_index()},
             .end_index{src_loc_tk.end_index()},
         };
@@ -128,7 +123,7 @@ class compile_error final : public std::exception {
                   const error_kind kind_in = error_kind::source)
         : message{std::move(message_in)}, kind{kind_in} {
 
-        if (src_loc_tk.at_line() != 0) {
+        if (src_loc_tk.has_place()) {
             where = source_span::at(src_loc_tk);
         }
     }

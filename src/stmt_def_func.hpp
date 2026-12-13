@@ -852,8 +852,7 @@ class stmt_def_func final : public statement {
         const token self_tk{
             token::synthetic(head_.method->name_tk.file_index(),
                              reserved_names::self,
-                             head_.method->name_tk.start_index(),
-                             head_.method->name_tk.at_line()),
+                             head_.method->name_tk.start_index()),
         };
 
         params_.insert(

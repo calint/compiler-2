@@ -519,8 +519,10 @@ CLI_REGISTER_REPORT() {
     # no function has a body of its own, so the table of their calls is left
     # out
     lacks -F "calls of functions with a body of their own" out
-    # the total leaves out the registers the backend holds itself, 13 of the
-    # 14 scratch registers on x86_64 and 29 of 30 on rv32i here
+    # the total leaves out the scratch registers the backend holds itself:
+    # 0426.baz peaks in a noinline body, whose frame base takes 1 of the 14
+    # on x86_64; in 'main' none is left out, the variables base is not a
+    # scratch register, 29 of 29 on rv32i
     "$BIN" --report=registers 0426.baz >out 2>err
     grep -Fq "register use at the peak: 3 of 13 registers live" out
     baz_at rv32i --report=registers 0001.baz >out 2>err

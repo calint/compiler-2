@@ -549,6 +549,33 @@ max body vars size             the most bytes of variables in use while one
 instructions                   the machine instructions of the code
 ```
 
+"max scratch registers in use" leaves out the registers an instruction names,
+e.g. 'rdi' of 'exit' on x86_64, which the register report counts, so the peak
+of the report can be higher.
+
+The tables of '--report=registers' ('register_reporter'):
+
+```text
+register use at the peak  where the kept code holds the most registers: the
+                          live ones of the scratch registers the backend does
+                          not hold, by frame, 'main' or a noinline body then
+                          the calls inlined in it, each register with where
+                          it was allocated, '(named)' if an instruction
+                          names it
+candidate frame           with two frames or more: the inlined calls that
+                          could be made noinline, the registers held inside
+                          them and above them, which the call would save; an
+                          estimate from the inlined code
+per callee                over the whole program: the most registers one call
+                          holds itself and the calls
+calls of functions with   over the whole program: the most registers a call
+a body of their own       saves, in a noinline body also its frame base, the
+                          calls and where the most are saved
+```
+
+An error that the registers ran out or are held by a value adds the first two
+tables at the failure ('machine::register_error').
+
 #### 1.6.1 Reading a listing
 
 Each construct emits a comment with its source and location, then its code

@@ -169,16 +169,18 @@ inline constexpr std::array<builtin_function, 8> builtin_functions{
 }
 
 // a word of the source with the whitespace and comments around it and its
-// place (file, indexes, line), kept by the node that parsed it, so the source
-// is written back from the tokens ('source_to') and an error points at one
-// (README 7.2); a default token ('token{}', line 0) has no place
+// place (file and indexes; 'source_files' finds the line and column), kept
+// by the node that parsed it, so the source is written back from the tokens
+// ('source_to') and an error points at one (README 7.2); a default token
+// ('token{}') has no place
 class token final {
-    size_t file_ix_{}; // index of the source file of the token
+    static constexpr size_t no_file{std::string_view::npos};
+    // the index of the source file of the token, 'no_file' without a place
+    size_t file_ix_{no_file};
     std::string_view ws_left_;
     size_t start_ix_{}; // start of the text in the source
     std::string_view text_;
     std::string_view ws_right_;
-    size_t at_line_{};
 
   public:
     // what a backslash in string or character text starts, see 'escape_at'
@@ -192,13 +194,11 @@ class token final {
 
     token(const size_t file_ix, const std::string_view ws_left,
           const size_t start_ix, const std::string_view text,
-          const std::string_view ws_right, const size_t at_line)
+          const std::string_view ws_right)
         : file_ix_{file_ix}, ws_left_{ws_left}, start_ix_{start_ix},
-          text_{text}, ws_right_{ws_right}, at_line_{at_line} {}
+          text_{text}, ws_right_{ws_right} {}
 
     token() = default;
-
-    [[nodiscard]] auto at_line() const -> size_t { return at_line_; }
 
     // the bytes of a string or character literal, its escapes decoded, e.g.
     // '\n' is one byte; a backslash before a line end is dropped with the
@@ -208,8 +208,6 @@ class token final {
         const std::string_view body{quoted_body()};
 
         std::string bytes;
-        size_t line{at_line_};
-        // note: a literal has a line end only in a continuation
 
         for (size_t i{}; i < body.size(); ++i) {
             if (body.at(i) != '\\') {
@@ -231,13 +229,11 @@ class token final {
 
                 return std::unexpected{
                     synthetic(file_ix_, body.substr(i, 1 + esc.size),
-                              backslash_index, line),
+                              backslash_index),
                 };
             }
 
-            if (esc.is_continuation) {
-                ++line;
-            } else {
+            if (not esc.is_continuation) {
                 bytes += *esc.decoded;
             }
 
@@ -251,7 +247,20 @@ class token final {
         return start_ix_ + text_.size();
     }
 
-    [[nodiscard]] auto file_index() const -> size_t { return file_ix_; }
+    // the whitespace after the token ends its line, so the next token is on
+    // a later one; the tokenizer splits the whitespace after the line end
+    [[nodiscard]] auto ends_line() const -> bool {
+        return ws_right_.contains('\n');
+    }
+
+    [[nodiscard]] auto file_index() const -> size_t {
+        assert(has_place());
+
+        return file_ix_;
+    }
+
+    // a token of the source or made at a place of it, not 'token{}'
+    [[nodiscard]] auto has_place() const -> bool { return file_ix_ != no_file; }
 
     // no word was read here: the source ends or a delimiter follows
     [[nodiscard]] auto is_none() const -> bool { return text_.empty(); }
@@ -305,7 +314,7 @@ class token final {
     // a marker where this token starts, e.g. the position of a node whose
     // whitespace its first token holds
     [[nodiscard]] auto start_position() const -> token {
-        return position(file_index(), start_index(), at_line());
+        return position(file_index(), start_index());
     }
 
     [[nodiscard]] auto text() const -> std::string_view { return text_; }
@@ -364,10 +373,10 @@ class token final {
     }
 
     // a marker at 'index' with empty text and whitespace
-    [[nodiscard]] static auto position(const size_t file_ix, const size_t index,
-                                       const size_t line) -> token {
+    [[nodiscard]] static auto position(const size_t file_ix, const size_t index)
+        -> token {
 
-        return synthetic(file_ix, "", index, line);
+        return synthetic(file_ix, "", index);
     }
 
     // an optional token of the syntax prints only when it was written, e.g.
@@ -384,10 +393,9 @@ class token final {
     // whitespace
     [[nodiscard]] static auto synthetic(const size_t file_ix,
                                         const std::string_view text,
-                                        const size_t index, const size_t line)
-        -> token {
+                                        const size_t index) -> token {
 
-        return {file_ix, "", index, text, "", line};
+        return {file_ix, "", index, text, ""};
     }
 
     // the continuation bytes that the lead byte 'ch' of a UTF-8 character

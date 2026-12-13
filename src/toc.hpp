@@ -1765,8 +1765,7 @@ inline auto throw_if_ends_with_semicolon(const token& src_loc_tk) -> void {
 
     const token semicolon_tk{
         token::position(src_loc_tk.file_index(),
-                        src_loc_tk.start_index() + run_start,
-                        src_loc_tk.at_line()),
+                        src_loc_tk.start_index() + run_start),
     };
 
     throw compile_error{semicolon_tk, std::string{unused_semicolon_message}};

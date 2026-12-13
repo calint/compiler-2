@@ -31,7 +31,6 @@ inline constexpr std::string_view unused_semicolon_message{
 class tokenizer final {
     std::string_view src_;
     size_t char_ix_{}; // current char index in 'src_'
-    size_t at_line_{1};
     size_t file_ix_{}; // index of the source file of 'src_'
 
     // 'whitespace_chars', then the characters that start a punctuation, an
@@ -92,7 +91,7 @@ class tokenizer final {
     // the text of the file of the position
     tokenizer(const std::string_view src, const token& position_tk)
         : src_{src}, char_ix_{position_tk.start_index()},
-          at_line_{position_tk.at_line()}, file_ix_{position_tk.file_index()} {
+          file_ix_{position_tk.file_index()} {
 
         assert(char_ix_ <= src_.size());
     }
@@ -152,7 +151,7 @@ class tokenizer final {
 
     // a marker at the cursor, without text or whitespace
     [[nodiscard]] auto cur_position_token() const -> token {
-        return token::position(file_ix_, char_ix_, at_line_);
+        return token::position(file_ix_, char_ix_);
     }
 
     // the delimiter after the whitespace, none at the end of the source;
@@ -213,23 +212,22 @@ class tokenizer final {
     // or the end of the source ('token::is_none')
     [[nodiscard]] auto next_token() -> token {
         const std::string_view ws_before{next_whitespace()};
-        const size_t at_line{at_line_};
         const size_t bgn_ix{char_ix_};
 
         if (accept_char('"') or accept_char('\'')) {
-            return finish_quoted_token(ws_before, at_line, bgn_ix);
+            return finish_quoted_token(ws_before, bgn_ix);
         }
 
         skip_to_delimiter();
 
-        return finish_token(ws_before, at_line, bgn_ix);
+        return finish_token(ws_before, bgn_ix);
     }
 
     // the whitespace before a value, as the own token of a wrapper node (see
     // 'statement')
     [[nodiscard]] auto next_whitespace_token() -> token {
         const std::string_view ws_before{next_whitespace()};
-        return {file_ix_, ws_before, char_ix_, "", "", at_line_};
+        return {file_ix_, ws_before, char_ix_, "", ""};
     }
 
     // the character after the whitespace, comments and newlines included,
@@ -264,7 +262,7 @@ class tokenizer final {
         assert(tk.source_end_index() == char_ix_);
         assert(is_token_text_at_source(tk));
 
-        move_back(char_ix_ - tk.source_begin_index());
+        char_ix_ = tk.source_begin_index();
     }
 
     // the token of 'ch' that the caller saw next, e.g. by
@@ -388,18 +386,17 @@ class tokenizer final {
     // the opening quote has been read, the text keeps both quotes; a
     // character literal resolves like a numeric constant, e.g. 'a' or '\n'
     [[nodiscard]] auto finish_quoted_token(const std::string_view ws_before,
-                                           const size_t at_line,
                                            const size_t bgn_ix) -> token {
 
         const char quote{src_.at(bgn_ix)};
         const bool is_string{quote == '"'};
 
         // points at the opening quote, where the literal starts
-        const token open_quote_tk{token::position(file_ix_, bgn_ix, at_line)};
+        const token open_quote_tk{token::position(file_ix_, bgn_ix)};
 
         skip_past_closing_quote(quote, open_quote_tk);
 
-        const token literal_tk{finish_token(ws_before, at_line, bgn_ix)};
+        const token literal_tk{finish_token(ws_before, bgn_ix)};
 
         // an unsupported escape is reported before the length of a character
         // literal, e.g. the '\X' of '\X41' and the '\q' of 'a\q'
@@ -417,12 +414,11 @@ class tokenizer final {
     // the token of the text from 'bgn_ix' to the cursor, with the whitespace
     // after it that 'next_trailing_whitespace' gives
     [[nodiscard]] auto finish_token(const std::string_view ws_before,
-                                    const size_t at_line, const size_t bgn_ix)
-        -> token {
+                                    const size_t bgn_ix) -> token {
 
         const std::string_view text{src_.substr(bgn_ix, char_ix_ - bgn_ix)};
         const std::string_view ws_after{next_trailing_whitespace()};
-        return {file_ix_, ws_before, bgn_ix, text, ws_after, at_line};
+        return {file_ix_, ws_before, bgn_ix, text, ws_after};
     }
 
     [[nodiscard]] auto is_eos() const -> bool {
@@ -434,28 +430,9 @@ class tokenizer final {
                            tk.end_index() - tk.start_index()) == tk.text();
     }
 
-    auto move_back(size_t nchars) -> void {
-        assert(char_ix_ >= nchars);
-
-        while (nchars--) {
-            --char_ix_;
-
-            if (src_.at(char_ix_) == '\n') {
-                --at_line_;
-            }
-        }
-    }
-
     [[nodiscard]] auto next_char() -> char {
-        assert(not is_eos());
-
         const char ch{src_.at(char_ix_)};
         ++char_ix_;
-
-        if (ch == '\n') {
-            ++at_line_;
-        }
-
         return ch;
     }
 
@@ -463,10 +440,9 @@ class tokenizer final {
     // '<<' of ' << 2'
     [[nodiscard]] auto next_delimiter_token(const size_t size) -> token {
         const std::string_view ws_before{next_whitespace()};
-        const size_t at_line{at_line_};
         const size_t bgn_ix{char_ix_};
         char_ix_ += size;
-        return finish_token(ws_before, at_line, bgn_ix);
+        return finish_token(ws_before, bgn_ix);
     }
 
     // the next line's indentation and comments belong to the next token, the
@@ -481,10 +457,10 @@ class tokenizer final {
             return src_.substr(bgn_ix, len);
         }
 
-        move_back(len - newline - 1);
+        char_ix_ = bgn_ix + newline + 1;
+        // note: +1 to include the line end
 
         return src_.substr(bgn_ix, newline + 1);
-        // note: +1 to include the line end
     }
 
     // comments are part of the whitespace so parsers never see them and
@@ -502,10 +478,6 @@ class tokenizer final {
 
             if (not whitespace_chars.contains(ch)) {
                 break;
-            }
-
-            if (ch == '\n') {
-                ++at_line_;
             }
 
             ++char_ix_;
@@ -599,8 +571,7 @@ class tokenizer final {
             delimiter == std::string_view::npos ? src_.size() : delimiter;
     }
 
-    // the newline is left for 'next_whitespace' so it counts the line
-    // e.g. the rest of '# c\n' is '# c'
+    // stops at the newline, e.g. the rest of '# c\n' is '# c'
     auto skip_to_end_of_line() -> void {
         const size_t newline{src_.find('\n', char_ix_)};
         char_ix_ = newline == std::string_view::npos ? src_.size() : newline;
@@ -685,28 +656,21 @@ class tokenizer final {
 
         if (src.starts_with(byte_order_mark)) {
             const token mark_tk{
-                token::synthetic(file_ix, byte_order_mark, 0, 1),
+                token::synthetic(file_ix, byte_order_mark, 0),
             };
 
             throw compile_error{mark_tk, "the source starts with a byte order "
                                          "mark, save it without one"};
         }
 
-        size_t line{1};
-
         for (size_t i{}; i < src.size(); ++i) {
-            if (src.at(i) == '\n') {
-                ++line;
-                continue;
-            }
-
             const bool is_lone_carriage_return{
                 src.at(i) == '\r' and not src.substr(i + 1).starts_with('\n'),
             };
 
             if (is_lone_carriage_return) {
                 const token cr_tk{
-                    token::synthetic(file_ix, src.substr(i, 1), i, line),
+                    token::synthetic(file_ix, src.substr(i, 1), i),
                 };
 
                 throw compile_error{

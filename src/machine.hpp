@@ -392,7 +392,8 @@ class machine {
         register_pool registers;
         // the inlined calls being compiled and what the registers held
         register_trace trace;
-        // the most scratch registers in use
+        // the most registers allocated as scratch at once, without those an
+        // instruction names, which the register report counts
         size_t max_scratch_registers{};
         // the routines, helpers and failure handlers the code uses, by label;
         // emitted after the code, see 'mark_used'; a handler that reports the
@@ -1301,7 +1302,7 @@ class machine {
 
         assembler& output{output_.get()};
 
-        if (site.src_loc_tk.get().at_line() == 0) {
+        if (not site.src_loc_tk.get().has_place()) {
             output.comment(site.indent, line);
             return;
         }
@@ -1585,8 +1586,9 @@ class machine {
         return target_.receiver_register;
     }
 
-    // the use of registers at the busiest point of the build, as lines after
-    // the code when asked for, else none; defined in 'register_report.hpp'
+    // the use of registers at the busiest point of the build and per callee,
+    // as lines after the code when asked for, else none; defined in
+    // 'register_report.hpp'
     [[nodiscard]] auto register_peak_report() const -> std::vector<std::string>;
 
     // the register of 'reg' at the width of 'type_ref', freed as 'reg' is,
@@ -1927,14 +1929,15 @@ class machine {
             return std::string{handler.label};
         }
 
+        const size_t line{locations_.line(src_loc_tk)};
+
         failure_locations_.push_back({
             .handler_label{handler.label},
             .file_ix{src_loc_tk.file_index()},
-            .line{src_loc_tk.at_line()},
+            .line{line},
         });
 
-        return line_failure_label(handler, src_loc_tk.file_index(),
-                                  src_loc_tk.at_line());
+        return line_failure_label(handler, src_loc_tk.file_index(), line);
     }
 
     // the first register in the scratch order of the backend that is free or
@@ -2560,7 +2563,7 @@ class machine {
         //       not list, and the first frame, which it names without a call
         //       site, have no source location
 
-        assert(src_loc_tk.at_line() != 0);
+        assert(src_loc_tk.has_place());
 
         return locations_.for_listing(src_loc_tk);
     }
@@ -2720,7 +2723,7 @@ class machine {
         //       register report as the listing does ('location_text'); only
         //       a register the backend holds has no source location
 
-        assert(allocated.src_loc_tk.at_line() != 0);
+        assert(allocated.src_loc_tk.has_place());
 
         const std::string holder_location{
             locations_.for_message(allocated.src_loc_tk),

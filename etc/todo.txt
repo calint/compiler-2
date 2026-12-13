@@ -10,6 +10,17 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 631, a walk of the reports) the footer's "max scratch
+    registers in use" leaves out registers named by an instruction while
+    the register report counts them ('0002.baz': 0 against "1 of 14
+    registers live, 1 named by instructions"; 697 tests differ); count them
+    too or rename the footer line (changes expected '.out' files)
+[ ] easy: (round 631, a walk of the reports) no rv32i test shows the frame
+    base left out of the registers of a noinline body ("8 of 28"); the cli
+    check of rv32i ("4 of 29" for '0001.baz') covers 'main' only
+[ ] easy: (round 631, design of the front end) 'print_source_line' could
+    take the start of a line from 'source_files' now that it owns the line,
+    and 'line_at' in 'main.cpp' would go; not measured
 [ ] easy: (round 630, design of the x86_64 backend) in
     'emit_signed_divide' the 'operand qword_divisor{divisor}' is reassigned;
     a 'const bool' for the widening and a ternary keep it 'const'
@@ -1251,6 +1262,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        'exit(x.twice() + y.twice() + ...)' is rejected with "register rdi is
        always used by the operation", the zeroing of 'a' needs 'rdi' while
        the argument of 'exit' holds it; rv32i gives 169
+    => round 631, control flow: of 1500 generated programs (3000 with
+       inline and noinline swapped) x86_64 alone rejects 57 (64 variants)
+       with "register rdx holds a value computed at", e.g. 'e = (e + K0 *
+       4) % 997' in two nested 'foo' of an inlined callee with 10 of 13
+       registers live; rv32i accepts all
 [ ] easy: user decision (round 258 WH): a failed '--reproduce-source' writes
     'diff.baz' in the working directory without checking the name, so
     compiling 'diff.baz' from its directory overwrites it (only through a

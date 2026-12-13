@@ -54,16 +54,12 @@ class source_files final {
     [[nodiscard]] auto column(const size_t file_ix, const size_t char_ix) const
         -> size_t {
 
-        const file& src{files_.at(file_ix)};
+        const size_t line_begin{
+            files_.at(file_ix).line_begins.at(line(file_ix, char_ix) - 1),
+        };
+        // note: -1 because the lines start at 1
 
-        assert(char_ix <= src.text.size());
-
-        // note: the first line begins at 0, a line begins at or before any
-        //       index
-
-        const auto after{std::ranges::upper_bound(src.line_begins, char_ix)};
-
-        return char_ix - *std::prev(after) + 1;
+        return char_ix - line_begin + 1;
         // note: +1 because the columns start at 1
     }
 
@@ -115,6 +111,23 @@ class source_files final {
         -> const std::optional<source_span>& {
 
         return files_.at(file_ix).included_at;
+    }
+
+    // the line is 1-based, a line end is on the line it ends
+    [[nodiscard]] auto line(const size_t file_ix, const size_t char_ix) const
+        -> size_t {
+
+        const file& src{files_.at(file_ix)};
+
+        assert(char_ix <= src.text.size());
+
+        // note: the first line begins at 0, so the count of the line begins at
+        //       or before any index is at least 1
+
+        const auto after{std::ranges::upper_bound(src.line_begins, char_ix)};
+
+        return static_cast<size_t>(
+            std::distance(src.line_begins.begin(), after));
     }
 
     // reads the file and returns its index; the first file loaded is the main
@@ -316,7 +329,7 @@ class source_locations final {
         const source_files& files{files_.get()};
 
         return std::format("{}:{}:{}", printable(files.name(where.file_ix)),
-                           where.line,
+                           files.line(where.file_ix, where.start_index),
                            files.column(where.file_ix, where.start_index));
     }
 
@@ -355,6 +368,12 @@ class source_locations final {
         return for_error(source_span::at(src_loc_tk));
     }
 
+    // the 1-based line of the token
+    [[nodiscard]] auto line(const token& src_loc_tk) const -> size_t {
+        return files_.get().line(src_loc_tk.file_index(),
+                                 src_loc_tk.start_index());
+    }
+
     // see 'source_files::relative_name'
     [[nodiscard]] auto relative_name(const size_t file_ix) const
         -> std::string_view {
@@ -379,6 +398,6 @@ class source_locations final {
                                 src_loc_tk.start_index()),
         };
 
-        return std::format("{}{}{}", src_loc_tk.at_line(), separator, column);
+        return std::format("{}{}{}", line(src_loc_tk), separator, column);
     }
 };

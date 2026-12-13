@@ -161,13 +161,13 @@ inline auto assert_builtin_place(const token& tk,
 inline auto assert_return_without_value(const tokenizer& tz,
                                         const token& return_tk) -> void {
 
+    if (return_tk.ends_line()) {
+        return;
+    }
+
     tokenizer probe{tz};
 
     const token tk{probe.next_token()};
-
-    if (tk.at_line() != return_tk.at_line()) {
-        return;
-    }
 
     const bool is_literal{tk.is_string() or constant_parser::is_literal(tk)};
 

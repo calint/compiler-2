@@ -230,9 +230,10 @@ options:
   --help, -h          this help
 
 reports:
-  registers  how the scratch registers are used at the busiest point: what
-             each call frame holds, what a noinline frame would save and what
-             each callee holds
+  registers  how the scratch registers are used: at the busiest point what
+             each call frame holds and what a noinline frame would save, over
+             the whole program the most one call of each callee holds and the
+             most a call of each noinline function saves
 
 checks:
   upper    runtime upper array bounds only, a negative index passes
@@ -834,14 +835,8 @@ struct source_line {
 
     const size_t end{last + 1};
 
-    const size_t line{
-        static_cast<size_t>(std::ranges::count(src.substr(0, end), '\n')) + 1,
-    };
-    // note: +1 because the lines start at 1
-
     return {
         .file_ix{where.file_ix},
-        .line{line},
         .start_index{end},
         .end_index{end},
     };

@@ -141,7 +141,7 @@ class register_trace final {
 
     // the registers held when the most were
     struct peak_use {
-        // the listed ones of 'allocations', see 'is_listed'
+        // the count of the listed ones of 'allocations', see 'is_listed'
         size_t held{};
         std::vector<register_pool::allocation> allocations;
         std::vector<frame> frames;

@@ -76,7 +76,8 @@ struct report_section {
     }
 };
 
-// the statistics after the code, as comment lines
+// the statistics after the code, then the register report when asked for, as
+// comment lines
 class report_renderer final {
   public:
     //
