@@ -9105,3 +9105,6 @@ SRC=8551 && COMPERR
 SRC=8552 && COMPERR
 # a narrowing in the left side of a comparison comes before the fit of the sides
 SRC=8553 && COMPERR
+# a string over 16 B stored with immediates when the 'rep movsb' registers
+# are held
+SRC=8554 && DIFF

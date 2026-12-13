@@ -1,0 +1,11 @@
+# on x86_64 a string over 16 B in an inlined argument of 'write' is stored
+# with immediates, the registers of 'rep movsb' hold the arguments
+func f() res int {
+    var s = "abcdefghijklmnopqrstuvwxyz"
+    res = array_length(s)
+}
+
+func main() {
+    var t = "hello"
+    write(1, t, f() - 23)
+}

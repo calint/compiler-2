@@ -473,7 +473,9 @@ class machine {
             // note: an error unwinds through scopes that already put the pool
             //       back, e.g. the 'operation_scope' of a bulk operation frees
             //       the start register that 'held_start::holder' of
-            //       'bulk_operands.hpp' still holds; the error ends the compile
+            //       'bulk_operands.hpp' still holds; a version or a dry run
+            //       that catches the error puts the pool back, any other ends
+            //       the compile
 
             if (std::uncaught_exceptions() > uncaught_at_start_) {
                 return;
@@ -2725,8 +2727,9 @@ class machine {
         };
 
         if (allocated.holder == register_pool::holder_kind::scratch) {
-            // note: which register a scratch value takes depends on how many
-            //       are live, as running out of them does
+            // note: of the kind 'out_of_registers', which another version may
+            //       avoid: which register a scratch value takes depends on how
+            //       many are live, as running out of them does
 
             return register_error(
                 src_loc_tk,

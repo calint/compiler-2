@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 629 (2026-12-13, bug hunt: generic record types nested
+    in each other; design: function definitions; newcomer walk of the
+    x86_64 register choice)
+    => bug hunt: no defect; three programs with an oracle (a ring of
+       generic cells in a grid in pairs of pairs, values with padding at
+       several levels built eight ways in a dirtied frame, arrays of
+       records to inline and noinline generic functions) under 9 option
+       sets on x86_64 and rv32i; a generator of 3 to 6 nested instances of
+       generic types and the types based on them, partial nested lists
+       (281 programs, 2248 runs); about 60 probes of scoping, hiding and
+       order; about 30 error probes (a type containing itself, zero and
+       negative lengths, constants that do not fit) also under an
+       asan/ubsan build; '--reproduce-source' on all
+    => design: no change; 11 candidates kept ('frame_slots' as the one
+       contract of caller and callee, the 'var_access' variant, uniform
+       'body_call_path', the scope set-up of the inline and the frame
+       paths, among others)
+    => newcomer walk: about 75 functions, 2 wrong comments in
+       'machine.hpp' ('~held_registers': a version or a dry run that
+       catches the error puts the pool back; 'register_in_use_error': the
+       kind 'out_of_registers' lets another version avoid the error); test
+       8554 covers the fallback of 'store_bytes' to immediates when the
+       'rep movsb' registers are held; one item in 'etc/todo.txt'
 [x] easy: round 628 (2026-12-13, bug hunt: each run-time check on its own
     and in subsets; design: the rv32i backend; newcomer walk of the
     compile-time order checks)

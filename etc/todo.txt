@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 629, a walk of the x86_64 register choice) the heading
+    "N named by instructions" of '--report=registers' also counts the
+    registers of the calling convention ('rdi', 'rsi' and 'rdx' of 'write'
+    in test 1113: "4 named by instructions"), as the comment of
+    'named_count' says; a wording like "named by operations" changes the
+    expected '.out' files
 [p] easy: (round 628, bug hunt of the checks) need approval: a mode of
     'qa/fuzz/fuzz-ub.py' that runs each program under every triggered check
     alone, 'noub' without it and random subsets, with a model in which an
