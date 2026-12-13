@@ -1,6 +1,33 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 626 (2026-12-13, bug hunt: bool values and their
+    conversions; design: paths and identifiers; newcomer walk of an inlined
+    call to the end of its body)
+    => bug hunt: no defect; a generator with a model of bool variables,
+       fields with padding, 'bool[3]' fields, elements by indexes made of
+       'int(b)' sums, 'let', 'mut' parameters, results, methods and a
+       generic, bools from comparisons, 'and', 'or', 'not' and calls,
+       conversions in arithmetic, shifts, divisions, indexes and bulk
+       counts, stored narrower and wider; every value ends compared with
+       'arrays_equal' and record '==' so a bool in memory holds 0 or 1 (3400
+       seeds in 3 variants, about 143000 runs on x86_64 and rv32i, 8000 on
+       rv32i-qemu and rv32i-fpga, under 'noub', '--nopt', the versions and
+       the default checks); about 120 hand probes of the rejections and
+       their messages
+    => design: no change; 11 candidates kept, among them byte ranges as the
+       steps of 'access_path', 'compile_lea' giving the 'ident_info' too
+       and deriving 'shape_'; one edit for readability:
+       'destination::element' steps with 'operand_at' as
+       'destination::field' does (no listing changes)
+    => newcomer walk: about 75 functions, 2 wrong comments
+       ('inline_call::bind_argument': a named constant is bound as an
+       expression to fold it at the type of the parameter, no constant could
+       shadow it; 'is_read_only': only two read-only arguments may share
+       storage), 1 clarified, 'ret_jmp_label' renamed 'return_label'; a
+       constant result of an inlined body through a register in
+       'etc/todo.txt' section 2
+    => the round is clean: no defect, no design change
 [x] easy: round 625 (2026-12-13, bug hunt: 'loop' and 'foo'; design: error
     reporting; newcomer walk of how a whole program is put together)
     => bug hunt: no defect; a generator with a model of nested 'loop' and

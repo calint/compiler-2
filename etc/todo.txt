@@ -1646,6 +1646,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => checked (2026-11-26): "'array_copy(a[i], a, 2)' under '--checks=noub'";
        "'arrays_equal(a, c[1], y)' (not in 2145)"; suite: 'push rdi' 85 times,
        rv32i 'sw a0, N(sp)' 82
+[ ] easy: (round 626, a walk of an inlined call) an inlined body that
+    folds to a constant result still puts it in a register: 'x = x + g(5)'
+    is 'mov r15d, 1' 'add dword [rbp], r15d' on x86_64 where 'add dword
+    [rbp], 1' does, rv32i 'li t0, 1' then 'add'; 1 instruction a site;
+    the call would have to know that its body only stores a constant into
+    the result; measure over the tests and roome before deciding
 [ ] easy: (round 623, a walk of the bulk built-ins) rv32i: in
     'walk_runtime_chunks', when the alignment of the type is the access
     width ('i32' elements, 4-byte accesses), 'andi t4, t2, -4' changes

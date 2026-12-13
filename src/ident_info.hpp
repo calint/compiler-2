@@ -479,10 +479,9 @@ class destination final {
         // note: an array is in storage
         stored_name name{stored()};
 
-        ::operand address{name.info.operand()};
-
-        address.increment_offset(
-            address_offset(index * type_ref().size_bytes()));
+        const ::operand address{
+            operand_at(index * type_ref().size_bytes(), type_ref()),
+        };
 
         name.info = name.info.as_element().at_address(address);
         name.storage.path.add_fixed_index(index);

@@ -656,7 +656,7 @@ class stmt_def_func final : public statement {
             std::format("{}..{}", body_label(), call_path),
         };
 
-        const std::string ret_jmp_label{compile_toc::end_label(call_label)};
+        const std::string return_label{compile_toc::end_label(call_label)};
 
         machine& x{tc.machine()};
 
@@ -666,7 +666,7 @@ class stmt_def_func final : public statement {
 
         const compile_toc::scope_entry body{
             tc,
-            scope::inlined_func(name(), call_path, ret_jmp_label),
+            scope::inlined_func(name(), call_path, return_label),
             call_tk,
         };
 
@@ -703,12 +703,12 @@ class stmt_def_func final : public statement {
             }
         }
 
-        // the result reaches the destination through the binding of 'res',
-        // so the statements of the body have no destination
+        // the result reaches the destination through the binding of the
+        // result, so the statements of the body have no destination
         code_.compile(tc, destination{});
 
         // provide the exit label for 'return' to jump to
-        x.label(tc.indent(), ret_jmp_label);
+        x.label(tc.indent(), return_label);
     }
 
     // where the program starts after the initializers of the globals, whose

@@ -262,8 +262,8 @@ class stmt_def_func_param final : public statement {
 
     [[nodiscard]] auto is_array() const -> bool { return syntax_.is_array(); }
 
-    // not declared 'mut', so the body cannot write it and arguments sharing
-    // storage are not a hazard
+    // not declared 'mut', so the body cannot write it and two read-only
+    // arguments may share storage
     [[nodiscard]] auto is_read_only() const -> bool {
         return not syntax_.mut_tk;
     }

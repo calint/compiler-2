@@ -956,8 +956,8 @@ class inline_call final {
                                             stored->text);
         }
 
-        // e.g. 'x' bound to a register of the caller; a named constant is
-        // folded by 'bind_expression', the callee's constants would shadow it
+        // e.g. 'x' bound to a register of the caller; a named constant goes
+        // to 'bind_expression', which folds it at the type of the parameter
         if (const stmt_identifier* const ident{arg.bare_path()}) {
             const ident_info info{make_ident_info(tc, *ident)};
 
