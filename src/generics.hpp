@@ -358,7 +358,8 @@ class generic_trace final {
     std::vector<compile_error::call_frame> frames_;
 
   public:
-    // the instance 'text' made at 'src_loc_tk'
+    // 'text' names what was made at 'src_loc_tk', e.g. 'make<i8>' at a call
+    // or 'type str = text<8>' at an alias
     generic_trace(const token& src_loc_tk, std::string text)
         : frames_{
               compile_error::call_frame::at(src_loc_tk, std::move(text),
@@ -520,7 +521,8 @@ struct generic_signature {
 // again as its own method; one with type parameters of its own is one generic
 // function per instance of the type
 struct generic_func_info {
-    // e.g. 'tokenizer', or the generic type 'text' of a method
+    // the name, or the receiver of a method, e.g. 'max', 'tokenizer' of
+    // 'tokenizer.to' or the generic type 'text' of 'text.print'
     token src_loc_tk;
     // e.g. 'func'
     token func_tk;

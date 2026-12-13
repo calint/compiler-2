@@ -1197,9 +1197,9 @@ instance of a generic type is, e.g. 'make<str>', 'tokenizer.to<name>' or
 so 'f<a, b>' is 'f..a.b' and the method instance 'f.a<b>' is 'f.a..b'.
 
 An existing instance is used as it is, so each combination of types is
-compiled once. Otherwise the definition is read again from its start with
-each type parameter naming its type argument (and the generic type of a method
-naming its instance), and the result is added as an ordinary function.
+parsed and checked once. Otherwise the definition is read again from its start
+with each type parameter naming its type argument (and the generic type of a
+method naming its instance), and the result is added as an ordinary function.
 
 From then on the call is a call of an ordinary function: its return type is
 the type of the call, its arguments are checked like those of any call, and it

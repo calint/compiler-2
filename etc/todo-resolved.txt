@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 632 (2026-12-13, bug hunt: the io built-ins; design: the
+    symbol tables; newcomer walk of generic instances)
+    => bug hunt: no defect; a grid of 2500 programs ('read' and 'write' on
+       arrays of each width and fields of elements, count and start as
+       constants, variables and calls at -1, 0, 1, 4, 5 and 6; 25000 runs on
+       x86_64 and rv32i, 250 programs on rv32i-qemu and rv32i-fpga); a
+       generator of statements mixing every argument form with inlined and
+       noinline wrappers and stdin (4000 programs, 300 on the bare-metal
+       targets); about 60 programs (sectors with run-time starts, wrapping
+       descriptors, start and count whose sum wraps, the line of a panic in
+       an inlined body, read-only buffers rejected)
+    => design: no change; 12 candidates kept (the parameter and result
+       names of a function part, kept in round 348; 'name_meaning' as a
+       variant; a base shared by the scope entries of the parse and the
+       compile; the reach checks outside a function; the three definition
+       namespaces, among others)
+    => newcomer walk: about 70 functions; README 2.10.3 said each instance
+       is compiled once, each inlined call compiles it again: now "parsed
+       and checked once"; 4 clarified ('generic_trace' also for an alias,
+       'generic_func_info::src_loc_tk' of a plain function, 'type_fields'
+       reads from the root of the bases, the generics banner of 'toc.hpp')
+    => round clean: no defect fixed, no design changed
 [x] easy: round 631 (2026-12-13, bug hunt: control flow; design: the front
     end below the statements; newcomer walk of the reports)
     => bug hunt: no defect; two generators with a model (nested 'loop' and

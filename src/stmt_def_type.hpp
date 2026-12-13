@@ -48,8 +48,8 @@ class type_fields final {
 
   public:
     // 'type_name_tk' names the type the fields make, 'definition_tk' the
-    // definition they are read from, e.g. 'str' and 'text' of
-    // 'type str = text<8>'
+    // definition they are read from, e.g. 'str' and 'list' of
+    // 'type str = text<8>' with 'type text<size> = list<i8, size>'
     // note: the callers dispatch on the '{'
     type_fields(parse_toc& tc, tokenizer& tz, const token& type_name_tk,
                 const token& definition_tk)
