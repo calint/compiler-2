@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 633 (2026-12-13, bug hunt: mixed widths and conversions;
+    design: the control-flow statements; newcomer walk of a check to its
+    panic)
+    => bug hunt: no defect; a generator with a model of records with fields
+       of every width and arrays of each, conversions of locations, calls,
+       lists and literals, typed and untyped constants, every operator,
+       lists typed by their first element, 'mut' parameters writing fields
+       and elements, indexes, counts and starts from narrow values, each
+       program inlined and noinline (about 3560 seeds: x86_64 11700 runs,
+       rv32i 15700, rv32i-fpga and rv32i-qemu 660 each, 450 compile-time
+       overflows matching the model); about 40 probes of narrowing, constant
+       against run-time verdicts, 'MIN / -1' in a conversion and generic
+       'T(x)'; one measurement added to the item of round 256 WF
+    => design: no change; 12 candidates kept (one base label per loop, the
+       'path_merge' of a list of conditions, the rule of an inlined body's
+       end in 'pop_scope', one 'check_skipped' for all skipped branches,
+       among others)
+    => newcomer walk: about 45 functions, 2 wrong comments
+       ('emit_used_routines': the io routines come after 'exit' and after
+       what calls 'write'; 'emit_failure_handler' also serves the sd card),
+       2 clarified (why 's2' and 's3' hold the report of a line on rv32i,
+       the bytes 'emit_stderr_write' writes); README 1: frame and stack
+       overflow never print a line
+    => round clean: no defect fixed, no design changed; with round 632 the
+       second clean round in a row: the loop ends
 [x] easy: round 632 (2026-12-13, bug hunt: the io built-ins; design: the
     symbol tables; newcomer walk of generic instances)
     => bug hunt: no defect; a grid of 2500 programs ('read' and 'write' on

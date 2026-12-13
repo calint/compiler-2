@@ -1267,6 +1267,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
        with "register rdx holds a value computed at", e.g. 'e = (e + K0 *
        4) % 997' in two nested 'foo' of an inlined callee with 10 of 13
        registers live; rv32i accepts all
+    => round 633, mixed widths and conversions: x86_64 rejects 30 to 45%
+       of the generated programs for 'rdx' ("always used by the operation"
+       or "holds a value computed at"), mostly a division or a
+       multiplication in io arguments, indexes or deep lists, each program
+       with one or two such operators; seed 20367 is accepted without checks
+       and rejected under 'noub'; rv32i accepts them
 [ ] easy: user decision (round 258 WH): a failed '--reproduce-source' writes
     'diff.baz' in the working directory without checking the name, so
     compiling 'diff.baz' from its directory overwrites it (only through a

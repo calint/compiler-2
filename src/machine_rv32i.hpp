@@ -433,7 +433,9 @@ class machine_rv32i : public machine {
     static constexpr std::string_view decimal_places_label_{
         ".Lbaz_decimal_places",
     };
-    // the line and the exit code a handler passes to 'report_line_label_'
+    // the line and the exit code a handler passes to 'report_line_label_';
+    // saved registers, which a system call and the write routine of a
+    // bare-metal target keep, see 'emit_stderr_write'
     static constexpr std::string_view report_line_register_{"s2"};
     static constexpr std::string_view report_exit_code_register_{"s3"};
 
@@ -1372,7 +1374,7 @@ class machine_rv32i : public machine {
     // receives the count, see 'emit_io_routines'
     virtual auto emit_read_transfer() -> void = 0;
 
-    // writes the count in 'a2' at 'a1' to 'stderr_descriptor_' in 'a0' for a
+    // writes the 'a2' bytes at 'a1' to 'stderr_descriptor_' in 'a0' for a
     // failure, which needs no check of the descriptor; changes what the
     // routines of 'emit_io_routines' change, 'a7' included
     virtual auto emit_stderr_write() -> void = 0;

@@ -56,8 +56,9 @@ the binary image itself.
     wraps
   * a failed check prints `panic: NAME` on a line of its own on standard error
     (the uart on the bare-metal targets), with `line` `panic: NAME at FILE:LINE`
-    where FILE is the path of the file relative to the directory of the main
-    file, e.g. `lib/util.baz`, and exits with the code of the check: `bounds`
+    but for `frame overflow` and `stack overflow`, where FILE is the path of
+    the file relative to the directory of the main file, e.g. `lib/util.baz`,
+    and exits with the code of the check: `bounds`
     255, `frame overflow` 254, `division` 253, `shift` 252, `overlap` 251,
     `stack overflow` 250, `overflow` 249; a failed `sector_read` or
     `sector_write` prints `panic: sd card` and exits with 248; a constant
@@ -273,10 +274,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9541           8357          27293
+C/C++ Header                    64           9541           8361          27293
 C++                              1            239            138            887
 -------------------------------------------------------------------------------
-SUM:                            65           9780           8495          28180
+SUM:                            65           9780           8499          28180
 -------------------------------------------------------------------------------
 ```
 

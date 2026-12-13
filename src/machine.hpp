@@ -1896,9 +1896,10 @@ class machine {
         return make_register_operand(*register_name, type_ref);
     }
 
-    // the handler of a check: without the line it prints 'panic: NAME' and
-    // exits, with it each file of its failures has an entry
-    // ('emit_failure_entry'); its comment above it
+    // the handler of a check, or of the sd card for the sector routines:
+    // without the line it prints 'panic: NAME' and exits, with it each file
+    // of its failures has an entry ('emit_failure_entry'); its comment above
+    // it
     auto emit_failure_handler(const failure_handler& handler) -> void {
         comment({token{}, 0}, handler.comment);
 
@@ -2470,9 +2471,10 @@ class machine {
             emit_exit_routine();
         }
 
-        // note: after 'exit', so that the jump of the report of a line to
-        //       'exit' is removed as a jump to next code, unless a helper or a
-        //       sector routine comes between them
+        // note: the io routines come after 'exit', so that the jump of the
+        //       report of a line to 'exit' is removed as a jump to next code,
+        //       unless a helper or a sector routine comes between them, and
+        //       after what calls 'write', e.g. a panic on a bare-metal target
 
         const bool is_read_used{is_used(routines.read)};
         const bool is_write_used{is_used(routines.write)};
