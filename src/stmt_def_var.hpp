@@ -506,8 +506,8 @@ class stmt_def_var final : public statement {
 
   private:
     // the fold of the parse ('make_stmt_def_var'), typed as the variable the
-    // parse made, also at the default type, e.g. 'let m = 0 + k' compares as
-    // an 'int'
+    // parse made, also at the default type, e.g. 'let m = 0 + n' of the 'n'
+    // of a 'foo' compares as an 'int'
     [[nodiscard]] auto fold_let(const toc& tc) const
         -> std::optional<folded_value> {
 

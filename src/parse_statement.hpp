@@ -84,6 +84,9 @@ inline auto assert_builtin_place(const token& tk,
             stmt_builtin_io::find(tk.text()),
         }) {
 
+        // checked before the arguments are read, as for a call of a
+        // function, e.g. 'write' in the initializer of a global
+        assert_call_in_func(tc, tk);
         return std::make_unique<stmt_builtin_io>(tc, *io, tk, tz);
     }
 

@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 627 (2026-12-13, bug hunt: run-time integer arithmetic
+    at the edges; design: the built-in statements as a family; newcomer
+    walk of constant folding)
+    => bug hunt: no defect; generators with a model of wrapping at the
+       computed width, division toward zero and panics in left-to-right
+       order: '+ - * / %' and unary '-' at every width at and near MIN,
+       MAX, -1, 0, 1 and 2^(w/2), operands from elements, fields and calls,
+       destinations wider and through conversions, mixed narrower operands
+       and chains of 3 to 6 with constants (44840 programs, about 105000
+       runs); products at the edges with the high-part check of rv32i (6000
+       programs); destinations read by their own value (5000); checksums of
+       every operator over value grids of each width in 3 modes on the four
+       targets (the rv32i division and multiplication with every sign);
+       nested divisions (195 cases a width); under 'noub', '--nopt', the
+       versions, 'overflow', 'division' and the default
+    => design: 'stmt_builtin_io::read_arguments' removed: the check that
+       the call is in a function moves to the io branch of
+       'make_builtin_function' next to the other checks before the
+       arguments, and the constructor builds its arguments as the other
+       built-ins do (11 lines fewer, no listing changes; tests 1420 and
+       1910 hold the order of the errors)
+    => newcomer walk: about 75 functions, no wrong comment, 4 sharpened
+       ('is_negation_absorbed', the list loop of 'expr_arith', the example
+       of 'fold_let', 'const_info::constant'); one message in
+       'etc/todo.txt'
 [x] easy: round 626 (2026-12-13, bug hunt: bool values and their
     conversions; design: paths and identifiers; newcomer walk of an inlined
     call to the end of its body)

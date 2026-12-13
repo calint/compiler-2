@@ -10,6 +10,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 627, a walk of constant folding) an out-of-range number
+    with trailing characters, '99999999999999999999x', says "constant
+    '99999999999999999999x' is out of range" where '12x' says "cannot parse
+    constant": 'from_chars' reports the range before the trailing
+    characters are seen
 [ ] easy: (round 625, a walk of the program) README 1.6 explains the
     usage entries of the report but not its "noinline functions" lines ("N
     bodies, M calls, K instructions, no reuse"); 'calls' counts the call

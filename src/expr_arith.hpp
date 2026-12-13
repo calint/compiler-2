@@ -53,7 +53,7 @@ class arith_steps final {
         std::optional<int64_t> value; // set when the step is a constant
         std::string folded_source;    // e.g. '* 3 * 2' for the comment
         // add or subtract absorbs the lone negation of a stored element, e.g.
-        // the '-b' of 'a - -b', which pass 3 moves after a constant
+        // the '-b' of 'a - -b'; pass 3 moves a leading one after the constant
         bool is_negation_absorbed{};
     };
 
@@ -497,8 +497,10 @@ class expr_arith final : public statement {
                 return;
             }
 
-            // an operator of the same precedence continues this list
-            // e.g. the '-' of 'a + b - c'
+            // an operator of the same precedence continues this list, so does
+            // a lower one in a list that is not implied, which computes left
+            // to right
+            // e.g. the '-' of 'a + b - c' or the '+' of 'a * b + c'
             precedence = next_precedence;
 
             append_element(tc, tz, *next_op, opts.destination_type);

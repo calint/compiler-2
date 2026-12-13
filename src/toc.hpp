@@ -238,7 +238,8 @@ struct param_binding {
 struct const_info {
     token src_loc_tk; // the definition
     // typed when the initializer of a 'let' names its type or has one other
-    // than the default type, e.g. 'let v = int(5)' or 'let b = true'
+    // than the default type, e.g. 'let v = int(5)' or 'let b = true', and a
+    // 'let' that folds only in a compile is typed as the variable of the parse
     folded_value constant{};
 };
 

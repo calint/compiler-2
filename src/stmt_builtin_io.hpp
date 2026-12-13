@@ -89,10 +89,15 @@ class stmt_builtin_io final : public statement {
     builtin_arguments args_;
 
   public:
+    // 'make_builtin_function' checked that the call is in a function
     stmt_builtin_io(parse_toc& tc, const io_function& io,
                     const token& src_loc_tk, tokenizer& tz)
-        : statement{src_loc_tk}, io_{io},
-          args_{read_arguments(tc, io, src_loc_tk, tz)} {
+        : statement{src_loc_tk}, io_{io}, args_{tc,
+                                                tz,
+                                                src_loc_tk,
+                                                array_indexes_,
+                                                io_function::min_arg_count(),
+                                                io.max_arg_count()} {
 
         set_type(builtin_function_type(tc, src_loc_tk));
 
@@ -574,24 +579,5 @@ class stmt_builtin_io final : public statement {
         machine& x{tc.machine()};
 
         x.check_bounds({checked_arg->tok(), tc.indent()}, *range);
-    }
-
-    // the call is checked to be in a function before its arguments are read,
-    // as for a call of a function, e.g. 'write' in the initializer of a global
-    [[nodiscard]] static auto read_arguments(parse_toc& tc,
-                                             const io_function& io,
-                                             const token& tk, tokenizer& tz)
-        -> builtin_arguments {
-
-        assert_call_in_func(tc, tk);
-
-        return {
-            tc,
-            tz,
-            tk,
-            array_indexes_,
-            io_function::min_arg_count(),
-            io.max_arg_count(),
-        };
     }
 };
