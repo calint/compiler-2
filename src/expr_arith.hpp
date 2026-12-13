@@ -440,8 +440,10 @@ class expr_arith final : public statement {
         add_first_element(tc, tz, std::move(opts.first_expression),
                           opts.destination_type);
 
-        // the first element decides the width the list is computed at
-        // e.g. 'x + 1' has the type of the variable 'x'
+        // the first element decides the type of the list, e.g. 'x + 1' has
+        // the type of the variable 'x' and '1 + x' the default type; a
+        // destination computes the list at its own width, a value without
+        // one at this type, e.g. a side of a comparison
         set_type(exprs_.front()->get_type());
 
         // a sub-expression starts at the precedence of the operator that
@@ -578,7 +580,9 @@ class expr_arith final : public statement {
             [&] -> void { compile_steps_in_scratch(tc, dst, steps); });
     }
 
-    // each element is computed at the width of the destination
+    // each element is computed at the width of the destination, the type of
+    // the list is not checked, e.g. 'a = 1 + a' of an 'i8' 'a' is computed at
+    // 'i8'
     auto assert_not_narrowed(const toc& tc, const type& dst_type) const
         -> void override {
 

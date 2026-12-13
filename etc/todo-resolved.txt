@@ -1,6 +1,34 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 622 (2026-12-12, bug hunt: record and array values as
+    wholes; design: conditions; newcomer walk of how the type of an
+    expression is decided and checked)
+    => bug hunt: no defect; a generator with a model of the bytes: three
+       record types with fields of every width, arrays of records and
+       nested records (padding inside records and elements), whole
+       assignments between locals, globals, elements by run-time index and
+       fields, '{}' resets, full and partial initializer lists reading the
+       destination, 'let' copies, results and 'mut' parameters of inlined
+       and noinline functions, methods, 'array_copy' with run-time ranges,
+       '==', '!=' and 'arrays_equal'; padding checked by '==' against an
+       instance written leaf by leaf (3000 programs of 40 to 80
+       statements, 33750 runs on x86_64 and rv32i, an all-noinline
+       variant, 1 in 8 on rv32i-qemu and rv32i-fpga; 14010 rejected
+       statements, all documented); a size sweep of 150 programs with
+       arrays of 1 to 257 elements at odd offsets
+    => design: no change; 13 candidates kept, among them telling a stored
+       condition by its destination alone, a stored-only case left to the
+       peephole and one label for 'check_folded'
+    => newcomer walk: about 110 functions, 1 wrong comment (the 'set_type'
+       of 'expr_arith': the first element decides the type of the list, a
+       destination computes it at its own width), 3 clarified
+    => defect of messages: in 'a + b == b' ('a' an 'i8', 'b' an 'i32') the
+       fit of the sides was checked before the left side, so the message
+       advised "swap the operands, write 'b == a + b'", which narrows 'b'
+       too; 'expr_bool_op::compile_comparison' now checks the narrowing of
+       each side, left then right, before 'assert_sides_fit', and reports
+       "'b' of type 'i32' is narrowed to 'i8'" (test 8553)
 [x] easy: round 621 (2026-12-12, bug hunt: shifts and bitwise
     operators; design: the assembler and its line passes; newcomer walk of
     the bare-metal targets)

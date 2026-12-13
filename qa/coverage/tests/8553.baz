@@ -1,0 +1,7 @@
+# a narrowing inside the left side of a comparison is reported before the
+# sides' widths, so the advice is the conversion, not a swap that narrows too
+func main() {
+    var a = i8(1)
+    var b = i32(2)
+    if a + b == b { exit(1) }
+}

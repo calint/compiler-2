@@ -9103,3 +9103,5 @@ SRC=8550 && COMPERR
 SRC=8551 && COMPERR
 # 'i64' before the name, the example is 'a int' where the target lacks 'i64'
 SRC=8552 && COMPERR
+# a narrowing in the left side of a comparison comes before the fit of the sides
+SRC=8553 && COMPERR

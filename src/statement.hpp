@@ -195,7 +195,7 @@ class stmt_identifier;
 //                  'assert_not_narrowed': the default checks the own type,
 //                  'stmt_identifier' overrides it, forwarded by 'expr_arith'
 //                  and 'expr_any'; 'keeps_low_bits': 'stmt_identifier' and
-//                  'stmt_builtin_convert', forwarded by 'expr_arith'
+//                  'stmt_builtin_convert', combined by 'expr_arith'
 //   a place        'operand_path': 'stmt_identifier' and 'expr_path',
 //                  forwarded by 'expr_arith' and 'expr_any' when they hold
 //                  one; 'bare_path' and the free function

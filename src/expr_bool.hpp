@@ -410,6 +410,12 @@ class expr_bool_op final : public statement {
         const comparison_side lhs{side_of(tc, lhs_)};
         const comparison_side rhs{side_of(tc, cmp.rhs)};
 
+        // each side is computed at its own type before they are compared, so
+        // a narrowing inside a side is reported before the sides' fit, e.g.
+        // the 'b' of 'a + b == b' with 'a' narrower than 'b'
+        lhs.node->assert_not_narrowed(tc, lhs.node->get_type());
+        rhs.node->assert_not_narrowed(tc, rhs.node->get_type());
+
         assert_sides_fit(lhs, rhs, cmp.op);
 
         // a constant 'lhs' that fits the other side becomes an immediate 'rhs'

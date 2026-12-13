@@ -1,0 +1,4 @@
+
+8553.baz:6:12: 'b' of type 'i32' is narrowed to 'i8', use 'i8(...)'
+    if a + b == b { exit(1) }
+           ^

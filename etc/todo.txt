@@ -10,6 +10,16 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 622, a walk of the types) 'expr_arith::assert_number'
+    advises 'int(t)' for a 'bool' operand whatever the type of the list:
+    in 'y = y + t' with an 'i8' 'y' the advice gives "'int(t)' of type 'i64'
+    is narrowed to 'i8'" (a note in the code says so); naming the list's
+    type ('i8(t)') needs the type passed to the static function
+[ ] easy: (round 622, design of conditions) candidates too small for the
+    round: 'expr_bool_op::compile_constant' returns its own 'value'
+    parameter (could return nothing, 'compile_branch' returning the value);
+    'expr_bool_op::constant_comparison' has one caller, 'constant_value',
+    and could be inlined there with its comment
 [ ] easy: (round 620, a walk of definite assignment) a 'foo' over an
     array of constant nonzero length without a count counts as possibly
     skipped: 'var a = i32[4]' then 'foo a { res = e }' is rejected with

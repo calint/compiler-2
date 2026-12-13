@@ -3010,9 +3010,9 @@ class parse_toc final : public toc {
                         in_quotes(tp.name()), tp.size_bytes(), max_bytes - 1)};
     }
 
-    // a built-in wider than the default type, e.g. 'i64' on rv32i; the
-    // default type is the widest integer the target computes with, in bytes,
-    // since it is as wide as 'i64' to the rules ('type::is_wider_than')
+    // a built-in wider than the default type, e.g. 'i64' on rv32i; compared
+    // by size, since to the rules the default type is as wide as 'i64'
+    // ('type::is_wider_than')
     [[nodiscard]] auto is_wider_than_target(const type& tp) const -> bool {
         const type& widest{builtins().default_type()};
         return tp.is_builtin() and tp.size_bytes() > widest.size_bytes();
