@@ -10,6 +10,18 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[p] easy: (round 628, bug hunt of the checks) need approval: a mode of
+    'qa/fuzz/fuzz-ub.py' that runs each program under every triggered check
+    alone, 'noub' without it and random subsets, with a model in which an
+    unchecked overflow wraps and otherwise only a panic of an enabled check
+    is allowed; today each run uses one check set ('FUZZ_CHECKS'); about 9
+    runs a program, 1000 programs in a few minutes on x86_64 with 12 jobs;
+    the round's generator found no defect in 39921 runs
+[ ] easy: (round 628, design of the rv32i backend) the visibility of the
+    hooks: 'emit_read_transfer', 'emit_write_transfer' and
+    'emit_stderr_write' are protected virtuals only 'machine_rv32i' calls,
+    the bare-metal uart hooks are private virtuals; one rule across the
+    backends, the hooks of 'machine' included, is a consistency topic
 [ ] easy: (round 627, a walk of constant folding) an out-of-range number
     with trailing characters, '99999999999999999999x', says "constant
     '99999999999999999999x' is out of range" where '12x' says "cannot parse

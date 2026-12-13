@@ -105,9 +105,10 @@ enum class use_kind : uint8_t { read, write };
 // what a function body reaches that its callers name too: global variables
 // and data, its parameters and its result, each with the path below it and
 // whether it is written, also through the functions it calls; a call compares
-// what the callee writes through a parameter or the result with the globals
-// it uses, and what it writes to a global with what it reaches through a
-// parameter or the result, see 'stmt_call::assert_no_shared_storage'
+// what the callee reaches through the result and each argument with each
+// other and with the globals it uses, where one of the two writes, see
+// 'stmt_call::assert_no_shared_storage', and the order checks take it as
+// the effects of the call ('stmt_call::visit_callee_effects')
 class body_uses final {
   public:
     // e.g. 'entities' and '.array[?].messages' of 'entities.array[e].messages'

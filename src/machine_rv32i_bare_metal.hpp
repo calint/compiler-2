@@ -71,8 +71,8 @@ class machine_rv32i_bare_metal : public machine_rv32i {
 
     // the write routine holds the only code that writes the uart, so a
     // failure calls it, and its check passes 'stderr_descriptor_'
-    auto emit_stderr_write(const size_t indent) -> void override {
-        call_io_routine(indent, write_label_);
+    auto emit_stderr_write() -> void override {
+        call_io_routine(1, write_label_);
     }
 
     // no operating system sets up a stack, it grows down from the end of

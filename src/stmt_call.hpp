@@ -2462,7 +2462,8 @@ class stmt_call final : public statement {
             .reached{},
         };
 
-        // note: the name is left empty, only the parts are compared
+        // note: the name is left empty, only the parts are compared and the
+        //       effects are kept after the visit ('call_effect::name')
 
         visit_effects_of(tc, param_index, {}, target,
                          [&](const call_effect& effect) -> void {

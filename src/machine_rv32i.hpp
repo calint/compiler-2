@@ -419,10 +419,10 @@ class machine_rv32i : public machine {
 
     // the registers a comparison loads both sides into
     struct compare_registers {
+        // a register result when it can hold the left value, which saves the
+        // final copy
         operand left;
         operand right;
-        // a register result holds the left value and saves the final copy
-        bool left_is_result{};
     };
 
     // the routine a program calls to exit, the target emits its body
@@ -1189,7 +1189,7 @@ class machine_rv32i : public machine {
         assembler_.li(1, "a0", stderr_descriptor_);
         assembler_.la(1, "a1", message_label);
         assembler_.li(1, "a2", message.size());
-        emit_stderr_write(1);
+        emit_stderr_write();
     }
 
     // writes the line number of 'report_line_register_' in decimal: each
@@ -1229,7 +1229,7 @@ class machine_rv32i : public machine {
         assembler_.addi(1, "a2", "a2", 1);
         assembler_.mv(1, "a1", "sp");
         assembler_.li(1, "a0", stderr_descriptor_);
-        emit_stderr_write(1);
+        emit_stderr_write();
 
         constexpr std::array<int64_t, 10> decimal_places{
             1000000000, 100000000, 10000000, 1000000, 100000,
@@ -1375,7 +1375,7 @@ class machine_rv32i : public machine {
     // writes the count in 'a2' at 'a1' to 'stderr_descriptor_' in 'a0' for a
     // failure, which needs no check of the descriptor; changes what the
     // routines of 'emit_io_routines' change, 'a7' included
-    virtual auto emit_stderr_write(const size_t indent) -> void = 0;
+    virtual auto emit_stderr_write() -> void = 0;
 
     // the transfer of 'write' to the checked descriptor in 'a0', which
     // receives the count, see 'emit_io_routines'
@@ -1475,10 +1475,9 @@ class machine_rv32i : public machine {
                             const std::span<const operand> in_use)
         -> compare_registers {
 
-        const bool left_is_result{can_hold_left_value(result, in_use)};
-
         const operand left{
-            left_is_result ? result : alloc_word_register(site),
+            can_hold_left_value(result, in_use) ? result
+                                                : alloc_word_register(site),
         };
 
         const operand right{alloc_word_register(site)};
@@ -1491,7 +1490,6 @@ class machine_rv32i : public machine {
         return {
             .left{left},
             .right{right},
-            .left_is_result{left_is_result},
         };
     }
 
@@ -2257,21 +2255,18 @@ class machine_rv32i : public machine {
             return;
         }
 
-        // two addi are shorter than li and add
+        // two 'addi' are shorter than 'li' and 'add', split as an address
+        // offset is
+        const int64_t step{base_step(immediate)};
+
         if (constant.has_value() and arithmetic and
-            immediate >= 2 * assembler_rv32i::immediate_min and
-            immediate <= 2 * assembler_rv32i::immediate_max) {
-
-            const int64_t first{
-                immediate < 0 ? assembler_rv32i::immediate_min
-                              : assembler_rv32i::immediate_max,
-            };
+            assembler_rv32i::fits_immediate(step)) {
 
             assembler_.addi(site.indent, left.register_name(),
-                            left.register_name(), first);
+                            left.register_name(), step);
 
             assembler_.addi(site.indent, left.register_name(),
-                            left.register_name(), immediate - first);
+                            left.register_name(), immediate - step);
 
             return;
         }
@@ -3723,9 +3718,8 @@ class machine_rv32i : public machine {
 
         assembler_.label(site.indent, result_end_.name);
 
-        if (not registers.left_is_result) {
-            copy_value(site, result, registers.left);
-        }
+        // note: a copy of a register onto itself emits nothing
+        copy_value(site, result, registers.left);
     }
 
     auto zero_access(const size_t indent, const size_t width,
@@ -3911,7 +3905,7 @@ class machine_rv32i : public machine {
 
     // what the base register of an access at 'offset' adds so the rest fits
     // the 12-bit offset: nothing, one 'addi' immediate (offsets that two
-    // 'addi' reach) or the part that 'lui' loads
+    // 'addi' reach, also a constant addend) or the part that 'lui' loads
     [[nodiscard]] static auto base_step(const int64_t offset) -> int64_t {
         if (assembler_rv32i::fits_immediate(offset)) {
             return 0;

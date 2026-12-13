@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 628 (2026-12-13, bug hunt: each run-time check on its own
+    and in subsets; design: the rv32i backend; newcomer walk of the
+    compile-time order checks)
+    => bug hunt: no defect; a generator with a model of each check set:
+       programs of 1 to 4 statements in 'main', an inlined or a noinline
+       body, triggering overflow, shift, division, upper, lower and overlap
+       alone and in pairs, run with no checks, 'noub', each triggered check
+       alone, 'noub' without it and random subsets (x86_64 3000 programs
+       27230 runs, rv32i 950 and 8630, rv32i-fpga 300 and 2716, rv32i-qemu
+       150 and 1345, with '--nopt' and the versions); the first panic in
+       left-to-right order, the unchecked behavior as documented, no output
+       changed by a check that is not triggered, no verdict of the compile
+       changed by the checks; frame and stack by hand; a fuzzer mode of
+       subsets waits for approval in 'etc/todo.txt'
+    => design: one rule splits an offset: 'emit_binary_instruction' uses
+       'base_step' instead of its own two 'addi' rule (round 592 meant one
+       place); 'compare_registers::left_is_result' removed, 'copy_value' of
+       a register onto itself emits nothing; 'emit_stderr_write' takes no
+       indent (both callers passed 1); no listing changes
+    => newcomer walk: about 40 functions, 5 wrong comments ('read_visitor'
+       reports constants and literals too, 'call_effect' also the buffer a
+       'read' fills, 'visit_operand_reads' of an 'index_only_place' that is
+       not always written, 'body_uses' compares the result and the
+       arguments too and serves as call effects, the note of
+       'assert_not_written_later'), 2 clarified; the examples of README
+       chapter 3 hold
 [x] easy: round 627 (2026-12-13, bug hunt: run-time integer arithmetic
     at the edges; design: the built-in statements as a family; newcomer
     walk of constant folding)

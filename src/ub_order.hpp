@@ -52,6 +52,10 @@
 
     bool is_read{};
 
+    // note: no call writes a name in a register: one that is written is the
+    //       result of an inlined call, which a 'mut' argument keeps in
+    //       memory ('call_site::has_result_temporary')
+
     if (dst.is_named_register()) {
         // a path such as 'p.y' reads its root variable
         st.visit_reads([&](const stmt_identifier& read) -> void {
@@ -184,8 +188,9 @@ inline auto assert_not_read_before(const toc& tc, const node_operand& earlier,
 // 'h' writing 'i'; 'node' lists its operands by 'visit_operands', a
 // 'statement' or a part of one; 'operand_word' is the word the message uses
 // for an operand of the list
-// note: a call among the earlier operands has run before the later ones,
-//       only the names those read are checked
+// note: a call among the earlier operands has run before the later ones, so
+//       its effects are not checked, but the names in its arguments are,
+//       stricter than needed (README 3.1)
 inline auto assert_not_written_later(const toc& tc, const auto& node,
                                      const std::string_view operand_word)
     -> void {

@@ -1423,7 +1423,7 @@ statement::visit_call_effects(const toc& tc,
     });
 }
 
-// the reads of 'operand', the indexes alone of a written place
+// the reads of 'operand', of an 'index_only_place' only its indexes
 inline auto visit_operand_reads(const node_operand& operand,
                                 const read_visitor reader) -> void {
 

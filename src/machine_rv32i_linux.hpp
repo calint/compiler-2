@@ -2,7 +2,6 @@
 
 #include <array>
 #include <bit>
-#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -193,11 +192,11 @@ class machine_rv32i_linux final : public machine_rv32i {
 
     // the system call, so a program that writes only when it fails has no
     // write routine
-    auto emit_stderr_write(const size_t indent) -> void override {
+    auto emit_stderr_write() -> void override {
         assembler_rv32i& output{assembler()};
 
-        output.li(indent, "a7", syscall_write_);
-        output.ecall(indent);
+        output.li(1, "a7", syscall_write_);
+        output.ecall(1);
     }
 
     auto emit_write_transfer() -> void override {
