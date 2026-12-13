@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 624 (2026-12-13, bug hunt: globals and their
+    initialization; design: 'toc.hpp'; newcomer walk of
+    '--reproduce-source')
+    => bug hunt: no defect; a generator with a model of 'let', 'dat' and
+       'var' globals of every width, records and arrays from initializer
+       lists, initializers that read earlier globals, index by run-time
+       globals, wrap in conversions and panic under 'noub', with inlined
+       and noinline functions between them and 'main' reading and writing
+       them, in 0 to 2 included files (2500 programs on x86_64 and rv32i
+       with 'noub,line', 600 each with '--nopt', 500 and 300 per version,
+       250 each on rv32i-qemu and rv32i-fpga; the panic kind, file, line
+       and exit code as predicted); x86_64 rejects 8% for the fixed
+       registers of '/' and '%' (the item of round 256 WF); about 60 hand
+       probes of forward references, calls in initializers and aliasing
+    => design: 'scope_stack::const_value' removed (its one caller,
+       'parse_toc::constant_value_of', looks up itself); 'scope::var_role',
+       which only words the message of 'assert_not_hiding_signature',
+       moved into 'definition_checks'; no listing changes
+    => newcomer walk: about 60 functions, 1 wrong comment
+       ('parsed_file::end_tk': the last token holds the whitespace up to the
+       end, so 'end_tk' is empty unless the file has no token), 4 clarified
+       ('statement::source_to', 'stmt_assign_var::source_to',
+       'skip_braced_block_after', 'check_reproduced_source'); every edge
+       program reproduces
 [x] easy: round 623 (2026-12-13, bug hunt: generic functions and their
     type deduction; design: the code versions; newcomer walk of the bulk
     built-ins)

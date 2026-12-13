@@ -40,8 +40,7 @@ class stmt_assign_var final : public statement {
     //
 
     auto source_to(std::ostream& os) const -> void override {
-        // all the source info is in 'stmt_ident_', not in this statement's
-        // token
+        // the own token is that of 'stmt_ident_', which writes it
         stmt_ident_.source_to(os);
         equals_tk_.source_to(os);
         expr_.source_to(os);

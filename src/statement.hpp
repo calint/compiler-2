@@ -270,6 +270,8 @@ class statement {
         return nullptr;
     }
 
+    // the unary ops and the own token; an override writes its parts after
+    // them, or alone where the own token is a part's, e.g. 'stmt_assign_var'
     virtual auto source_to(std::ostream& os) const -> void {
         uops_.source_to(os);
         token_.source_to(os);

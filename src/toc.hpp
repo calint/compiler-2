@@ -509,36 +509,6 @@ class scope final {
         return func_part().takes_from_call;
     }
 
-    // what the name 'name' of this function or loop scope is in a message: a
-    // function scope declares only the parameters, the result and the
-    // constants of the generic type of a method, a loop scope only the 'e',
-    // 'i' and 'n' of a 'foo'
-    [[nodiscard]] auto var_role(const std::string_view name) const
-        -> std::string_view {
-
-        if (is_loop()) {
-            if (name == reserved_names::foo_counter) {
-                return "index";
-            }
-
-            return name == reserved_names::foo_length ? "length" : "element";
-        }
-
-        // note: the names of a block are variables and constants, which
-        //       'definition_checks::assert_name_free' names itself
-
-        assert(is_func());
-
-        // note: a parameter hides a constant of the generic type of its
-        //       method, as in 'scope_stack::lookup'
-
-        if (not has_var(name)) {
-            return "generic parameter";
-        }
-
-        return is_result(name) ? "result" : "parameter";
-    }
-
     //
     // statics
     //
@@ -1035,19 +1005,6 @@ class scope_stack final {
         }
 
         return current_func_scope().call_path();
-    }
-
-    // the value of 'name' when it means a constant
-    [[nodiscard]] auto const_value(const std::string_view name) const
-        -> std::optional<folded_value> {
-
-        const name_meaning meaning{lookup(name)};
-
-        if (meaning.constant == nullptr) {
-            return std::nullopt;
-        }
-
-        return meaning.constant->constant;
     }
 
     [[nodiscard]] auto count() const -> size_t { return scopes_.size(); }
@@ -2217,7 +2174,7 @@ class definition_checks final {
         throw compile_error{
             src_loc_tk,
             std::format("{} {} hides the {} {} declared at {}", what,
-                        in_quotes(name), outer_scp.var_role(name),
+                        in_quotes(name), var_role(outer_scp, name),
                         in_quotes(name), where(decl_tk)),
         };
     }
@@ -2276,6 +2233,41 @@ class definition_checks final {
 
     [[nodiscard]] auto where(const token& src_loc_tk) const -> std::string {
         return locations_.get().for_message(src_loc_tk);
+    }
+
+    //
+    // statics
+    //
+
+    // what the name 'name' of the function or loop scope 'scp' is in a
+    // message: a function scope declares only the parameters, the result and
+    // the constants of the generic type of a method, a loop scope only the
+    // 'e', 'i' and 'n' of a 'foo'
+    [[nodiscard]] static auto var_role(const scope& scp,
+                                       const std::string_view name)
+        -> std::string_view {
+
+        if (scp.is_loop()) {
+            if (name == reserved_names::foo_counter) {
+                return "index";
+            }
+
+            return name == reserved_names::foo_length ? "length" : "element";
+        }
+
+        // note: the names of a block are variables and constants, which
+        //       'assert_name_free' names itself
+
+        assert(scp.is_func());
+
+        // note: a parameter hides a constant of the generic type of its
+        //       method, as in 'scope_stack::lookup'
+
+        if (not scp.has_var(name)) {
+            return "generic parameter";
+        }
+
+        return scp.is_result(name) ? "result" : "parameter";
     }
 };
 
@@ -2818,7 +2810,13 @@ class parse_toc final : public toc {
             throw_unparsed_number(tk, tk.text());
         }
 
-        return scopes().const_value(tk.text());
+        const name_meaning meaning{scopes().lookup(tk.text())};
+
+        if (meaning.constant == nullptr) {
+            return std::nullopt;
+        }
+
+        return meaning.constant->constant;
     }
 
     [[nodiscard]] auto current_definition() const -> size_t {

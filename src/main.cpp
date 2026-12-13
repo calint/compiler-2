@@ -1067,7 +1067,8 @@ resolved_binary_file_name(const options& opts,
 }
 
 // the source written back from the parsed program equals the input, file by
-// file; a difference is a defect of the compiler, written to 'diff.baz'
+// file; a difference is a defect of the compiler, the source written back of
+// the first file that differs goes to 'diff.baz' to compare with the input
 auto check_reproduced_source(const program& prg, const source_files& files)
     -> void {
 

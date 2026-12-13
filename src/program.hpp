@@ -240,8 +240,9 @@ class program final {
     struct parsed_file {
         size_t file_ix{};
         std::vector<std::unique_ptr<statement>> statements;
-        // the end of the file, its whitespace holds the comments and blank
-        // lines after the last statement
+        // the end of the file; its whitespace is the whole text of a file
+        // without a token, e.g. one of comments only, else empty: the last
+        // token holds what follows it ('tokenizer::next_trailing_whitespace')
         token end_tk;
     };
 
