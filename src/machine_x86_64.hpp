@@ -724,45 +724,31 @@ class machine_x86_64 final : public machine {
             return;
         }
 
-        if (product.is_register()) {
-            emit_op(site, op::imul, product, factor);
-
-            if (check.enabled) {
-                branch_on_overflow(site);
-            }
-
-            return;
-        }
-
-        if (use == factor_use::may_overwrite) {
-            // 'imul' writes only a register, here the factor
-            emit_op(site, op::imul, factor, product);
-
-            // the move keeps the flags
-            mov(site, product, factor);
-
-            if (check.enabled) {
-                branch_on_overflow(site);
-            }
-
-            return;
-        }
+        // note: 'imul' writes only a register; the move that stores the
+        //       product of a memory 'product' keeps the flags for the check
 
         const operation_scope scope{*this};
 
-        const operand reg{
-            alloc_scratch_register(site, builtin_type_for_size_bytes(
-                                             product.type_ref().size_bytes())),
-        };
+        if (product.is_register()) {
+            emit_op(site, op::imul, product, factor);
+        } else if (use == factor_use::may_overwrite) {
+            emit_op(site, op::imul, factor, product);
+            mov(site, product, factor);
+        } else {
+            const operand reg{
+                alloc_scratch_register(site,
+                                       builtin_type_for_size_bytes(
+                                           product.type_ref().size_bytes())),
+            };
 
-        mov(site, reg, product);
-        emit_op(site, op::imul, reg, factor);
+            mov(site, reg, product);
+            emit_op(site, op::imul, reg, factor);
+            mov(site, product, reg);
+        }
 
         if (check.enabled) {
             branch_on_overflow(site);
         }
-
-        mov(site, product, reg);
     }
 
     auto emit_panic_message(const std::string_view message_label,
@@ -1641,15 +1627,16 @@ class machine_x86_64 final : public machine {
         };
 
         const std::string_view reg{displacement.register_name()};
-        assembler_.instruction(site.indent, op::mov, reg, value.displacement());
+
+        mov(site, displacement, immediate(value.displacement()));
 
         if (value.index_register().empty()) {
             return operand::mem(value.base_register(), reg, 1, 0,
                                 value.type_ref());
         }
 
-        assembler_.instruction(site.indent, op::lea, reg,
-                               register_sum(value.base_register(), reg, 1));
+        lea(site, displacement,
+            operand::mem(value.base_register(), reg, 1, 0, builtins().i64));
 
         // note: 'address_is_encodable' asserted the index and its scale
         return operand::mem(reg, value.index_register(), value.scale(), 0,
@@ -1913,21 +1900,6 @@ class machine_x86_64 final : public machine {
         const size_t qword_count{size_bytes / size_qword_};
         const size_t tail_bytes{size_bytes % size_qword_};
         return qword_count + static_cast<size_t>(std::popcount(tail_bytes));
-    }
-
-    [[nodiscard]] static auto register_sum(const std::string_view base,
-                                           const std::string_view index,
-                                           const uint64_t scale)
-        -> assembler_x86_64::memory {
-
-        return {
-            .symbol{},
-            .base{base},
-            .index{index},
-            .scale{scale},
-            .displacement{},
-            .size_bytes{},
-        };
     }
 
     [[nodiscard]] static auto same_operand(const operand& lhs,

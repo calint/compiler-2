@@ -11,9 +11,9 @@
 
 // '{}' where a built-in is expected is its zero value, 0 or 'false', as '{}'
 // is the zero value of an instance or an array, e.g. 'n = {}' and 'res = {}'
-// of 'func zero<T type>() res T' for any 'T'; it resolves like the literal;
-// the bare type is the zero value of that type and keeps its type like a
-// typed constant
+// of 'func zero<T type>() res T' for any 'T'; it folds untyped like a
+// number literal; the bare type is the zero value of that type and keeps its
+// type like a typed constant
 class expr_zero final : public statement {
     // none for the bare type
     std::optional<token> close_brace_tk_;

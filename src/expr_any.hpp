@@ -236,8 +236,9 @@ class expr_any final : public statement {
     auto assert_not_narrowed(const toc& tc, const type& dst_type) const
         -> void override {
 
-        // note: an array is written by its plan, which checks each element
-        //       ('emit_write_plan')
+        // note: an array is written by its plan, which checks a constant
+        //       element where it is planned ('constant_bytes') and any other
+        //       where it is emitted ('emit_write_plan')
 
         assert(not is_array());
 
@@ -431,7 +432,8 @@ class expr_any final : public statement {
 
     // appends the steps that write the value at 'at'; 'unsized_count' is the
     // size of an unsized destination, e.g. a parameter 's[]', empty when it
-    // is not known, then the elements after the literal are not written
+    // is not known, only where the code is discarded ('discarded_array_len'),
+    // then the elements after the literal are not written
     auto plan_writes(const toc& tc, const part_location& at,
                      const std::optional<size_t> unsized_count,
                      write_plan& plan) const -> void {
@@ -704,9 +706,9 @@ class expr_any final : public statement {
         return parse_array_form(tc, tz, tp, typing);
     }
 
-    // stores 'bytes', the constant elements from the start of the array at
-    // 'at', none for no bytes; 'constant_kind' labels the read-only constant
-    // they may be copied from
+    // appends a step that stores 'bytes', the constant elements from the
+    // start of the array at 'at', none for no bytes; 'constant_kind' labels
+    // the read-only constant they may be copied from
     auto plan_constant_elements(const part_location& at,
                                 const token& src_loc_tk, std::string bytes,
                                 const std::string_view constant_kind,
@@ -733,9 +735,9 @@ class expr_any final : public statement {
         });
     }
 
-    // the listed elements, each at its index; constant ones are stored like a
-    // string so the backend can pack them into wider immediates or copy them
-    // from read-only data
+    // the listed elements, each at its index; when all are constants they
+    // are stored like a string so the backend can pack them into wider
+    // immediates or copy them from read-only data
     auto plan_elements(const toc& tc, const element_list& list,
                        const part_location& at, write_plan& plan) const
         -> void {
@@ -834,7 +836,8 @@ class expr_any final : public statement {
 
         plan_constant_elements(at, string_tk, std::move(bytes), "str", plan);
 
-        // the bytes after the string are not known
+        // no rest to zero without a size, which is unknown only where the
+        // code is discarded
         if (not dst_count) {
             return;
         }

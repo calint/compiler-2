@@ -10,6 +10,18 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 630, design of the x86_64 backend) in
+    'emit_signed_divide' the 'operand qword_divisor{divisor}' is reassigned;
+    a 'const bool' for the widening and a ternary keep it 'const'
+[ ] easy: (round 630, design of the x86_64 backend) 'emit_through_register'
+    and the scratch path of 'emit_multiply' allocate with
+    'builtin_type_for_size_bytes(x.type_ref().size_bytes())'; if only the
+    size matters they could pass the operand's type; check what
+    'alloc_scratch_register' does with the type (the register report)
+[ ] easy: (round 630, a walk of initializer lists) the "zero remaining
+    elements" comment of an element list points at the first listed element
+    while the zero of a field points at its '{' ('rec{{1, 2, 3}}' stores at
+    3:17 and zeroes at 3:18); changes expected listings
 [ ] easy: (round 629, a walk of the x86_64 register choice) the heading
     "N named by instructions" of '--report=registers' also counts the
     registers of the calling convention ('rdi', 'rsi' and 'rdx' of 'write'
@@ -1234,6 +1246,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        'm % n' or a 'noinline' 'rem' compiles; redundant parentheses add live
        registers: a fully parenthesized line was rejected, its flat form
        accepted
+    => round 630, 'let' values: 'rdi' is also taken: a generic method
+       'buf.twice()' doing 'let k = N * 2; var a = [k]' called in
+       'exit(x.twice() + y.twice() + ...)' is rejected with "register rdi is
+       always used by the operation", the zeroing of 'a' needs 'rdi' while
+       the argument of 'exit' holds it; rv32i gives 169
 [ ] easy: user decision (round 258 WH): a failed '--reproduce-source' writes
     'diff.baz' in the working directory without checking the name, so
     compiling 'diff.baz' from its directory overwrites it (only through a
@@ -1543,6 +1560,16 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 2. machine operations: fewer instructions, largest gain first
 --------------------------------------------------------------------------------
+[ ] easy: (round 630, a walk of initializer lists) rv32i 'copy_constant'
+    loads the label and copies it before the loop ('la t0, str.N' then
+    'mv t2, t0'); the loop could step the register of 'la'; 32 instructions
+    in 22 tests, 0 in roome
+[ ] easy: (round 630, a walk of initializer lists) adjacent 'zero_fill'
+    steps of a write plan are emitted apart ('plan_unwritten' after
+    'plan_remaining_elements', nested instance tails): 'rec{{1, 2, 3}}' with
+    'rec {a i16[40], n i32}' zeroes 74 B with 'rep stosb' then 4 B with a
+    'mov'; 30 sites in 10 tests on x86_64, 0 in roome; a merge gains only
+    where the boundary splits a part; measure first
 [ ] medium: (round 598, code quality study) division and remainder by a
     constant power of two are not reduced to shifts: 'q % 4' is
     'li a1, 4; call .Lbaz_divide' on rv32i (242 instructions) and

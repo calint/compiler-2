@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 630 (2026-12-13, bug hunt: 'let' as a read-only value;
+    design: the x86_64 backend; newcomer walk of initializer lists)
+    => bug hunt: no defect; about 60 probes of writes to a 'let' (direct,
+       field, element, 'array_copy', 'read', 'sector_read', a mut method or
+       parameter, generic, through 'foo', global from inlined and noinline
+       bodies), each rejected naming the 'let'; about 25 programs with an
+       oracle ('let' keeps its value after its source changes, takes a new
+       value each iteration, one per frame in recursion, as index, count and
+       size, effects kept in folding-looking initializers); a generator of
+       'let' values from calls with effects in loops next to 'mut' arguments
+       (about 4400 runs on the four targets); one example added to the item
+       of round 256 WF
+    => design: 'emit_multiply' checks the overflow once after its three ways
+       of computing and storing the product (the scratch path now stores
+       before the 'jo', 'mov' sets no flags, as 'add' and 'sub' on memory;
+       31 x86_64 compiles of 9 tests reorder the two lines, the same
+       instructions); 'lower_address' uses the backend's 'mov' and 'lea' and
+       the static 'register_sum' goes (no listing changes, variables past 2
+       GiB byte-identical); 28 lines fewer
+    => newcomer walk: about 60 functions, 4 wrong comments
+       ('plan_elements': constants are packed only when all are;
+       'assert_not_narrowed': constant elements are checked when planned;
+       'plan_constant_elements' appends a step; 'expr_zero' folds untyped
+       like a number literal), 2 clarified (no size only where the code is
+       discarded); 5 items in 'etc/todo.txt'
 [x] easy: round 629 (2026-12-13, bug hunt: generic record types nested
     in each other; design: function definitions; newcomer walk of the
     x86_64 register choice)
