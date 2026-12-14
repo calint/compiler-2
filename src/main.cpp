@@ -216,8 +216,8 @@ options:
                       extension followed by -MACHINE.bin)
   --sdcard=FILE       x86_64 and rv32i sd card image that 'sector_read' and
                       'sector_write' open at run time, relative to the working
-                      directory of the program, it must exist and hold the
-                      sector (default: {8})
+                      directory of the program, it must exist, be writable
+                      and hold the sector (default: {8})
   --nopt              no jump optimizations
   --versions=KEPT     of two versions of the same code keep the smaller,
                       nested choices taking the first ('smaller', default),

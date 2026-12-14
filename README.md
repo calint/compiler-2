@@ -103,7 +103,7 @@ the binary image itself.
 * built-in functions: `array_copy`, `array_length`, `arrays_equal`, `read`,
   `write`, `sector_read`, `sector_write`, `exit`, `int`, `i8`, `i16`, `i32`, `i64`
 * read and write sectors from and to file on `x86_64` and `rv32i`, the file
-  (`--sdcard`) must exist and hold the sector, e.g. made with
+  (`--sdcard`) must exist, be writable and hold the sector, e.g. made with
   `truncate -s 8M sdcard.img`; a sector is its value modulo 2^32 on every
   target, e.g. -2 is 2^32 - 2, and x86_64 panics on one outside -2^31 to
   2^32 - 1, which a 32 bit register cannot hold
@@ -209,8 +209,8 @@ options:
                       extension followed by -MACHINE.bin)
   --sdcard=FILE       x86_64 and rv32i sd card image that 'sector_read' and
                       'sector_write' open at run time, relative to the working
-                      directory of the program, it must exist and hold the
-                      sector (default: sdcard.img)
+                      directory of the program, it must exist, be writable
+                      and hold the sector (default: sdcard.img)
   --nopt              no jump optimizations
   --versions=KEPT     of two versions of the same code keep the smaller,
                       nested choices taking the first ('smaller', default),
@@ -274,10 +274,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9540           8365          27293
+C/C++ Header                    64           9537           8365          27291
 C++                              1            237            140            886
 -------------------------------------------------------------------------------
-SUM:                            65           9777           8505          28179
+SUM:                            65           9774           8505          28177
 -------------------------------------------------------------------------------
 ```
 

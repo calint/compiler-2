@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 636, a walk of a generic method on an element of a
+    'mut' array parameter) the listing of a noinline body prints "free
+    named register s11" (x86_64 'r11') and "free backend register s1"
+    after 'ret', from the 'held_registers' of 'compile_in_frame'; it reads
+    as code after the return; moving it changes every listing of a
+    noinline method
 [ ] easy: (round 635, hunt of constants) rv32i on qemu user mode: an io
     count of 2^31 or more fails with -14 (EFAULT) instead of doing the io
     ('var a = i8[0x80000000]', '--vars=0x80001000', 'read(0, a)' and
@@ -1212,6 +1218,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     names the arguments), the result register of an inlined call held
     through its body; the advice "compute a part with 'let'" does not name
     the cause; repros in the round 293 notes (f1, f2, f1c)
+    => round 636: an inlined function that does io, called in the argument
+       of 'exit' or of another io or sector call, is rejected on every
+       target ('exit(card(7))' with 'card' calling 'sector_write': "register
+       rdi/a0 is always used by the operation"); a noinline 'card' or the
+       value in a variable first compiles
 [ ] easy: user decision (round 293 ZK): x86_64 'zero' and 'copy_block'
     of a value that is not small always take 'rep' ('takes_rep_form'), so
     'p = {}' or 'p = q' of a 200-byte record is rejected when 'rax'/'rsi'

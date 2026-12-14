@@ -864,35 +864,37 @@ class inline_call final {
     //       under a second
 
     call_site call_{};
+    // the inlined bodies of the callee around the call, a recursion when not
+    // 0; the body of the callee is not open yet
+    size_t nesting_{};
 
   public:
-    explicit inline_call(call_site call) : call_{std::move(call)} {
+    inline_call(const toc& tc, call_site call)
+        : call_{std::move(call)},
+          nesting_{tc.scopes().inlined_nesting(call_.func->name())} {
+
         assert(call_.func->is_inlined());
     }
 
     // a recursion in the check of a body that takes from a call goes to
     // 'check_recursion'
     auto compile(compile_toc& tc, const destination& dst) const -> void {
-        const size_t nesting{tc.scopes().inlined_nesting(call_.func->name())};
-
-        if (nesting != 0 and tc.scopes().is_in_body_taking_from_call()) {
-            check_recursion(tc, dst, nesting);
+        if (nesting_ != 0 and tc.scopes().is_in_body_taking_from_call()) {
+            check_recursion(tc, dst);
             return;
         }
 
-        compile_within_limits(tc, dst, nesting);
+        compile_within_limits(tc, dst);
     }
 
   private:
-    // the inlined recursions of the callee, 'nesting' levels, and the scopes
-    // are within their limits
-    auto assert_inline_nesting(const toc& tc, const size_t nesting) const
-        -> void {
-
+    // the inlined recursions of the callee and the scopes are within their
+    // limits
+    auto assert_inline_nesting(const toc& tc) const -> void {
         const std::string_view name{call_.func->name()};
 
         // e.g. a recursion that a constant argument ends too late or never
-        if (nesting >= max_inlined_nesting_) {
+        if (nesting_ >= max_inlined_nesting_) {
             throw compile_error{
                 call_.name_tk,
                 std::format("recursion of inlined function {} is nested "
@@ -993,15 +995,15 @@ class inline_call final {
     //      'g(2)' enters and that ends only at 'k == 0'
     //   2. otherwise only its arguments are bound, the body is checked where
     //      the recursion is entered and in its own check
-    auto check_recursion(compile_toc& tc, const destination& dst,
-                         const size_t nesting) const -> void {
+    auto check_recursion(compile_toc& tc, const destination& dst) const
+        -> void {
 
         const bool nests_alike{nests_alike_at_every_call(tc)};
 
         const auto compile_level{
             [&] -> void {
                 if (nests_alike) {
-                    compile_within_limits(tc, dst, nesting);
+                    compile_within_limits(tc, dst);
                 } else {
                     compile_arguments_without_body(tc);
                 }
@@ -1009,7 +1011,7 @@ class inline_call final {
         };
 
         // note: a deeper level is in the dry run of the first
-        if (nesting > 1) {
+        if (nesting_ > 1) {
             compile_level();
             return;
         }
@@ -1058,18 +1060,11 @@ class inline_call final {
     auto compile_body(compile_toc& tc, const call_bindings& bindings) const
         -> void {
 
-        // note: the body of the callee is not open yet, so this is the count
-        //       of the levels around the call, as 'compile' reads it
-
-        const bool is_recursion_level{
-            tc.scopes().inlined_nesting(call_.func->name()) != 0,
-        };
-
         try {
             call_.func->compile_inlined(tc, call_.tk, bindings.result,
                                         bindings.arguments);
         } catch (compile_error& e) {
-            call_.add_call_frame(e, is_recursion_level);
+            call_.add_call_frame(e, nesting_ != 0);
             throw;
         }
     }
@@ -1174,20 +1169,19 @@ class inline_call final {
                                        });
     }
 
-    // the call within the nesting limits, 'nesting' inlined bodies of the
-    // callee around it, a recursion when not 0; a recursion that does not end
-    // at compile time may run out of registers before it reaches the nesting
+    // the call within the nesting limits; a recursion that does not end at
+    // compile time may run out of registers before it reaches the nesting
     // limit, the advice is the same
-    auto compile_within_limits(compile_toc& tc, const destination& dst,
-                               const size_t nesting) const -> void {
+    auto compile_within_limits(compile_toc& tc, const destination& dst) const
+        -> void {
 
-        assert_inline_nesting(tc, nesting);
+        assert_inline_nesting(tc);
         assert_inlined_body_count(tc);
 
         try {
             compile_at_result_type(tc, dst);
         } catch (const compile_error& e) {
-            if (nesting == 0 or
+            if (nesting_ == 0 or
                 e.kind != compile_error::error_kind::out_of_registers) {
 
                 throw;
@@ -2017,7 +2011,7 @@ class stmt_call final : public statement {
         assert_call_accepted(tc, dst, call.places);
 
         if (callee().is_inlined()) {
-            inline_call{call}.compile(tc, dst);
+            inline_call{tc, call}.compile(tc, dst);
         } else {
             noinline_call{call}.compile(tc, dst);
         }

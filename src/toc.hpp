@@ -300,10 +300,11 @@ class scope final {
         // 'main', a noinline body without array parameters and the body check
         // of 'stmt_def_func::check_body', see 'compile_toc::check_skipped'
         bool is_without_call{};
-        // of such a body or of a checked body with a length unknown: a call
-        // would give it what the check does not have, e.g. the length of an
-        // unsized array, so the constants that end a recursion are unknown,
-        // see 'stmt_def_func::check_body' and 'inline_call::check_recursion'
+        // a call would give the body what its check does not have: the
+        // bindings of an inlined function, the array lengths of a noinline
+        // one, or a length unknown in a checked body; so the constants that
+        // end a recursion are unknown, see 'stmt_def_func::frame_scope' and
+        // 'inline_call::check_recursion'
         bool takes_from_call{};
 
         // the name of the result, empty when there is none

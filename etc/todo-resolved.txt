@@ -1,6 +1,33 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 636 (2026-12-14, bug hunt: 'sector_read', 'sector_write'
+    and '--sdcard'; design: calls; newcomer walk of a generic method on an
+    element of a 'mut' array parameter of a 'noinline' function to the
+    rv32i-fpga listing)
+    => bug hunt: no defect; a generator with a model of sector arguments
+       (literals, variables of each width, conversions, calls with effects,
+       i32 overflow), buffers (arrays of each width, records, fields of
+       elements, writable 'dat'), starts, inline and noinline wrappers and
+       card images (partial last sector, sparse 2^31 and 2^32 sectors,
+       short, empty, missing), checked against the exit code, the output
+       and the final image (14800 programs, 64350 runs over x86_64, rv32i
+       and rv32i-fpga or rv32i-qemu; 800 each with '--versions=first',
+       'last', '--nopt' and '--checks=upper', 600 with
+       '--reproduce-source'); about 60 probes (sector edges, rejections,
+       '--sdcard' names and errors); docs: the image must be writable
+       ('--help', README 1), a sector led by 'i8' or 'i16' is computed at
+       'i32' like a descriptor (chapter 8); a measurement added to the
+       item of round 293 (an inlined io call inside 'exit')
+    => design: 'inline_call' holds its nesting as a member, set when it is
+       made: three parameters and a second count with its note go (-6
+       lines); 6 candidates kept
+    => newcomer walk: about 150 functions, a wrong comment
+       ('function_part::takes_from_call': 'main' and a noinline body
+       without array parameters do not take from a call; set in
+       'frame_scope'); an item for the "free register" comments after
+       'ret'
+    => round not clean: a design change (clean count 0)
 [x] easy: round 635 (2026-12-14, bug hunt: named constants and constant
     expressions where a compile-time value is needed; design: the driver
     'main.cpp' and 'program.hpp'; newcomer walk of 'array_copy' and
