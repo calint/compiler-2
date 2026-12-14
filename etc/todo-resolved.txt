@@ -1,6 +1,34 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 637 (2026-12-14, bug hunt: string and character literals
+    and text data; design: arithmetic expressions; newcomer walk of a
+    recursive 'noinline' function on rv32i-qemu with the frame and stack
+    checks)
+    => bug hunt: no defect; a generator with a byte model of strings of
+       every byte value, every escape, UTF-8 and continuations in 'dat',
+       'var', 'let', fields, inlined and noinline array parameters,
+       character literals of each width, 'arrays_equal', 'array_copy' and
+       'write' (x86_64 and rv32i 3600 programs each, rv32i-qemu and
+       rv32i-fpga 360 each, 300 with 'noub'); 1500 rejected programs
+       (unsupported escapes, unterminated and cut-off literals) with the
+       exact message, line and byte column; about 150 probes; 2 items in
+       'etc/todo.txt' (the message of a backslash before a byte outside
+       UTF-8, combining marks)
+    => design: 'unary_ops::evaluate_at' takes the 'value_use' instead of
+       its width and overflow flag (round 612 item 1, 4 callers, -10
+       lines); leading a list with a zero merged constant too discarded:
+       the zero rule serves '0 - v', rv32i-fpga +164 instructions over
+       0580, 8400, 8401, 8404 and 8410, x86_64 the same; 9 candidates kept
+    => newcomer walk: 93 functions, no defect (ackermann to 'stack' and
+       'frame' panics, the stack check exact to 16 bytes); comments:
+       'info_at_address' and 'noinline_call::compile_arguments' name the
+       parameter of a noinline caller held through its frame slot, the
+       rv32i header lists the frame entry and return, 'return_function'
+       restores 'ra'; docs 4.1 item 1 the same; 2 items in 'etc/todo.txt'
+       (repeated frame and stack checks measured, the comment of a
+       constant moved to the front)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 636 (2026-12-14, bug hunt: 'sector_read', 'sector_write'
     and '--sdcard'; design: calls; newcomer walk of a generic method on an
     element of a 'mut' array parameter of a 'noinline' function to the

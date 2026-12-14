@@ -1372,7 +1372,8 @@ class noinline_call final {
     // what is passed for each argument, in their order: the variable it
     // names or a temporary of the current block that holds its value, at its
     // address, which is computed at the argument's position in the list;
-    // 'held' holds the registers of an address with a run-time index
+    // 'held' holds the registers of an address with a run-time index or of
+    // a parameter of a noinline caller reached through its frame slot
     [[nodiscard]] auto compile_arguments(compile_toc& tc,
                                          machine::held_registers& held) const
         -> std::vector<ident_info> {

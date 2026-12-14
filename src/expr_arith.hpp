@@ -644,10 +644,7 @@ class expr_arith final : public statement {
         }
 
         return folded_value{
-            .value{
-                get_unary_ops().evaluate_at(value, width_type,
-                                            use.checks_overflow),
-            },
+            .value{get_unary_ops().evaluate_at(value, use)},
             .own_type{own_type},
         };
     }

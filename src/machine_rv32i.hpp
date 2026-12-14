@@ -69,7 +69,8 @@
 //                line for '--checks=line' ('branch_to_failure'), tests of one
 //                check share a jump ('failure_tests', 'fail_if', 'pass_if')
 //   handlers     'emit_panic_message', 'emit_report_line_routine'
-//   calls        'emit_call', 'emit_target_call' through 'call_io_routine'
+//   calls        'emit_call', 'emit_frame_entry' and 'return_function' of a
+//                noinline body, 'emit_target_call' through 'call_io_routine'
 //                to the routines of 'emit_io_routines' and the sector routines
 //   target hooks 'emit_read_transfer', 'emit_write_transfer',
 //                'emit_stderr_write' and the machine
@@ -781,6 +782,7 @@ class machine_rv32i : public machine {
         std::filesystem::remove(file, error);
     }
 
+    // restores the return address that 'emit_frame_entry' saved
     auto return_function(const size_t indent) -> void override {
         assembler_.lw(indent, "ra", 0, "sp");
         assembler_.addi(indent, "sp", "sp", frame_save_bytes_);

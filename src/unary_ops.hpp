@@ -9,6 +9,7 @@
 
 #include "compile_error.hpp"
 #include "constant_arith.hpp"
+#include "ident_info.hpp"
 #include "machine.hpp"
 #include "operand.hpp"
 #include "token.hpp"
@@ -45,16 +46,17 @@ class unary_ops final {
         }
     }
 
-    // the ops applied to a constant used at 'width_type', wrapped to it; with
-    // the overflow check a negation of the minimum of 'width_type' is an
+    // the ops applied to a constant used as 'use' says, wrapped to its width;
+    // with the overflow check a negation of the minimum of the width is an
     // error at that negation
-    [[nodiscard]] auto evaluate_at(const int64_t value, const type& width_type,
-                                   const bool checks_overflow) const
-        -> int64_t {
+    [[nodiscard]] auto evaluate_at(const int64_t value,
+                                   const value_use& use) const -> int64_t {
+
+        const type& width_type{use.width_ref()};
 
         std::optional<int64_t> overflow_minimum;
 
-        if (checks_overflow) {
+        if (use.checks_overflow) {
             overflow_minimum =
                 constant_arith::signed_minimum(width_type.size_bits());
         }

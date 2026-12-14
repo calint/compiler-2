@@ -1519,8 +1519,10 @@ address    | result address         |    the callee's frame base
    temporary of the call, the result is copied out after the call. The
    arguments are compiled in their order: a temporary is computed at its
    argument, and so are the registers of the address of a variable with a
-   run-time index, held until the slots are written, where the address is
-   formed, e.g. the 'w()' of 'f(v[w()], g + 1)' runs before 'g + 1' (1711).
+   run-time index or reached through an address, e.g. a parameter of a
+   noinline caller ('stmt_identifier::info_at_address'), held until the
+   slots are written, where the address is formed, e.g. the 'w()' of
+   'f(v[w()], g + 1)' runs before 'g + 1' (1711).
 2. The frame starts after the storage of the caller, aligned to the size of
    an address, not at the stack pointer: in a noinline body after its frame,
    which its frame base holds (x86_64 'rbx', rv32i 's1'), in 'main' at the

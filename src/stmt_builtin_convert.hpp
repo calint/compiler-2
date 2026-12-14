@@ -131,10 +131,7 @@ class stmt_builtin_convert final : public statement {
         // the ops wrap at the width of the use, e.g. -128 for the
         // '-i8(-128)' of 'i8(-i8(-128))'
         return folded_value{
-            .value{
-                get_unary_ops().evaluate_at(converted, use.width_ref(),
-                                            use.checks_overflow),
-            },
+            .value{get_unary_ops().evaluate_at(converted, use)},
             .own_type{&get_type()},
         };
     }

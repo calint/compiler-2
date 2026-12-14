@@ -550,10 +550,7 @@ class stmt_identifier final : public statement {
         const folded_value& constant{info.constant()};
 
         return folded_value{
-            .value{
-                get_unary_ops().evaluate_at(constant.value, use.width_ref(),
-                                            use.checks_overflow),
-            },
+            .value{get_unary_ops().evaluate_at(constant.value, use)},
             .own_type{constant.own_type},
         };
     }
@@ -713,7 +710,8 @@ class stmt_identifier final : public statement {
 
     // what this path names; when 'needs_compile_lea', moved to the address
     // 'compile_lea' computes ('ident_info::at_address'), e.g.
-    // '[rbp + r14 * 4 + 205]', whose registers go into 'held'
+    // '[rbp + r14 * 4 + 205]', or '[r15]' of a parameter reached through its
+    // frame slot, whose registers go into 'held'
     [[nodiscard]] auto info_at_address(compile_toc& tc,
                                        machine::held_registers& held) const
         -> ident_info {

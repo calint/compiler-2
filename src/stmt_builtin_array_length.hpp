@@ -114,10 +114,7 @@ class stmt_builtin_array_length final : public statement {
         // typed, so a comparison gets the verdict it gets where the length is
         // unknown, e.g. in a function checked without a call
         return folded_value{
-            .value{
-                get_unary_ops().evaluate_at(length, use.width_ref(),
-                                            use.checks_overflow),
-            },
+            .value{get_unary_ops().evaluate_at(length, use)},
             .own_type{&get_type()},
         };
     }

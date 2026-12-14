@@ -10,6 +10,19 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 637, hunt of literals) "unsupported escape '\\xff'" for
+    'var s = "\<0xff>"' (a backslash before a byte that is not part of a
+    UTF-8 character): 'printable' shows the byte as '\xNN' and leaves the
+    backslash as it is, so the message reads as an escaped backslash and
+    'xff', which is valid source; also before 0xe6 and 0xe6 0x97
+[ ] easy: (round 637, hunt of literals) a combining mark (U+0301) right
+    after an opening quote is shown as written: the accent lands on the
+    quote and the caret is one column right in a terminal; consistent
+    with README 1.9 (only U+034F is escaped), a note at most
+[ ] easy: (round 637, a walk of 'expr_arith') a constant moved to the
+    front of a list keeps the operator it was grouped with in its comment:
+    '2 * i' shows "folded constant '* 2'", '1 - k + 2' shows "'+ 1 + 2'";
+    the first element has no operator in the source
 [ ] easy: (round 636, a walk of a generic method on an element of a
     'mut' array parameter) the listing of a noinline body prints "free
     named register s11" (x86_64 'r11') and "free backend register s1"
@@ -181,6 +194,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     of a loop) candidates too small for the round
     1. 'unary_ops::evaluate_at' takes the 'value_use' instead of its width
        and 'checks_overflow', which all 4 callers pass from it
+       => done (round 637)
     2. 'unary_ops::evaluate_constant' has one caller
        ('stmt_identifier::assert_constant_fits'): 'evaluate_at' at 64 bits
        with the overflow check
@@ -1609,6 +1623,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
     instructions per call)
     => the 'frame' check is 3 instructions at every call ('mov; cmp; jl',
        +994 over the 331 calls): one check per body or per chain of calls
+    => round 637: a frame or stack check that an earlier check on the
+       same straight path proves (same 'sp', same size): over the 1095
+       tests that compile for rv32i-qemu with 'noub' (274753 instructions)
+       26 of 1416 frame checks (104 instructions) and 73 of 1416 stack
+       checks (219), about 0.1%; tracking checks over every path to a call
+       is not worth it
     => round 634: a call from 'main' compares link-time constants (the
        frame base 's0' is fixed): decided when the frame size is known, 3
        instructions fewer per call; not measured
