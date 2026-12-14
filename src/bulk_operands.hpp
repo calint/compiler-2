@@ -130,14 +130,14 @@ class bulk_operands final {
         }
 
         [[nodiscard]] auto first() -> machine::address_emitter {
-            return address_of(operands_.first(), starts_.at(0), false);
+            return address_emitter_of(operands_.first(), starts_.at(0), false);
         }
 
         // a constant count checks the ranges once the second address is
         // built, a run-time count once it is computed ('count')
         [[nodiscard]] auto second() -> machine::address_emitter {
-            return address_of(operands_.second(), starts_.at(1),
-                              constant_count_.has_value());
+            return address_emitter_of(operands_.second(), starts_.at(1),
+                                      constant_count_.has_value());
         }
 
       private:
@@ -145,9 +145,9 @@ class bulk_operands final {
         // walk of the address, so the registers of the walk, allocated later,
         // are freed first; 'checks_ranges' checks the ranges before the
         // address is used
-        [[nodiscard]] auto address_of(const stmt_identifier& array,
-                                      held_start& held,
-                                      const bool checks_ranges)
+        [[nodiscard]] auto address_emitter_of(const stmt_identifier& array,
+                                              held_start& held,
+                                              const bool checks_ranges)
             -> machine::address_emitter {
 
             return [this, &array, &held, checks_ranges](
@@ -255,8 +255,9 @@ class bulk_operands final {
                 array.constant_start_index(tc_),
             };
 
-            // note: a start is held unless it is constant ('address_of'), a
-            //       count is in a register unless it is constant
+            // note: a start is held unless it is constant
+            //       ('address_emitter_of'), a count is in a register unless it
+            //       is constant
 
             assert(start or constant_start);
             assert(count_register or constant_count_);

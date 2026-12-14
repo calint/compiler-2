@@ -15,8 +15,9 @@
 #include "type.hpp"
 #include "ub_reads.hpp"
 
-// e.g. 'array_copy(a[1], b[0], n)' copies 'n' elements of 'a' into 'b'; the
-// copied elements are not tracked, so the destination stays unassigned
+// e.g. 'array_copy(a[1], b[0], n)' copies 'n' elements of 'a' from index 1
+// into 'b' from index 0; the copied elements are not tracked, so the
+// destination stays unassigned
 class stmt_builtin_array_copy final : public statement {
     bulk_operands operands_;
 

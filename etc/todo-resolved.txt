@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 635 (2026-12-14, bug hunt: named constants and constant
+    expressions where a compile-time value is needed; design: the driver
+    'main.cpp' and 'program.hpp'; newcomer walk of 'array_copy' and
+    'arrays_equal' between array fields of elements of a global array)
+    => bug hunt: no defect; generators with a model of lists of constants,
+       typed and untyped 'let's, conversions and literals at the limits of
+       each width (rv32i 12-bit and 'lui' edges, x86_64 imm32 edges), each
+       also with its constants made variables, folded against run time,
+       conditions known true, instance and array literals, generic constant
+       parameters against plain 'let's, constants stored at every width
+       (x86_64 and rv32i about 81000 runs each, rv32i-fpga and rv32i-qemu
+       about 2000 each); about 150 probes of array sizes, generic
+       arguments, offsets past 2^32 and the exact memory limits; 3 items
+       added to 'etc/todo.txt' (io counts of 2^31 on qemu user mode, the
+       wording of the storage limit, a constant index message per target)
+    => design: 'parse_option' splits the argument at its first '=' and finds
+       the option once; a field 'takes_value' replaces the rule of a name
+       that ends with '=', and the second loop that found the misuses goes;
+       the messages are the same; 8 candidates kept
+    => newcomer walk: 41 functions, a wrong comment ('compile_lea': a step
+       in the middle of a path is not an array), the class comment of
+       'array_copy' names the starts, 'argument_emitters::address_of'
+       renamed 'address_emitter_of' (it returns an emitter); an item for the
+       listing comment of the sign test of a count
+    => round not clean: a design change (clean count 0)
 [x] easy: round 634 (2026-12-14, bug hunt: the jump optimizations,
     '--nopt', '--versions' and far jumps; design: 'machine.hpp' and its
     interface to the front end; newcomer walk of an 'if' chain in a

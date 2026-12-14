@@ -640,7 +640,8 @@ class stmt_identifier final : public statement {
                 address.increment_offset(address_offset(fld->offset));
             }
 
-            // the range of an unindexed array is checked by the caller
+            // a name without an index adds no register, the range of a whole
+            // array is checked by the caller
             if (not step.elem->index) {
                 return;
             }

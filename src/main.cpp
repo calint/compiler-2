@@ -175,10 +175,11 @@ struct options {
     std::optional<std::string_view> sd_card_file_name;
 };
 
-// an option of the command line, e.g. '--nopt'; a name that ends with '='
-// takes the rest of the argument as its value, e.g. '--vars=0x40000'
+// an option of the command line, e.g. '--nopt'; one that 'takes_value' is
+// given as '--name=value', e.g. '--vars=0x40000', a flag without '='
 struct command_option {
     std::string_view name;
+    bool takes_value{};
     void (*apply)(std::string_view value, options& opts){};
 };
 
@@ -659,67 +660,65 @@ auto apply_reproduce_source([[maybe_unused]] const std::string_view value,
 // note: '--help' and '--version' stop the parse, 'parse_options' reads them
 auto parse_option(const std::string_view arg, options& opts) -> void {
     constexpr std::array<command_option, 11> command_options{
-        command_option{.name{"--vars="}, .apply{apply_vars}},
-        command_option{.name{"--stack="}, .apply{apply_stack}},
-        command_option{.name{"--memory="}, .apply{apply_memory}},
-        command_option{.name{"--target="}, .apply{apply_target}},
-        command_option{.name{"--checks="}, .apply{apply_checks}},
-        command_option{.name{"--report="}, .apply{apply_report}},
-        command_option{.name{"--bin="}, .apply{apply_bin}},
-        command_option{.name{"--sdcard="}, .apply{apply_sdcard}},
-        command_option{.name{"--versions="}, .apply{apply_versions}},
-        command_option{.name{"--nopt"}, .apply{apply_nopt}},
-        command_option{
-            .name{"--reproduce-source"},
-            .apply{apply_reproduce_source},
+        {
+            {.name{"--vars"}, .takes_value{true}, .apply{apply_vars}},
+            {.name{"--stack"}, .takes_value{true}, .apply{apply_stack}},
+            {.name{"--memory"}, .takes_value{true}, .apply{apply_memory}},
+            {.name{"--target"}, .takes_value{true}, .apply{apply_target}},
+            {.name{"--checks"}, .takes_value{true}, .apply{apply_checks}},
+            {.name{"--report"}, .takes_value{true}, .apply{apply_report}},
+            {.name{"--bin"}, .takes_value{true}, .apply{apply_bin}},
+            {.name{"--sdcard"}, .takes_value{true}, .apply{apply_sdcard}},
+            {.name{"--versions"}, .takes_value{true}, .apply{apply_versions}},
+            {.name{"--nopt"}, .takes_value{false}, .apply{apply_nopt}},
+            {
+                .name{"--reproduce-source"},
+                .takes_value{false},
+                .apply{apply_reproduce_source},
+            },
         },
     };
 
-    for (const command_option& option : command_options) {
-        const bool takes_value{option.name.ends_with('=')};
+    // e.g. '--vars' and '0x40000' of '--vars=0x40000'
+    const size_t equals{arg.find('=')};
+    const bool has_value{equals != std::string_view::npos};
+    const std::string_view name{arg.substr(0, equals)};
 
-        const bool matches{
-            takes_value ? arg.starts_with(option.name) : arg == option.name,
-        };
+    const command_option* const option{
+        std::ranges::find(command_options, name, &command_option::name),
+    };
 
-        if (matches) {
-            // e.g. '0x40000' of '--vars=0x40000', empty for a flag
-            const std::string_view value{arg.substr(option.name.size())};
-            option.apply(value, opts);
-            return;
-        }
-    }
-
-    // e.g. '--target rv32i' or '--nopt=1'
-    for (const command_option& option : command_options) {
-        const bool takes_value{option.name.ends_with('=')};
-
-        if (takes_value and
-            arg == option.name.substr(0, option.name.size() - 1)) {
-
-            throw option_error{std::format("option {} needs a value: '{}...'",
-                                           in_quotes(arg), option.name)};
-        }
-
-        if (not takes_value and
-            arg.starts_with(std::format("{}=", option.name))) {
-
-            throw option_error{std::format("option {} takes no value",
-                                           in_quotes(option.name))};
-        }
-    }
-
-    if (arg.starts_with('-')) {
+    if (option == command_options.end() and arg.starts_with('-')) {
         throw option_error{std::format("unknown option: {}", in_quotes(arg))};
     }
 
-    if (opts.src_file_name) {
+    if (option == command_options.end() and opts.src_file_name) {
         throw option_error{std::format("more than one source file: {} and {}",
                                        in_quotes(*opts.src_file_name),
                                        in_quotes(arg))};
     }
 
-    opts.src_file_name = arg;
+    if (option == command_options.end()) {
+        opts.src_file_name = arg;
+        return;
+    }
+
+    // e.g. '--target rv32i'
+    if (option->takes_value and not has_value) {
+        throw option_error{std::format("option {} needs a value: '{}=...'",
+                                       in_quotes(name), name)};
+    }
+
+    // e.g. '--nopt=1'
+    if (not option->takes_value and has_value) {
+        throw option_error{
+            std::format("option {} takes no value", in_quotes(name))};
+    }
+
+    // note: empty for a flag
+    const std::string_view value{has_value ? arg.substr(equals + 1) : ""};
+
+    option->apply(value, opts);
 }
 
 // a user error without a place in the source, e.g. a file that cannot be read

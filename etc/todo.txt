@@ -10,6 +10,26 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 635, hunt of constants) rv32i on qemu user mode: an io
+    count of 2^31 or more fails with -14 (EFAULT) instead of doing the io
+    ('var a = i8[0x80000000]', '--vars=0x80001000', 'read(0, a)' and
+    'write(1, a)'; a count of 0x7fffffff works); the compiler passes the
+    right count, qemu-user seems to read it as signed; chapter 8 item 4 of
+    the docs could name it
+[ ] easy: (round 635, hunt of constants) 'var a = i8[0x7fffffffffffffff]'
+    says "storage size exceeds signed 64-bit range" while the size is
+    'INT64_MAX'; the limit is 'max_storage_size_bytes' (16 less, for the
+    alignment); a wording that names the limit changes 5 expected '.out'
+    files and 'test-arena.py'
+[ ] easy: (round 635, hunt of constants) a constant index past the end of
+    an array parameter gets a message per target: on rv32i the parse
+    rejects 'x[0x15555555]' of 12-byte elements "of any size" (past the
+    longest array the target addresses), on x86_64 the compile rejects it
+    against the argument's length "of size 2"
+[ ] easy: (round 635, a walk of 'array_copy' between fields) the listing
+    does not comment the sign test of a count ('test rcx, rcx' 'js'); it
+    follows "r15 lower bound already checked", which reads as about the
+    same register; a comment changes the expected listings
 [p] easy: (round 634, a walk of an 'if' chain) user decision: with
     'noub' 'a[i - 1]' checks 'i - 1' for overflow right before the
     unsigned bounds check, which would catch the wrapped value too;
