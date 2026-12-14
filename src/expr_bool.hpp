@@ -1412,21 +1412,21 @@ class expr_bool final : public statement {
     // note: the label is named after the token of this list so that two
     //       conditions of one initializer get distinct labels
     auto compile_value(compile_toc& tc, const operand& dst) const -> void {
-        const std::string jmp_to_end{
+        const std::string end_label{
             compile_toc::end_label(tc.unique_label(tok(), "bool")),
         };
 
         // note: every element stores its value, a known result included
         std::ignore = compile_branches(tc,
                                        {
-                                           .if_false{jmp_to_end},
-                                           .if_true{jmp_to_end},
+                                           .if_false{end_label},
+                                           .if_true{end_label},
                                        },
                                        dst);
 
         machine& x{tc.machine()};
 
-        x.label(tc.indent(), jmp_to_end);
+        x.label(tc.indent(), end_label);
     }
 
     // earlier elements jump to the label that begins a nested list

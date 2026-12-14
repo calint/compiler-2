@@ -1235,7 +1235,7 @@ class machine {
         };
 
         const bounds_plan plan{
-            .sign_tested{lower_bound_tests(site, range)},
+            .sign_tested{lower_bound_tests(site, range, upper_compared)},
             .upper{upper_compared},
             .lower_checked{checks.bounds_lower},
         };
@@ -2571,9 +2571,11 @@ class machine {
     }
 
     // the values of 'range' that a lower bound check tests for a sign, with
-    // the comments of what it leaves out
+    // the comments of what it leaves out; 'upper_compared' when the upper
+    // bound is compared
     [[nodiscard]] auto lower_bound_tests(const emit_site site,
-                                         const bounds_range& range)
+                                         const bounds_range& range,
+                                         const bool upper_compared)
         -> std::vector<operand> {
 
         const check_options& checks{options_.checks};
@@ -2588,9 +2590,7 @@ class machine {
         //       count as long as the limit is below 2^(width - 1), only a sum
         //       'index + count' needs both signs checked
 
-        if (checks.bounds_upper and not range.count and
-            range.array_count <= default_signed_max()) {
-
+        if (upper_compared and not range.count) {
             comment(site, "{} lower bound covered by the unsigned upper bound",
                     range.checked.register_name());
 

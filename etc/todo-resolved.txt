@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 634 (2026-12-14, bug hunt: the jump optimizations,
+    '--nopt', '--versions' and far jumps; design: 'machine.hpp' and its
+    interface to the front end; newcomer walk of an 'if' chain in a
+    'noinline' loop to the rv32i listing)
+    => bug hunt: no defect; generators of nested 'if' chains, 'loop' and
+       'foo' with 'break' and 'continue', early 'return', short-circuit
+       conditions with calls and stored conditions, each program with
+       'noub' under 5 option sets (default, '--nopt', '--versions=nested',
+       'first', 'last') and 3 inlining modes (about 1350 programs: x86_64
+       and rv32i 30000 runs, rv32i-fpga and rv32i-qemu 2400, far jumps on
+       rv32i 4050 runs with 300 to 3300 padding lines, every image compared
+       with llvm's); every rule of the line passes fired; the passes read
+       for unsound rewrites; compile time of nested inlined calls in
+       conditions added to 'etc/todo.txt'
+    => design: no change; 'lower_bound_tests' takes 'upper_compared' from
+       'check_bounds' instead of testing the same rule again; 11 candidates
+       kept (the sd card handler emitted by the shared code, one helper for
+       the begin and end of the capacity checks, 'is_any_unavailable',
+       among others)
+    => newcomer walk: about 55 functions, no wrong comment; 'jmp_to_end' in
+       'expr_bool::compile_value' renamed 'end_label'; measurements added to
+       3 items of section 2 and a user decision (an overflow check of
+       'i - 1' right before the bounds check that would catch it)
+    => round clean: no defect fixed, no design changed (clean count 1)
 [x] easy: round 633 (2026-12-13, bug hunt: mixed widths and conversions;
     design: the control-flow statements; newcomer walk of a check to its
     panic)

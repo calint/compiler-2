@@ -10,6 +10,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[p] easy: (round 634, a walk of an 'if' chain) user decision: with
+    'noub' 'a[i - 1]' checks 'i - 1' for overflow right before the
+    unsigned bounds check, which would catch the wrapped value too;
+    leaving out the overflow check changes which panic fires (249 against
+    255), 2 instructions on rv32i; not measured
 [ ] easy: (round 631, a walk of the reports) the footer's "max scratch
     registers in use" leaves out registers named by an instruction while
     the register report counts them ('0002.baz': 0 against "1 of 14
@@ -1220,6 +1225,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
     ('toc.hpp') keeps one call token; the index of the requesting body would
     let 'stmt_def_func::with_call_frame_on_error' add the chain (the inlined
     calls around a request would need a frame list taken at request time)
+[ ] easy: (round 634, hunt of the jump optimizations) compile time of
+    inlined functions that call each other in conditions: a generated
+    program of 3820 lines ('f3' calls 'f2' calls 'f1' calls 'f0', 368 call
+    sites, all inline) takes 14.4 s for 508 instructions on rv32i, 19.6 s
+    with '--versions=nested'; perf shows no hotspot, it is the volume of
+    inlined, skipped and checked code; a listing of 295k lines takes 9.6 s,
+    7.7 s with '--nopt'
 [ ] easy: (round 265 WT) compile time grows faster than linear in two
     places left as they are: 'source_files::contains' compares each
     include with every loaded file through 'std::filesystem::equivalent'
@@ -1566,6 +1578,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     instructions per call)
     => the 'frame' check is 3 instructions at every call ('mov; cmp; jl',
        +994 over the 331 calls): one check per body or per chain of calls
+    => round 634: a call from 'main' compares link-time constants (the
+       frame base 's0' is fixed): decided when the frame size is known, 3
+       instructions fewer per call; not measured
     => 'lea r11, [rX]' that is a 'mov' (60 sites)
     => the saved registers of a call that the callee does not use
     => the other slots in registers: see the resolved item for the numbers
@@ -1704,6 +1719,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     'if.29.13.code: j loop.26.9'; not measured
     => checked (2026-11-26): replace "not measured" by the counts above (one
        executed jump each, no instruction fewer)
+    => round 634: 323 sites in the tests (rv32i 'noub'), roome rv32i 79
+       (16 unconditional), roome x86_64 3; many are check failure stubs;
+       a conditional branch threaded needs the far-jump handling
 [ ] medium: (round 402, a walk of the backends against listings)
     sequences longer than needed that the front end asks for, 2145.baz:
     'exit(f(a, 1, 1, 1))' saves the argument register of 'exit' around the
@@ -1762,6 +1780,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
        of the 1119 tests compiled with 'noub', 92 instructions; the
        register comes from 'expr_bool::non_immediate_operand' before the
        call; comparing the result temporary directly also saves the 'mov'
+    => round 634: rv32i 'noub' over the 1108 tests that compile: 248 of
+       1418 noinline calls; roome rv32i default checks: 2 of 6; the todo of
+       'machine::call_function' names it
 [ ] easy: (round 409, a design reading of the unread parts) a 'foo' over
     an array parameter of a noinline body loads the address then copies it
     through an address computation: x86_64 'mov r14, [rbx]' 'lea r15, [r14]'
