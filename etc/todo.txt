@@ -10,6 +10,17 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 638, a walk of a parse of digits on rv32i-fpga) the
+    listing comments of 'expr_arith' name the register a step was
+    compiled into, which 'move_consumed' and 'remove_copies' may change
+    afterwards: 'n = n * 10 + c - 48' prints "t0 * 10" and "t0 + c" while
+    the value is in 'a0' until 'add t0, a0, t1'; a computed first element
+    repeats the location comment of its statement (7 of 272 in the walk's
+    listing, e.g. 'c = int(line[i])' at 31:13 and 31:17)
+[ ] easy: (round 638, a walk of a parse of digits on rv32i-fpga) rv32i: a
+    checked '+' recomputes its first operand for the check ('sub t2, t0,
+    t1') after 'remove_copies' left it in 'a0' ('add t0, a0, t1'), one
+    instruction per site; not measured
 [ ] easy: (round 637, hunt of literals) "unsupported escape '\\xff'" for
     'var s = "\<0xff>"' (a backslash before a byte that is not part of a
     UTF-8 character): 'printable' shows the byte as '\xNN' and leaves the
@@ -187,9 +198,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
        emitted noinline body always allocates its frame base, dry runs and
        dropped versions are truncated; argued, not tested, confirm with an
        assert and 'test-cli.sh' first
+       => done (round 638): the assert held over the 2858 cases of
+          'compare-listings.sh' with '--report=registers' and 'test-cli.sh'
     2. 'held_registers::free' and 'free_backend_register' both assert the
        top is the expected register before 'pop_allocation'; a
        'pop_allocation(expected_name)' holds the assert once
+       => round 638: they assert opposite holders, only the index assert
+          would be shared, about 2 lines
 [ ] easy: (round 612, design of the value helpers and the newcomer walk
     of a loop) candidates too small for the round
     1. 'unary_ops::evaluate_at' takes the 'value_use' instead of its width

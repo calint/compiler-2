@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <format>
 #include <map>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -134,9 +133,8 @@ class register_trace final {
         std::string name;
         token call_site_tk;
         frame_kind kind{};
-        // the most registers it held itself, none until a register is
-        // allocated in it, even one the backend holds
-        std::optional<size_t> own_peak;
+        // the most registers it held itself
+        size_t own_peak{};
     };
 
     // the registers held when the most were
@@ -248,7 +246,7 @@ class register_trace final {
 
         frame& cur{frames_.back()};
 
-        cur.own_peak = std::max(cur.own_peak.value_or(0), own);
+        cur.own_peak = std::max(cur.own_peak, own);
     }
 
     auto record_peak(const register_pool& pool) -> void {
@@ -338,24 +336,23 @@ class register_call_log final {
     }
 
     // a call inlined counts where its frame ends, a call of a body of its own
-    // where it is made; a callee is listed once it is called or a register
-    // is allocated in it
+    // where it is made; a callee is listed once its frame ends, a body of its
+    // own also when it is not called
     // note: the frame of 'main' is 'inlined', so it is listed with one call
     [[nodiscard]] auto callees() const -> std::map<std::string, callee_use> {
         std::map<std::string, callee_use> uses;
 
         for (const register_trace::frame& ended : frames_) {
+            callee_use& use{uses[ended.name]};
+
             // note: a body of its own is compiled once for each list of array
             //       lengths, not once for each call
 
             if (ended.kind == register_trace::frame_kind::inlined) {
-                ++uses[ended.name].calls;
+                ++use.calls;
             }
 
-            if (ended.own_peak) {
-                callee_use& use{uses[ended.name]};
-                use.own_peak = std::max(use.own_peak, *ended.own_peak);
-            }
+            use.own_peak = std::max(use.own_peak, ended.own_peak);
         }
 
         for (const noinline_call& call : noinline_calls_) {

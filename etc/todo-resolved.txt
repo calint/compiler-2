@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 638 (2026-12-14, bug hunt: the compile-time no-UB
+    analyses as a whole; design: the register bookkeeping and the
+    registers report; newcomer walk of a parse of digits read from the
+    uart on rv32i-fpga)
+    => bug hunt: no defect; generators with models of the order rules
+       (2600 programs inline and noinline, calls writing 'mut' arguments,
+       globals and fields in lists, arguments, comparisons and destination
+       indexes), of storage shared between 'mut' arguments, receivers,
+       results and globals (6000 programs, every accepted one the same
+       under four binding models), of definite assignment of 'res' with a
+       path-exact interpreter (6000 bodies, none unsafe accepted, 124 safe
+       ones rejected on infeasible paths), of a destination read under
+       another name (6000) and of 'res' read in its own body (4000); x86_64
+       and rv32i about 40000 runs, inline and noinline always the same
+       verdict; about 90 probes
+    => design: 'register_trace::frame::own_peak' is a count, not an
+       optional, and 'register_call_log::callees' lists every frame that
+       ended (round 613 item 1, confirmed with an assert first); 7
+       candidates kept
+    => newcomer walk: about 100 functions, no defect (overflow of the
+       parse panics at the first value past 'i32'); comments:
+       'check_listing_written' says what it does, 'emit_divide_body' exits
+       with the code of the panic without its message; 2 items in
+       'etc/todo.txt' (listing comments after the passes retarget a
+       register, a checked '+' recomputing its first operand)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 637 (2026-12-14, bug hunt: string and character literals
     and text data; design: arithmetic expressions; newcomer walk of a
     recursive 'noinline' function on rv32i-qemu with the frame and stack

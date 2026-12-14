@@ -1144,8 +1144,8 @@ auto check_output_files(const target_name& target, const source_files& files,
     }
 }
 
-// e.g. a full disk, the listing is incomplete, so the image written with it
-// is removed; an error before the output leaves an earlier image as it is
+// a listing cut short, e.g. by a full disk, removes the image written with it;
+// an error before the output leaves an earlier image as it is
 auto check_listing_written(const machine& backend) -> void {
     if (is_stdout_written()) {
         return;

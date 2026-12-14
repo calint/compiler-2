@@ -2508,7 +2508,8 @@ class machine_rv32i : public machine {
         assembler_.ret(1);
         assembler_.label(0, "5");
 
-        // without '--checks=division' a zero divisor exits like its panic
+        // without '--checks=division' a zero divisor exits with the code of its
+        // panic, without the message
         exit({token{}, 1},
              operand::imm(division_failure_.exit_code, default_type()));
     }
