@@ -663,7 +663,9 @@ class machine_x86_64 final : public machine {
     }
 
     // the routines take the descriptor in 'rdi', the address in 'rsi' and the
-    // count in 'rdx' and return the result of the system call in 'rax'
+    // count in 'rdx' and return the result of the system call in 'rax', or
+    // 'bad_descriptor_' without one; what else they change is in
+    // 'emit_target_call'
     auto emit_io_routines(const bool read_used, const bool write_used)
         -> void override {
 

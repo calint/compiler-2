@@ -730,6 +730,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => checked (2026-11-26): the patch or worktree this item cites is gone
        (it was in a session scratchpad); the proposal is written again when
        approved
+    => round 644 (bug hunt of names and scopes, 9600 random programs with
+       a model of every name and an alpha-renamed twin, x86_64 and rv32i,
+       plain locals and a record type with methods): found again in 88 of
+       2400 programs that named a local like the type ('if 6 != pt {',
+       'var r = pt' before a block, 'if not pt {'); no other wrong
+       resolution or rejection
 [p] easy: need approval (round 393, preparation for a human review):
     files nothing refers to, the owner's notes: 'etc/clipboard.txt' (stale
     paths), 'etc/from/*.html', 'etc/notes/*.html' and

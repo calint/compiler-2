@@ -239,7 +239,7 @@ class expr_bool_op final : public statement {
 
         machine& x{tc.machine()};
 
-        x.comment({tok(), tc.indent()}, trimmed_source(*this, "?", prefix));
+        x.comment({tok(), tc.indent()}, "?{}{}", prefix, trimmed_source(*this));
 
         x.label(tc.indent(), element_label(tc, *this));
 
@@ -1396,9 +1396,9 @@ class expr_bool final : public statement {
         if (not is_only_element) {
             machine& x{tc.machine()};
 
-            x.comment({tok(), tc.indent()},
-                      trimmed_source(*this, "?",
-                                     outer_inverted ? " inverted: " : " "));
+            x.comment({tok(), tc.indent()}, "?{}{}",
+                      outer_inverted ? " inverted: " : " ",
+                      trimmed_source(*this));
         }
 
         // inverted, according to De Morgan's laws

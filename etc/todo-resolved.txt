@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 644 (2026-12-16, bug hunt: names, scopes and shadowing;
+    design: the annotation of the listing; newcomer walk of a command loop
+    that reads lines and dispatches to 'noinline' handlers on x86_64)
+    => bug hunt: no defect; two generators with a model of every name
+       (11 shared names for every kind of declaration; a record type with
+       methods), each program also alpha-renamed: about 9600 programs on
+       x86_64 and 4800 on rv32i, no difference; about 90 hand-written
+       probes (inlined and generic bodies against the caller's names,
+       'foo' names, 'self'); the round 414 item found again, a note added
+    => design: x86_64 'comment_start' removed, 'comment' in three plain
+       cases (-5 lines); 'source_def_comment_to' renamed
+       'comment_signature' and takes 'tc' like the other comment helpers;
+       the condition comments of 'expr_bool' formatted directly; the
+       'emit_site' and 'machine::comment' notes corrected; 8 candidates
+       kept
+    => newcomer walk: about 70 functions, no defect; README 1.6.1 (a free
+       listed above the load that reads it, named and backend registers,
+       the comments of variables); the comment of x86_64
+       'emit_io_routines' (an unserved descriptor makes no system call)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 643 (2026-12-16, bug hunt: the command line and the
     driver; design: the compile-time no-UB analyses; newcomer walk of a
     'dat' table searched by a generic 'find' deduced from the array on

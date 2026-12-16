@@ -57,10 +57,10 @@ struct check_options {
 // where an emitted instruction comes from: the source token the listing
 // attributes it to and the indent it is written at
 //
-// note: passed by value for one emit call, or held by a scope of the caller
-//       ('machine::held_registers'); 'src_loc_tk' refers to a token of the
-//       parsed program or of the caller, so a holder that outlives the
-//       caller copies the token instead
+// note: passed by value for one emit call, or held by a record of one call
+//       ('machine_rv32i::runtime_walk'); 'src_loc_tk' refers to a token of
+//       the parsed program or of the caller, so a holder that outlives the
+//       caller copies the token instead ('register_pool::allocation')
 struct emit_site {
     // note: a constructor keeps the call sites short: '{tok(), tc.indent()}'
     emit_site(const token& src_loc_tk_in, const size_t indent_in)
@@ -1291,7 +1291,8 @@ class machine {
     }
 
     // a comment line after the source location of 'site', without one for a
-    // synthetic token or a standalone backend call; the text is made
+    // token with no place, e.g. 'token{}' of a line no source makes; the text
+    // is made
     // printable, it may quote the source, e.g. a raw NUL that ends a line for
     // nasm
     auto comment(const emit_site site, const std::string_view text) -> void {

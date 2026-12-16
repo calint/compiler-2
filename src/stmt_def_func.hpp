@@ -658,9 +658,9 @@ class stmt_def_func final : public statement {
 
         const std::string return_label{compile_toc::end_label(call_label)};
 
-        machine& x{tc.machine()};
+        comment_signature(tc);
 
-        source_def_comment_to(x, tc.indent());
+        machine& x{tc.machine()};
 
         x.label(tc.indent(), call_label);
 
@@ -935,6 +935,27 @@ class stmt_def_func final : public statement {
         return array_lengths_path(array_lengths);
     }
 
+    // the signature as one listing comment line
+    auto comment_signature(compile_toc& tc) const -> void {
+        std::stringstream ss;
+        source_signature_to(ss);
+
+        const std::string signature{one_line_source::of(ss.view())};
+
+        machine& x{tc.machine()};
+
+        // the signature of a generic definition names its parameters, the
+        // instance names the arguments, e.g. 'pt.put<i16>'
+        if (instance_) {
+            x.comment({head_.name_tk, tc.indent()}, "{}, instance {}",
+                      signature, in_quotes(instance_->name));
+
+            return;
+        }
+
+        x.comment({head_.name_tk, tc.indent()}, "{}", signature);
+    }
+
     // the body in a frame of its own at the frame base, which the caller
     // holds, inside its 'frame_scope'
     auto compile_in_frame(
@@ -1009,7 +1030,7 @@ class stmt_def_func final : public statement {
         machine& x{tc.machine()};
 
         x.comment({token{}, 0}, "");
-        source_def_comment_to(x, 0);
+        comment_signature(tc);
 
         if (not array_lengths.empty()) {
             // note: an emitted body has every length, see 'add_noinline_body'
@@ -1200,24 +1221,6 @@ class stmt_def_func final : public statement {
                 },
                 .definition{is_ordered ? tc.current_definition() : 0},
             });
-    }
-
-    auto source_def_comment_to(machine& x, const size_t indent) const -> void {
-        std::stringstream ss;
-        source_signature_to(ss);
-
-        const std::string signature{one_line_source::of(ss.view())};
-
-        // the signature of a generic definition names its parameters, the
-        // instance names the arguments, e.g. 'pt.put<i16>'
-        if (instance_) {
-            x.comment({head_.name_tk, indent}, "{}, instance {}", signature,
-                      in_quotes(instance_->name));
-
-            return;
-        }
-
-        x.comment({head_.name_tk, indent}, "{}", signature);
     }
 
     // the definition after its first token, without the body; an instance,

@@ -642,7 +642,20 @@ src: operand           an operand read as it is stored; 'src: operand with
 copy field 'x'         a part of an instance literal
 zero padding: 4 B      the bytes no field writes
 allocate scratch register -> r15, free scratch register r15
-                       the registers a step holds
+                       the registers a step holds; the free of an
+                       address register may stand above the load that
+                       reads it (6.7); 'named register rdi' one an
+                       instruction requires, e.g. an argument of 'read';
+                       'backend register rbx' one the backend holds
+                       itself, the variables base or the frame base of a
+                       noinline body
+x: i64 (8 B @ [rbp + 8])
+                       a variable, its size and where it is stored;
+                       '(address @ [rbx])' a slot that holds its address,
+                       e.g. a parameter of a noinline body, '(@ [r11])'
+                       at the address in a register, e.g. the receiver of
+                       a noinline method, '(r14)' in a register, e.g. the
+                       counter of a 'foo'
 kept the second of two versions of 6 and 4 instructions, the smaller
                        the version kept of code compiled two ways (5),
                        counted before the jump optimizations and the far

@@ -223,16 +223,27 @@ class assembler_x86_64 final : public assembler {
         add_text(std::format("align {}", size_bytes));
     }
 
+    // the marker starts the line in place of the first space of the
+    // indentation, so a text starts where an instruction at 'indent' does; at
+    // the root a space follows it
     auto comment(const size_t indent, const std::string_view text)
         -> void override {
 
-        // the marker is at the start of the line at any indent
         if (text.empty()) {
             add_text(std::string{comment_marker_});
             return;
         }
 
-        add_text(std::format("{}{}", comment_start(indent), text));
+        if (indent == 0) {
+            add_text(std::format("{} {}", comment_marker_, text));
+            return;
+        }
+
+        std::string line{indentation(indent)};
+        line.replace(0, comment_marker_.size(), comment_marker_);
+        line += text;
+
+        add_text(std::move(line));
     }
 
     auto data(const size_t element_size_bytes,
@@ -615,22 +626,6 @@ class assembler_x86_64 final : public assembler {
     [[nodiscard]] static auto code_text(const line& l) -> std::string_view {
         const std::string_view text{l.text};
         return text.substr(leading_whitespace(text).size());
-    }
-
-    // the marker replaces the first spaces of the indentation, or is
-    // followed by a space without one, so a text starts where a location does
-    [[nodiscard]] static auto comment_start(const size_t indent)
-        -> std::string {
-
-        std::string text{indentation(indent)};
-
-        if (text.size() <= comment_marker_.size()) {
-            text = std::format("{} ", comment_marker_);
-        } else {
-            text.replace(0, comment_marker_.size(), comment_marker_);
-        }
-
-        return text;
     }
 
     [[nodiscard]] static auto condition_suffix(const condition cc)
