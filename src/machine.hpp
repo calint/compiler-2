@@ -1289,10 +1289,8 @@ class machine {
     }
 
     // a comment line after the source location of 'site', without one for a
-    // token with no place, e.g. 'token{}' of a line no source makes; the text
-    // is made
-    // printable, it may quote the source, e.g. a raw NUL that ends a line for
-    // nasm
+    // token with no place ('token{}'); the text is made printable, it may
+    // quote the source, e.g. a raw NUL that would end the line for nasm
     auto comment(const emit_site site, const std::string_view text) -> void {
         if (state_.is_dry_run) {
             return;

@@ -1536,7 +1536,8 @@ class noinline_call final {
         return lengths;
     }
 
-    // the callee reaches the result and arguments through their addresses
+    // the callee reaches the result and the arguments through their
+    // addresses, so each is stored at the type of the signature
     static auto assert_call(const destination& dst, const stmt_def_func& func,
                             const std::span<const ident_info> arguments)
         -> void {

@@ -641,6 +641,13 @@ src: operand           an operand read as it is stored; 'src: operand with
                        inversion
 copy field 'x'         a part of an instance literal
 zero padding: 4 B      the bytes no field writes
+2 parts, use mov       on x86_64 a block copied or zeroed by moves; a longer
+                       one is a 'rep movsb' or 'rep stosb' without the
+                       comment ('takes_rep_form')
+address of argument 'a' to parameter 'p'
+                       a slot of the frame of a noinline call (4.1), then
+                       'set function frame base' before the call; 'frame
+                       capacity check' that the frame fits ('--checks=frame')
 allocate scratch register -> r15, free scratch register r15
                        the registers a step holds; the free of an
                        address register may stand above the load that

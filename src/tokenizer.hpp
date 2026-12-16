@@ -137,37 +137,9 @@ class tokenizer final {
             std::format("a trailing ',' is not allowed in {}", list)};
     }
 
-    // precondition: 'next_token' made no text, so the source ended or a
-    // delimiter is next; throws unless at the end, as no statement or
-    // definition starts with a delimiter; looks past the whitespace since a
-    // skip stops before the closer that ends it, e.g. the ')' of '{ f() ) }'
-    auto assert_not_at_delimiter() const -> void {
-        if (const std::optional<std::string_view> delimiter{delimiter_next()}) {
-            throw compile_error{*this, std::format("unexpected {}{}",
-                                                   in_quotes(*delimiter),
-                                                   slash_comment_hint())};
-        }
-    }
-
     // a marker at the cursor, without text or whitespace
     [[nodiscard]] auto cur_position_token() const -> token {
         return token::position(file_ix_, char_ix_);
-    }
-
-    // the delimiter after the whitespace, none at the end of the source;
-    // an operator is whole, e.g. the '==' of 'exit(0) == 1'
-    [[nodiscard]] auto delimiter_next() const
-        -> std::optional<std::string_view> {
-
-        const tokenizer probe{past_whitespace()};
-
-        if (probe.is_eos()) {
-            return std::nullopt;
-        }
-
-        const std::string_view op{probe.operator_at_cursor()};
-
-        return op.empty() ? src_.substr(probe.char_ix_, 1) : op;
     }
 
     // the token of the character 'ch' when it is next, otherwise an error
@@ -187,12 +159,6 @@ class tokenizer final {
         }
 
         return *tk;
-    }
-
-    // a binary operator or a comparison follows, e.g. the '+' of 'x + 1'
-    [[nodiscard]] auto is_binary_operator_next() const -> bool {
-        const std::string_view text{peek_operator()};
-        return binary_operator_of(text) or comparison_of(text);
     }
 
     // a '=' follows that does not start a '==', e.g. the '=' of 'x = 1' but
@@ -265,6 +231,30 @@ class tokenizer final {
         char_ix_ = tk.source_begin_index();
     }
 
+    // the delimiter after the whitespace in quotes for a message, none at the
+    // end of the source; an operator is whole, e.g. the '==' of
+    // 'exit(0) == 1'; a '//' or '/*' adds that a comment starts with '#'
+    [[nodiscard]] auto quoted_delimiter_next() const
+        -> std::optional<std::string> {
+
+        const tokenizer probe{past_whitespace()};
+
+        if (probe.is_eos()) {
+            return std::nullopt;
+        }
+
+        const std::string_view op{probe.operator_at_cursor()};
+        const std::string_view rest{src_.substr(probe.char_ix_)};
+        const std::string_view delimiter{op.empty() ? rest.substr(0, 1) : op};
+
+        if (rest.starts_with("//") or rest.starts_with("/*")) {
+            return std::format("{}, a comment starts with '#'",
+                               in_quotes(delimiter));
+        }
+
+        return in_quotes(delimiter);
+    }
+
     // the token of 'ch' that the caller saw next, e.g. by
     // 'peek_char_after_whitespace'
     [[nodiscard]] auto seen_char_token(const char ch) -> token {
@@ -324,19 +314,6 @@ class tokenizer final {
         return true;
     }
 
-    // what follows a message about the '/' next: the hint that a comment
-    // starts with '#' when '//' or '/*' is next, else nothing
-    [[nodiscard]] auto slash_comment_hint() const -> std::string_view {
-        const tokenizer probe{past_whitespace()};
-        const std::string_view rest{src_.substr(probe.char_ix_)};
-
-        if (rest.starts_with("//") or rest.starts_with("/*")) {
-            return ", a comment starts with '#'";
-        }
-
-        return "";
-    }
-
     // the source text from the end of 'tk' to the current position
     [[nodiscard]] auto text_after(const token& tk) const -> std::string_view {
         const size_t bgn_ix{tk.source_end_index()};
@@ -355,7 +332,15 @@ class tokenizer final {
             throw_not_global(*keyword_tk);
         }
 
-        assert_not_at_delimiter();
+        // looks past the whitespace since a skip stops before the closer
+        // that ends it, e.g. the ')' of '{ f() ) }'
+        if (const std::optional<std::string> delimiter{
+                quoted_delimiter_next(),
+            }) {
+
+            throw compile_error{*this,
+                                std::format("unexpected {}", *delimiter)};
+        }
 
         throw compile_error{*this, "expected '}' to close block"};
     }

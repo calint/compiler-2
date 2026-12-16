@@ -40,10 +40,10 @@ class one_line_source final {
     // statics
     //
 
-    // 'text' on one line: whitespace and source comments
-    // become single spaces, string and character literals are kept as
-    // written; a '#' inside a literal does not start a comment and a quote
-    // inside a comment does not start a literal
+    // 'text' on one line: whitespace and source comments become single
+    // spaces, string and character literals are kept as written; a '#'
+    // inside a literal does not start a comment and a quote inside a comment
+    // does not start a literal
     //   'a  =  b # note'  =>  'a = b'
     [[nodiscard]] static auto of(const std::string_view text) -> std::string {
         std::string collapsed;

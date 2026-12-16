@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 647 (2026-12-16, bug hunt: storage shared between names;
+    design: the tokenizer and the parse layer; newcomer walk of an
+    insertion sort of records through a 'noinline' function on x86_64)
+    => bug hunt: no defect; a generator with a reference model (by
+       reference arguments, 'bounds' and 'overlap' panics): 102000
+       programs with records, globals, methods ('mut self' and read-only),
+       the same root passed twice in about a third of the calls, 'foo',
+       'array_copy' and 'arrays_equal'; generated, all inline and all
+       'noinline' on x86_64, rv32i, rv32i-fpga and rv32i-qemu in up to 6
+       option sets (about 930000 builds, 66000 accepted programs, all equal
+       to the model); every pair of 'array_copy' and 'arrays_equal' ranges
+       in one array for 3 or 4 element types (3840 builds); about 45
+       hand-written probes; the rejections that differ are documented
+       (README 1.5, chapter 8)
+    => design: 'tokenizer::quoted_delimiter_next' replaces
+       'delimiter_next', 'slash_comment_hint' and 'assert_not_at_delimiter';
+       'tokenizer::is_binary_operator_next' removed ('continues_expression'
+       checked comparisons twice); 'classify_type_term' merges the built-in
+       and user type cases (-36 lines); 8 candidates kept
+    => newcomer walk: about 90 functions, no defect; the comments of
+       'machine::comment', 'one_line_source::of' and
+       'noinline_call::assert_call'; README 1.6.1 (the comments of a block
+       copied by moves and of a 'noinline' call's frame slots)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 646 (2026-12-16, bug hunt: inlined against 'noinline'
     calls in every context; design: the bulk built-ins ('array_copy',
     'arrays_equal'); newcomer walk of a digit sum and decimal printing

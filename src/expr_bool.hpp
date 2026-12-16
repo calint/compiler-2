@@ -1571,7 +1571,9 @@ class expr_bool final : public statement {
         tokenizer after_paren{tz};
         std::ignore = after_paren.skip_enclosed();
 
-        if (after_paren.is_binary_operator_next()) {
+        const std::string_view op{after_paren.peek_operator()};
+
+        if (binary_operator_of(op) or comparison_of(op)) {
             return true;
         }
 

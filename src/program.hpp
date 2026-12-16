@@ -439,16 +439,12 @@ class program final {
 
         // a delimiter is not a token, only the end of the source ends the
         // definitions, e.g. a '{' is no definition
-        if (const std::optional<std::string_view> delimiter{
-                file.tz.delimiter_next(),
+        if (const std::optional<std::string> delimiter{
+                file.tz.quoted_delimiter_next(),
             }) {
 
-            const std::string got{
-                std::format("{}{}", in_quotes(*delimiter),
-                            file.tz.slash_comment_hint()),
-            };
-
-            throw_expected_definition(file.tz.peek_token_position(), got);
+            throw_expected_definition(file.tz.peek_token_position(),
+                                      *delimiter);
         }
 
         file.parsed.end_tk = tk;

@@ -35,10 +35,10 @@
     return connective_of(tz.peek_token()).has_value();
 }
 
-// a binary operator or a connective follows, which would continue the
-// expression, e.g. the '+' of 'x + 1' or the 'and' of 'b and c'
+// a binary operator follows or a condition continues, which would continue
+// the expression, e.g. the '+' of 'x + 1' or the 'and' of 'b and c'
 [[nodiscard]] inline auto continues_expression(const tokenizer& tz) -> bool {
-    return tz.is_binary_operator_next() or continues_condition(tz);
+    return binary_operator_of(tz.peek_operator()) or continues_condition(tz);
 }
 
 // 'ch' is what 'peek_char_after_whitespace' gives, '\0' at the end
@@ -205,13 +205,10 @@ enum class term_kind : uint8_t {
     return tm == term_kind::builtin_function or tm == term_kind::conversion;
 }
 
-// what a built-in type denotes, 'next' is the character after it
-[[nodiscard]] inline auto classify_builtin_type_term(const char next)
+// what the type 'tp' denotes, 'next' is the character after it; a user type
+// followed by '(' is classified before, see 'classify_term'
+[[nodiscard]] inline auto classify_type_term(const type& tp, const char next)
     -> term_kind {
-
-    if (next == '(') {
-        return term_kind::conversion;
-    }
 
     if (next == '[') {
         return term_kind::array_literal;
@@ -222,27 +219,11 @@ enum class term_kind : uint8_t {
         return term_kind::constructor_call;
     }
 
-    return term_kind::builtin_type;
-}
-
-// what a user type that is not called denotes, 'next' is the character after
-// it
-[[nodiscard]] inline auto classify_user_type_term(const char next)
-    -> term_kind {
-
-    if (next == '{') {
-        return term_kind::instance_literal;
+    if (tp.is_builtin()) {
+        return next == '(' ? term_kind::conversion : term_kind::builtin_type;
     }
 
-    if (next == '[') {
-        return term_kind::array_literal;
-    }
-
-    if (next == '.') {
-        return term_kind::constructor_call;
-    }
-
-    return term_kind::user_type;
+    return next == '{' ? term_kind::instance_literal : term_kind::user_type;
 }
 
 // what 'tk', with 'tz' after it, denotes where a value or a statement starts;
@@ -278,7 +259,7 @@ enum class term_kind : uint8_t {
     }
 
     if (tc.types().has(text) and tc.types().get(text).is_builtin()) {
-        return classify_builtin_type_term(next);
+        return classify_type_term(tc.types().get(text), next);
     }
 
     // a type parameter hides a global of its name, e.g. the function 'T' in
@@ -321,7 +302,7 @@ enum class term_kind : uint8_t {
     }
 
     if (tc.types().has(text)) {
-        return classify_user_type_term(next);
+        return classify_type_term(tc.types().get(text), next);
     }
 
     if (tc.is_func(text)) {
