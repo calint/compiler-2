@@ -852,10 +852,11 @@ func generics() {
     fill(s)
     assert(s.is_full())
     # the type arguments can be left out when they can be deduced, 'fill(s)'
-    # is 'fill<small>(s)'. 'T' is the type of the argument for a parameter
-    # declared exactly 'T', when the argument is a variable, a field, an
-    # element or a value that names its type like 'small{...}'. a literal, an
-    # expression or an array does not tell its type
+    # is 'fill<small>(s)'. 'T' is the type of the argument for the first
+    # parameter declared exactly 'T', when the argument is a variable, a
+    # field, an element or a value that names its type like 'small{...}', or
+    # the element type of the array for one declared 'T[]'. a literal or an
+    # expression does not tell its type
 
     var m = make<small>(2)
     assert(m.count == 2)

@@ -10,6 +10,40 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[p] easy: (round 642, design of 'expr_any' and 'expr_type') need approval
+    (file renames): the class 'expr_type' is an instance literal or a type
+    name alone, not a type; proposed: rename it 'expr_instance' with
+    'expr_type.hpp' and 'expr_type_impl.hpp' (symbol rename first, then
+    the files)
+[ ] hard: (round 642, design of 'expr_any' and 'expr_type')
+    'stmt_def_dat::fold_data' and 'compile_data_instance' repeat the layout
+    walk of 'expr_type::plan_writes' and 'expr_any::plan_writes' (padding
+    before each field, remaining fields and padding, remaining elements,
+    the same comment texts); a 'dat' could walk the 'write_plan' instead
+    ('value_write' folded, 'bytes_write', 'zero_fill' to data); open:
+    constant elements are packed into bytes ('constant_bytes'), so the
+    typed 'dd 2, 3, 5' lines would change in the listings; measure before
+    deciding
+[ ] easy: (round 642, a walk of a record holding an array of records) rv32i
+    listing text of the bulk walks: 'write_compare_result' prints "all
+    matched or empty: true" also after a compare of a known size, which is
+    never empty ('memory_equal' asserts a nonzero size), e.g. 'a == b' of
+    two instances; 'describe_starts' prints "addresses 2 B past a word
+    boundary and word aligned" without saying which is the source or the
+    left side; a known-size loop is named twice, "copy loop of 2-byte
+    accesses: ..." and then "copy 2-byte halfwords" ('comment_known_loop'
+    and 'describe_loop' in 'walk_known_loop'). proposed: pass whether the
+    range may be empty to 'write_compare_result', name the roles in
+    'describe_starts' ("source ... and destination ...", "left ... and
+    right ..."), and drop the second loop line of a known size; changes
+    listings
+[ ] easy: (round 642, a walk of a record holding an array of records) the
+    type layout table of 'stmt_def_type::compile' does not list the type of
+    a field ('cells' of 'cell[4]' shows only "16 : yes : 4"), and its
+    "array?" column repeats what an empty "array size" column says.
+    proposed: columns name, type, offset, size, count (empty when not an
+    array); changes listings (see the round 639 item on the trailing spaces
+    of the same table)
 [ ] medium: (round 641, hunt of source positions) the error of a noinline
     body has one frame, the call that asked for the body; the inlined calls
     and the noinline body around that call are lost: for 'func noinline
@@ -2124,6 +2158,18 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 3. new features
 --------------------------------------------------------------------------------
+[ ] easy: (round 642, hunt of deduction from arrays) user decision: a type
+    parameter whose deducing argument tells nothing, e.g. the '1' of 'f(1,
+    b)' for 'func f<T type>(v T, a T[]) res T', is not taken from a later
+    array argument declared with it: 'var r = f(1, b)' is "cannot deduce
+    'T'" and 'exit(f(1, b))' takes the destination, "expected type 'i64'
+    for parameter 'a', got 'i8'" for 'b i8[3]'. proposed: none unless
+    wanted; the rule "the first parameter declared with it" stays simple,
+    a fallback to a later array would need the deduction to look past the
+    deducing argument ('generic_call::deduce_from_array' would accept any
+    array parameter declared with a type parameter not yet deduced) and
+    the arguments before it would be parsed without the type (2.10.4,
+    item 2)
 [p] easy: need approval: one rule for the names of a method of a generic
     type: a parameter or the result named like a constant parameter of the
     receiver ('type buf<n>', 'func buf.get(n)') is accepted and hides the

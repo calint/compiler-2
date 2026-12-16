@@ -959,8 +959,9 @@ class machine {
                             const operand& src, const size_t size_bytes,
                             const size_t alignment) -> void = 0;
 
-    // copies the count of elements 'emit_count' compiles after the request
-    // emits the addresses, in the order of the arguments
+    // the request emits the two addresses, then 'emit_count' compiles the
+    // element count, in the order of the arguments; the elements are copied
+    // after the overlap check of the request
     virtual auto
     copy_elements(const emit_site site, const size_t element_size_bytes,
                   const std::function_ref<void(const operand&)> emit_count,

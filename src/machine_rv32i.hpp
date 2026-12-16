@@ -971,7 +971,7 @@ class machine_rv32i : public machine {
         };
 
         // note: a part is at most a word, so a larger size has more parts and
-        //       its parts are not listed
+        //       they are not computed
 
         const bool is_unrolled{
             size_bytes <= zero_unroll_threshold_parts_ * word_size_bytes_ and
@@ -1840,8 +1840,8 @@ class machine_rv32i : public machine {
                 limit.register_name());
     }
 
-    // accesses widen after the first only when a start inside a word was
-    // peeled, other sequences keep the uncommented widths of the alignment
+    // lists the parts only when an access after the first is wider, which
+    // follows a start inside a word; other widths follow the alignment
     auto comment_aligned_parts(const emit_site site,
                                const std::string_view verb,
                                const size_t size_bytes,

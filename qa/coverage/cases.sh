@@ -9128,3 +9128,7 @@ SRC=8640 && EXP=249 && OPTS="--checks=overflow,line" RUN_ERR
 SRC=8641 && OPTS="--checks=overflow,line" COMPERR
 SRC=8642 && EXP=249 && OPTS="--checks=overflow,line" RUN_ERR
 SRC=8643 && OPTS="--checks=overflow,line" COMPERR
+# an array argument tells its element type also when it is a field, a field
+# of an element, an array of instances or of a generic type instance, and to
+# a method with type parameters of its own
+SRC=8670 && EXP=16 && RUN

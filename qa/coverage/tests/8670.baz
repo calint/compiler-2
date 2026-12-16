@@ -1,0 +1,48 @@
+# an array argument tells its element type also when it is a field, a field
+# of an element, an array of instances or of a generic type instance, and to
+# a method with type parameters of its own
+
+type point {x, y}
+type box<T type> {v T}
+type b8 = box<i8>
+type holder {arr i16[3], n}
+
+func sumx<T type>(a T[]) res int {
+    res = 0
+    foo a {
+        res = res + e.x
+    }
+}
+
+func sumv<T type>(a T[]) res int {
+    res = 0
+    foo a {
+        res = res + e.v
+    }
+}
+
+func total<T type>(a T[]) res T {
+    res = {}
+    foo a {
+        res = res + e
+    }
+}
+
+func mut point.add_all<T type>(a T[]) {
+    foo a {
+        self.x = self.x + e
+    }
+}
+
+func main() {
+    var ps = point[3]
+    ps[1].x = 4
+    var bs = b8[2]
+    bs[0].v = 5
+    var h = holder
+    h.arr[2] = 3
+    var hs = holder[2]
+    hs[1].arr[0] = 2
+    ps[0].add_all(hs[1].arr)
+    exit(sumx(ps) + sumv(bs) + total(h.arr) + total(hs[1].arr))
+}

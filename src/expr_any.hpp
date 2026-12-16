@@ -228,7 +228,12 @@ class expr_any final : public statement {
     auto compile(compile_toc& tc, const destination& dst) const
         -> void override {
 
-        const write_plan plan{checked_plan(tc, dst)};
+        // the length of an unsized array destination is the one its call gave
+        write_plan plan;
+        plan_writes(tc, part_location{}, dst.shape().length(), plan);
+
+        // note: the plan that is checked is the plan that is emitted
+        assert_parts_not_clobbered(tc, dst.storage(), plan);
 
         emit_write_plan(tc, plan, dst);
     }
@@ -348,13 +353,30 @@ class expr_any final : public statement {
     // every condition of the value, also in the elements of a list and in
     // the fields of an instance literal
     auto check_folded_conditions(compile_toc& tc) const -> void {
-        if (std::holds_alternative<single_value>(form_)) {
-            check_folded_conditions_of(tc, value_variant());
+        if (not std::holds_alternative<single_value>(form_)) {
+            for (const expr_any& e : elements()) {
+                e.check_folded_conditions(tc);
+            }
+
             return;
         }
 
-        for (const expr_any& e : elements()) {
-            e.check_folded_conditions(tc);
+        if (const expr_bool* const condition{
+                std::get_if<expr_bool>(&value_variant()),
+            }) {
+
+            condition->check_folded(tc);
+            return;
+        }
+
+        const expr_type* const instance{instance_literal()};
+
+        if (instance == nullptr) {
+            return;
+        }
+
+        for (const expr_any& field : instance->field_values()) {
+            field.check_folded_conditions(tc);
         }
     }
 
@@ -542,18 +564,6 @@ class expr_any final : public statement {
             tok(), std::format("destination array size {} does not match "
                                "source size {}",
                                *dst_count, *src_len)};
-    }
-
-    // the steps that write the value at 'dst'; the length of an unsized
-    // array destination is the one its call gave
-    // note: the plan that is checked is the plan that is emitted
-    [[nodiscard]] auto checked_plan(const toc& tc, const destination& dst) const
-        -> write_plan {
-
-        write_plan plan;
-        plan_writes(tc, part_location{}, dst.shape().length(), plan);
-        assert_parts_not_clobbered(tc, dst.storage(), plan);
-        return plan;
     }
 
     // the form of an array destination: a string, an element list or a whole
@@ -1001,25 +1011,6 @@ class expr_any final : public statement {
         if (is_reached_into(tz)) {
             throw compile_error{
                 tz, "a zero value is a constant, it has no field or element"};
-        }
-    }
-
-    static auto check_folded_conditions_of(compile_toc& tc,
-                                           const expr_variant& value) -> void {
-
-        if (const expr_bool* const condition{std::get_if<expr_bool>(&value)}) {
-            condition->check_folded(tc);
-            return;
-        }
-
-        const expr_type* const instance{std::get_if<expr_type>(&value)};
-
-        if (instance == nullptr) {
-            return;
-        }
-
-        for (const expr_any& field : instance->field_values()) {
-            field.check_folded_conditions(tc);
         }
     }
 

@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 642 (2026-12-16, bug hunt: generic deduction from array
+    arguments, just added; design: values of any type and record values
+    ('expr_any', 'expr_type'); newcomer walk of a record holding an array
+    of records on rv32i-qemu)
+    => bug hunt: no defect in the compiler; 232 generated pairs of a
+       deduced call and the call with written type arguments (6 signature
+       shapes, 4 element types, 5 kinds of array argument, inline and
+       noinline, 4 contexts), listings equal on x86_64 and rv32i; about 50
+       hand-written pairs run on x86_64 and rv32i-fpga; about 40 error
+       probes; the generics comment of 'etc/tutorial.baz' still said an
+       array tells no type, corrected; test 8670 (arrays in fields and
+       elements, of instances, of a generic type, a generic method); an
+       item, user decision, for a later array when the deducing argument
+       tells nothing
+    => design: 'check_folded_conditions_of' folded into
+       'check_folded_conditions', 'checked_plan' into 'compile' (-9
+       lines); 10 candidates kept; 2 items (rename 'expr_type', need
+       approval; a 'dat' walking the write plan)
+    => newcomer walk: about 70 functions, no defect; comments:
+       'stmt_builtin_array_copy' (not tracked by 'ub_assigned'),
+       'bulk_operands::range_of', 'machine::copy_elements' (the order),
+       rv32i 'zero' and 'comment_aligned_parts'; 2 items (listing text of
+       the rv32i bulk walks, the columns of the type layout table)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 641 (2026-12-16, bug hunt: the source positions of
     errors, panics and listing comments; design: the data section and
     global storage; newcomer walk of shift packing on x86_64)
