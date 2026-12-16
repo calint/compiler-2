@@ -48,8 +48,9 @@
 //                'emit_multiply' through 'multiply_by_shifts_and_adds'
 //                (signed digits), 'shift_by_constant', 'shift_by_register'
 //   helpers      '.Lbaz_multiply' and, with '--checks=overflow',
-//                '.Lbaz_multiply_checked' for 'mul', '.Lbaz_divide' for 'div'
-//                and 'rem',
+//                '.Lbaz_multiply_checked' in place of 'mul', '.Lbaz_divide'
+//                in place of 'div' and 'rem', which rv32i lacks without the
+//                M extension,
 //                'helper_specs_', 'call_arithmetic_helper',
 //                'emit_target_routines'
 //   memory       'zero', 'copy_block', 'memory_equal'
@@ -124,8 +125,9 @@ class machine_rv32i : public machine {
     //       gaps the whole instance was larger in 1 of 533, at 7 and 8 gaps in
     //       10 of 146
 
-    // what an i/o or sector routine may change besides 'a0', 'a7' by the
-    // return address; free at the call, see 'call_io_routine'
+    // what an i/o or sector routine may change besides 'a0', 'a7' included,
+    // which holds the return address; free at the call, see
+    // 'call_io_routine'
     static constexpr std::array<std::string_view, 5> io_routine_clobbered_{
         "a3", "a4", "a5", "a6", "a7",
     };
@@ -207,8 +209,8 @@ class machine_rv32i : public machine {
     };
 
     // the run-time routines of 'call_arithmetic_helper': they take 'a0' and
-    // 'a1' and return the product or the quotient in 'a0', the division also
-    // the remainder in 'a1'
+    // 'a1' and return the product or the quotient in 'a0', the checked
+    // multiply also its overflow flag in 'a1', the division the remainder
     enum class helper_routine : uint8_t { multiply, multiply_checked, divide };
 
     // a run-time routine of 'call_arithmetic_helper', 'clobbers' are the
@@ -597,23 +599,16 @@ class machine_rv32i : public machine {
         copy_from_starts(site, dst, src, size_bytes, starts);
     }
 
-    auto copy_elements(const emit_site site, const size_t element_size_bytes,
-                       const std::function_ref<void(const operand&)> emit_count,
-                       const copy_request& request) -> void override {
+    auto copy_elements(const emit_site site, const elements_request& request,
+                       const runtime_check& overlap) -> void override {
 
         const operation_scope bulk_scope{*this};
 
-        bulk_operation bulk{
-            begin_array_operation(site, "source", "destination",
-                                  request.alignment),
+        const bulk_operation bulk{
+            load_bulk_operation(site, request, "source", "destination"),
         };
 
-        load_bulk_addresses(site, bulk, request.src, request.dst);
-
-        emit_count(bulk.count());
-        count_to_bytes(site, bulk, element_size_bytes);
-
-        if (request.overlap.enabled) {
+        if (overlap.enabled) {
             check_copy_overlap(site, bulk.pointer(0), bulk.pointer(1),
                                bulk.count());
         }
@@ -692,24 +687,15 @@ class machine_rv32i : public machine {
                                result, check);
     }
 
-    auto
-    equal_elements(const emit_site site, const size_t element_size_bytes,
-                   const std::function_ref<void(const operand&)> emit_count,
-                   const address_emitter& lhs, const address_emitter& rhs,
-                   const size_t alignment, const operand& dst)
-        -> void override {
+    auto equal_elements(const emit_site site, const elements_request& request,
+                        const operand& dst) -> void override {
 
         // the registers of the operation are not those of the result
         const operation_scope bulk_scope{*this, dst};
 
-        bulk_operation bulk{
-            begin_array_operation(site, "lhs", "rhs", alignment),
+        const bulk_operation bulk{
+            load_bulk_operation(site, request, "lhs", "rhs"),
         };
-
-        load_bulk_addresses(site, bulk, lhs, rhs);
-
-        emit_count(bulk.count());
-        count_to_bytes(site, bulk, element_size_bytes);
 
         compare_runtime_count(site, bulk, dst);
     }
@@ -1511,32 +1497,6 @@ class machine_rv32i : public machine {
         assembler_.sub(1, dst, dst, sign);
     }
 
-    // the bulk registers of an array copy or comparison of elements aligned
-    // to 'alignment', the roles of the pointers name them in the comment,
-    // e.g. 'source' and 'destination'
-    [[nodiscard]] auto begin_array_operation(const emit_site site,
-                                             const std::string_view first_role,
-                                             const std::string_view second_role,
-                                             const size_t alignment)
-        -> bulk_operation {
-
-        bulk_operation bulk{};
-        bulk.alignment = alignment;
-
-        // argument-order allocation keeps pointer and count names easy to
-        // follow
-        for (operand& reg : bulk.registers) {
-            reg = alloc_word_register(site);
-        }
-
-        comment(site, "{}: {}, {}: {}, {}: count",
-                bulk.pointer(0).register_name(), first_role,
-                bulk.pointer(1).register_name(), second_role,
-                bulk.count().register_name());
-
-        return bulk;
-    }
-
     auto binary_operation(const emit_site site, const op instruction,
                           const operand& dst, const operand& src,
                           const runtime_check& check = {}) -> void {
@@ -2219,16 +2179,6 @@ class machine_rv32i : public machine {
         store_low_bits(site, rebased(dst, src_at), value);
     }
 
-    // the element count of 'bulk' becomes its byte count
-    auto count_to_bytes(const emit_site site, const bulk_operation& bulk,
-                        const size_t element_size_bytes) -> void {
-
-        comment(site, "{}: elements to bytes ({} bytes/element)",
-                bulk.count().register_name(), element_size_bytes);
-
-        scale_index(site, bulk.count(), element_size_bytes);
-    }
-
     // the label '5' of an i/o routine returns 'bad_descriptor_'
     auto emit_bad_descriptor_return() -> void {
         assembler_.label(0, "5");
@@ -2475,10 +2425,11 @@ class machine_rv32i : public machine {
     // divide and remainder share magnitude division and sign restoration:
     // 'a4' is the sign of the dividend and of the remainder, 'a3' that of the
     // divisor then of the quotient; the divisor 'a1' and its bit 'a5' shift
-    // up to the dividend, then down again while the divisor is subtracted
-    // from the dividend 'a0', which leaves the remainder, and its bit is set
-    // in the quotient 'a2', so the steps follow the bits of the quotient; the
-    // magnitudes are unsigned, so that of the minimum, 2^31, is exact
+    // up to the dividend, then down again: where the divisor fits, it is
+    // subtracted from the dividend 'a0', which leaves the remainder, and its
+    // bit is set in the quotient 'a2', so the steps follow the bits of the
+    // quotient; the magnitudes are unsigned, so that of the minimum, 2^31,
+    // is exact
     auto emit_divide_body() -> void {
         assembler_.beqz(1, "a1", "5f");
         assembler_.srai(1, "a4", "a0", sign_shift_);
@@ -2867,19 +2818,48 @@ class machine_rv32i : public machine {
         address_of(site, bulk.pointer(slot), address);
     }
 
-    // each address is offered its pointer register, so an address with one
-    // run-time index is built there without a temporary or a move
-    auto load_bulk_addresses(const emit_site site, bulk_operation& bulk,
-                             const address_emitter& first,
-                             const address_emitter& second) -> void {
+    // the bulk registers of an array copy or comparison of elements: the
+    // pointers in argument order, then the count in bytes, which the request
+    // emits in elements; the roles name the pointers in the comment, e.g.
+    // 'source' and 'destination'
+    [[nodiscard]] auto load_bulk_operation(const emit_site site,
+                                           const elements_request& request,
+                                           const std::string_view first_role,
+                                           const std::string_view second_role)
+        -> bulk_operation {
 
-        first(bulk.pointer(0), [&](const operand& address) -> void {
+        bulk_operation bulk{};
+        bulk.alignment = request.alignment;
+
+        // argument-order allocation keeps pointer and count names easy to
+        // follow
+        for (operand& reg : bulk.registers) {
+            reg = alloc_word_register(site);
+        }
+
+        comment(site, "{}: {}, {}: {}, {}: count",
+                bulk.pointer(0).register_name(), first_role,
+                bulk.pointer(1).register_name(), second_role,
+                bulk.count().register_name());
+
+        // each address is offered its pointer register, so an address with
+        // one run-time index is built there without a temporary or a move
+        request.first(bulk.pointer(0), [&](const operand& address) -> void {
             load_bulk_address(site, bulk, 0, address);
         });
 
-        second(bulk.pointer(1), [&](const operand& address) -> void {
+        request.second(bulk.pointer(1), [&](const operand& address) -> void {
             load_bulk_address(site, bulk, 1, address);
         });
+
+        request.emit_count(bulk.count());
+
+        comment(site, "{}: elements to bytes ({} bytes/element)",
+                bulk.count().register_name(), request.element_size_bytes);
+
+        scale_index(site, bulk.count(), request.element_size_bytes);
+
+        return bulk;
     }
 
     [[nodiscard]] auto load_destination(const emit_site site,

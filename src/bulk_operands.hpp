@@ -51,10 +51,11 @@ class bulk_operands final {
 
     // the addresses of the two arrays and the count, emitted in the order of
     // the arguments: 'copy_elements' and 'equal_elements' of the machine call
-    // them, a known size gets both addresses from 'both_addresses' before
-    // 'copy_block' or 'memory_equal'; a range is checked after the count,
-    // or after the second address when the count is constant, so the later
-    // arguments run before it, e.g. the call of 'array_copy(a[k], b[f()], 4)'
+    // them through 'elements', a known size gets both addresses from
+    // 'both_addresses' before 'copy_block' or 'memory_equal'; a range is
+    // checked after the count, or after the second address when the count is
+    // constant, so the later arguments run before it, e.g. the call of
+    // 'array_copy(a[k], b[f()], 4)'
     class argument_emitters final {
         // a run-time start, held in a register from before the walk of its
         // address until the walk has returned and the ranges are checked
@@ -107,37 +108,18 @@ class bulk_operands final {
             });
         }
 
-        // compiles the count into the register the machine asks for, then
-        // checks the ranges of a run-time count
-        // note: the compile of the count comments its source, as the
-        //       arguments of 'read' and 'exit' do
-        [[nodiscard]] auto count() -> std::function<void(const operand&)> {
-            return [this](const operand& count_register) -> void {
-                operands_.count().compile(
-                    tc_, destination::of_register(count_register));
+        // the request of 'copy_elements' and 'equal_elements' on the
+        // elements of 'element_type'
+        [[nodiscard]] auto elements(const type& element_type)
+            -> machine::elements_request {
 
-                // note: only 'array_copy' with the overlap check emits a
-                //       constant count here, its ranges were checked after the
-                //       second address
-
-                if (constant_count_) {
-                    return;
-                }
-
-                check_ranges(count_register);
-                free_done_starts();
+            return {
+                .element_size_bytes{element_type.size_bytes()},
+                .alignment{element_type.alignment()},
+                .first{first()},
+                .second{second()},
+                .emit_count{count()},
             };
-        }
-
-        [[nodiscard]] auto first() -> machine::address_emitter {
-            return address_emitter_of(operands_.first(), starts_.at(0), false);
-        }
-
-        // a constant count checks the ranges once the second address is
-        // built, a run-time count once it is computed ('count')
-        [[nodiscard]] auto second() -> machine::address_emitter {
-            return address_emitter_of(operands_.second(), starts_.at(1),
-                                      constant_count_.has_value());
         }
 
       private:
@@ -209,6 +191,32 @@ class bulk_operands final {
             }
 
             are_ranges_checked_ = true;
+        }
+
+        // compiles the count into the register the machine asks for, then
+        // checks the ranges of a run-time count
+        // note: the compile of the count comments its source, as the
+        //       arguments of 'read' and 'exit' do
+        [[nodiscard]] auto count() -> std::function<void(const operand&)> {
+            return [this](const operand& count_register) -> void {
+                operands_.count().compile(
+                    tc_, destination::of_register(count_register));
+
+                // note: only 'array_copy' with the overlap check emits a
+                //       constant count here, its ranges were checked after the
+                //       second address
+
+                if (constant_count_) {
+                    return;
+                }
+
+                check_ranges(count_register);
+                free_done_starts();
+            };
+        }
+
+        [[nodiscard]] auto first() -> machine::address_emitter {
+            return address_emitter_of(operands_.first(), starts_.at(0), false);
         }
 
         // once the ranges are checked, frees the starts whose walk has
@@ -318,6 +326,13 @@ class bulk_operands final {
 
             return range_of(array, shape.element_count(), start, count_register,
                             count_lower_checked);
+        }
+
+        // a constant count checks the ranges once the second address is
+        // built, a run-time count once it is computed ('count')
+        [[nodiscard]] auto second() -> machine::address_emitter {
+            return address_emitter_of(operands_.second(), starts_.at(1),
+                                      constant_count_.has_value());
         }
 
         // the address of 'array' passed to 'use' while the registers of its

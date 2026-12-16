@@ -83,15 +83,9 @@ class stmt_builtin_array_copy final : public statement {
             return;
         }
 
-        x.copy_elements({tok(), tc.indent()}, element_type.size_bytes(),
-                        emit.count(),
+        x.copy_elements({tok(), tc.indent()}, emit.elements(element_type),
                         {
-                            .alignment{element_type.alignment()},
-                            .src{emit.first()},
-                            .dst{emit.second()},
-                            .overlap{
-                                .enabled{checks_overlap},
-                            },
+                            .enabled{checks_overlap},
                         });
     }
 

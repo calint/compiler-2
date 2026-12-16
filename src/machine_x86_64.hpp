@@ -324,16 +324,14 @@ class machine_x86_64 final : public machine {
             });
     }
 
-    auto copy_elements(const emit_site site, const size_t element_size_bytes,
-                       const std::function_ref<void(const operand&)> emit_count,
-                       const copy_request& request) -> void override {
+    auto copy_elements(const emit_site site, const elements_request& request,
+                       const runtime_check& overlap) -> void override {
 
         const operation_scope bulk{*this};
 
-        load_bulk_registers(site, element_size_bytes, emit_count, request.src,
-                            request.dst);
+        load_bulk_registers(site, request);
 
-        if (request.overlap.enabled) {
+        if (overlap.enabled) {
             check_copy_overlap(site);
         }
 
@@ -388,16 +386,12 @@ class machine_x86_64 final : public machine {
                                                                     : "rdx"));
     }
 
-    auto
-    equal_elements(const emit_site site, const size_t element_size_bytes,
-                   const std::function_ref<void(const operand&)> emit_count,
-                   const address_emitter& lhs, const address_emitter& rhs,
-                   [[maybe_unused]] const size_t alignment, const operand& dst)
-        -> void override {
+    auto equal_elements(const emit_site site, const elements_request& request,
+                        const operand& dst) -> void override {
 
         const operation_scope bulk{*this};
 
-        load_bulk_registers(site, element_size_bytes, emit_count, lhs, rhs);
+        load_bulk_registers(site, request);
 
         // note: a zero count compares nothing and leaves the flags of
         //       'test', ZF set, so it compares equal
@@ -1589,30 +1583,28 @@ class machine_x86_64 final : public machine {
                                to_address(lowered));
     }
 
-    // the bulk registers of 'rep movsb' and 'repe cmpsb': 'rcx' the count in
-    // bytes, which 'emit_count' sets in elements, 'rsi' the address of
-    // 'to_rsi' and 'rdi' that of 'to_rdi'; freed by the 'operation_scope' of
+    // the bulk registers of 'rep movsb' and 'repe cmpsb': 'rsi' the first
+    // address of the request, 'rdi' the second and 'rcx' the count in bytes,
+    // which the request emits in elements; freed by the 'operation_scope' of
     // the caller
-    auto load_bulk_registers(
-        const emit_site site, const size_t element_size_bytes,
-        const std::function_ref<void(const operand&)> emit_count,
-        const address_emitter& to_rsi, const address_emitter& to_rdi) -> void {
+    auto load_bulk_registers(const emit_site site,
+                             const elements_request& request) -> void {
 
         const operand count{
             reserve_rep_registers(site, bulk_registers_),
         };
 
-        to_rsi(std::nullopt, [&](const operand& address) -> void {
+        request.first(std::nullopt, [&](const operand& address) -> void {
             lea(site, qword_register("rsi"), address);
         });
 
-        to_rdi(std::nullopt, [&](const operand& address) -> void {
+        request.second(std::nullopt, [&](const operand& address) -> void {
             lea(site, qword_register("rdi"), address);
         });
 
-        emit_count(count);
+        request.emit_count(count);
 
-        scale_index(site, count, element_size_bytes);
+        scale_index(site, count, request.element_size_bytes);
     }
 
     // a displacement beyond 'int32_t' goes in a scratch register, as the

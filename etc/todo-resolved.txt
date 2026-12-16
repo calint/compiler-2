@@ -1,6 +1,38 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 646 (2026-12-16, bug hunt: inlined against 'noinline'
+    calls in every context; design: the bulk built-ins ('array_copy',
+    'arrays_equal'); newcomer walk of a digit sum and decimal printing
+    with '%' and '/' on rv32i-fpga)
+    => bug hunt: no defect; 16000 generated programs, each with every
+       function inline, 'noinline', flipped one by one and mixed (1145688
+       builds, 569626 accepted runs compared on exit code, output and
+       panic line, about 251000 of them panics) on x86_64 and rv32i with
+       '--checks=noub,line', '--nopt' and '--versions=last', some on
+       rv32i-fpga; calls in conditions, indexes, counts, 'array_copy',
+       'arrays_equal', 'read'/'write', arguments, stores, conversions;
+       about 40 hand-written programs (arguments against later writes,
+       'foo' names, generic array deduction); every rejection that
+       differs is documented (registers held on x86_64, constants folded
+       through an inlined call, inline recursion limits, README 1.5.1)
+    => design: one 'machine::elements_request' for 'copy_elements' and
+       'equal_elements' (round 623 item below), built by
+       'argument_emitters::elements'; rv32i 'load_bulk_operation' merges
+       three helpers; x86_64 'load_bulk_registers' takes the request
+       (-26 lines); 9 candidates kept
+    => newcomer walk: about 75 functions, no defect; 5 comments (the
+       rv32i helpers in place of 'mul'/'div', 'io_routine_clobbered_',
+       the overflow flag in 'a1', 'emit_divide_body', the precondition of
+       'machine::divide'); a note on the round 637 item
+    => round not clean: a design change (clean count 0)
+[x] easy: (round 623, a walk of the bulk built-ins) 'machine::equal_elements'
+    takes 'alignment' and 'dst' as parameters where 'copy_elements' takes
+    a 'copy_request'
+    => done (2026-12-16, round 646): one 'machine::elements_request'
+       (element size, alignment, the two addresses, the count) for
+       'copy_elements' and 'equal_elements', built by
+       'argument_emitters::elements'; 'copy_request' removed
 [x] easy: round 645 (2026-12-16, bug hunt: the built-in rv32i assembler
     and image writer against llvm-mc; design: generics; newcomer walk of a
     generic 'stack<T type, capacity>' with methods on rv32i-qemu)

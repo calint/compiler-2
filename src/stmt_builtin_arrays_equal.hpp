@@ -81,9 +81,8 @@ class stmt_builtin_arrays_equal final : public statement {
             return;
         }
 
-        x.equal_elements({tok(), tc.indent()}, element_type.size_bytes(),
-                         emit.count(), emit.first(), emit.second(),
-                         element_type.alignment(), dst.operand());
+        x.equal_elements({tok(), tc.indent()}, emit.elements(element_type),
+                         dst.operand());
     }
 
     auto visit_operands(const operand_visitor visitor) const -> void override {

@@ -211,6 +211,18 @@ class machine {
 
     using frame_kind = register_trace::frame_kind;
 
+    // the arrays of an operation on elements by a run-time count: 'first' and
+    // 'second' emit the addresses, then 'emit_count' compiles the element
+    // count into the register it is given, in the order of the arguments;
+    // 'alignment' is the alignment known for both
+    struct elements_request {
+        size_t element_size_bytes{};
+        size_t alignment{};
+        address_emitter first;
+        address_emitter second;
+        std::function<void(const operand& count_register)> emit_count;
+    };
+
     // a check of an operation at run time: enabled, a failure jumps to the
     // failure handler of the check, which reports the line when
     // 'check_options::reports_line'; the operation that takes it tells what
@@ -649,17 +661,6 @@ class machine {
         bool inverted{};
     };
 
-    // the addresses of a copy of elements, 'alignment' is the alignment known
-    // for both
-    struct copy_request {
-        size_t alignment{};
-        address_emitter src;
-        address_emitter dst;
-        // an enabled check makes a copy where the destination starts inside
-        // the source jump to the overlap failure handler
-        runtime_check overlap{};
-    };
-
     // keeps the registers of its operands, and the base and index registers
     // of memory operands, from being picked for scratch while an operation is
     // lowered. on exit, also while an exception unwinds, it frees the
@@ -959,19 +960,19 @@ class machine {
                             const operand& src, const size_t size_bytes,
                             const size_t alignment) -> void = 0;
 
-    // the request emits the two addresses, then 'emit_count' compiles the
-    // element count, in the order of the arguments; the elements are copied
-    // after the overlap check of the request
-    virtual auto
-    copy_elements(const emit_site site, const size_t element_size_bytes,
-                  const std::function_ref<void(const operand&)> emit_count,
-                  const copy_request& request) -> void = 0;
+    // the elements of the first array of the request are copied to the
+    // second; an enabled 'overlap' check makes a copy where the destination
+    // starts inside the source jump to the overlap failure handler
+    virtual auto copy_elements(const emit_site site,
+                               const elements_request& request,
+                               const runtime_check& overlap) -> void = 0;
 
     // a 'src' narrower than 'dst' is sign extended, a wider one loses its
     // high bits; the source of an arithmetic operation is read the same way
     virtual auto copy_value(const emit_site site, const operand& dst,
                             const operand& src) -> void = 0;
 
+    // 'dst' holds the dividend and receives the quotient or the remainder;
     // an enabled check makes a zero divisor, and the minimum of the type of
     // 'dst' divided by -1, jump to the division failure handler
     virtual auto divide(const emit_site site,
@@ -979,15 +980,12 @@ class machine {
                         const operand& divisor, const runtime_check& check)
         -> void = 0;
 
-    // 'emit_count' compiles the element count into the register it is given
-    // after 'lhs' and 'rhs' emit the addresses, in the order of the
-    // arguments, the elements of both arrays are compared at the width
-    // 'alignment' allows and the result, 1 when they are equal, goes to 'dst'
-    virtual auto
-    equal_elements(const emit_site site, const size_t element_size_bytes,
-                   const std::function_ref<void(const operand&)> emit_count,
-                   const address_emitter& lhs, const address_emitter& rhs,
-                   const size_t alignment, const operand& dst) -> void = 0;
+    // the elements of the two arrays of the request are compared at the
+    // width their alignment allows and the result, 1 when they are equal,
+    // goes to 'dst'
+    virtual auto equal_elements(const emit_site site,
+                                const elements_request& request,
+                                const operand& dst) -> void = 0;
 
     // compares 'size_bytes', not 0, at the addresses 'lhs' and 'rhs', whose
     // registers the caller holds, and puts 1 into the destination of the

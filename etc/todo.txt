@@ -210,6 +210,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
     front of a list keeps the operator it was grouped with in its comment:
     '2 * i' shows "folded constant '* 2'", '1 - k + 2' shows "'+ 1 + 2'";
     the first element has no operator in the source
+    => round 646 (a walk of a digit sum on rv32i-fpga): also a first
+       constant that is not moved shows the operator of its run:
+       'write(1, out, 12 - i, i)' lists "a2 = 12" then "src: folded
+       constant '+ 12'", '12 / k' lists "'= 12'"; the first step's
+       'folded_source' starts with 'first_op' ('make_steps'); changes
+       listings
 [ ] easy: (round 636, a walk of a generic method on an element of a
     'mut' array parameter) the listing of a noinline body prints "free
     named register s11" (x86_64 'r11') and "free backend register s1"
@@ -300,9 +306,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     three hand-written truncations of the logs that versions drop
     ('machine::version_scope', 'register_call_log', 'data_table') would
     share a helper only if a fourth log appears
-[ ] easy: (round 623, a walk of the bulk built-ins) 'machine::equal_elements'
-    takes 'alignment' and 'dst' as parameters where 'copy_elements' takes
-    a 'copy_request'
 [ ] easy: (round 623, generics) the frames of an error in a generic method
     of an alias asked for inside another generic instance: for 'fill<L>'
     calling 'l.put(k)' with an error in 'list.put<U>', 'L.put<i8>' at
