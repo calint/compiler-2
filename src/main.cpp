@@ -173,6 +173,10 @@ struct options {
     std::optional<std::string_view> binary_file_name;
     // read and written by the sector functions on x86_64 and rv32i
     std::optional<std::string_view> sd_card_file_name;
+    // '--help' or '--version' stops the parse, the text is written instead
+    // of compiling
+    bool shows_help{};
+    bool shows_version{};
 };
 
 // an option of the command line, e.g. '--nopt'; one that 'takes_value' is
@@ -207,8 +211,9 @@ options:
                       hex, must be a multiple of {3}, at least {7} and at
                       most the memory of the target (default: {4})
   --memory=SIZE       rv32i-fpga memory in bytes, decimal or 0x hex, must be a
-                      nonzero multiple of {5} (default: {6}), the
-                      emulator is built for the default
+                      nonzero multiple of {5} at most {10}, below the
+                      device addresses (default: {6}), the emulator is built
+                      for the default
   --checks=LIST       comma separated checks, replaces earlier --checks
   --report=LIST       comma separated reports after the code, replaces earlier
                       --report
@@ -275,7 +280,7 @@ examples:
         machine_rv32i::stack_alignment(), default_stack_size_bytes,
         memory_alignment, default_memory_size_bytes,
         machine_rv32i::leaf_stack_bytes(), default_sd_card_file_name,
-        default_src_file_name);
+        default_src_file_name, machine_rv32i_fpga::max_memory_size_bytes());
 }
 
 // the 'text' of each row of a table joined by ', ', e.g. 'upper, lower, line'
@@ -656,10 +661,25 @@ auto apply_reproduce_source([[maybe_unused]] const std::string_view value,
     opts.reproduce_source = true;
 }
 
+auto apply_help([[maybe_unused]] const std::string_view value, options& opts)
+    -> void {
+
+    assert(value.empty());
+
+    opts.shows_help = true;
+}
+
+auto apply_version([[maybe_unused]] const std::string_view value, options& opts)
+    -> void {
+
+    assert(value.empty());
+
+    opts.shows_version = true;
+}
+
 // one argument of the command line: an option or the source file
-// note: '--help' and '--version' stop the parse, 'parse_options' reads them
 auto parse_option(const std::string_view arg, options& opts) -> void {
-    constexpr std::array<command_option, 11> command_options{
+    constexpr std::array<command_option, 14> command_options{
         {
             {.name{"--vars"}, .takes_value{true}, .apply{apply_vars}},
             {.name{"--stack"}, .takes_value{true}, .apply{apply_stack}},
@@ -676,6 +696,9 @@ auto parse_option(const std::string_view arg, options& opts) -> void {
                 .takes_value{false},
                 .apply{apply_reproduce_source},
             },
+            {.name{"--version"}, .takes_value{false}, .apply{apply_version}},
+            {.name{"--help"}, .takes_value{false}, .apply{apply_help}},
+            {.name{"-h"}, .takes_value{false}, .apply{apply_help}},
         },
     };
 
@@ -761,19 +784,19 @@ auto print_option_error(const std::string_view message) -> void {
 
     try {
         for (const char* const argument : args | std::views::drop(1)) {
-            const std::string_view arg{argument};
+            parse_option(argument, opts);
 
-            if (arg == "--help" or arg == "-h") {
+            // note: the options after it are not read
+
+            if (opts.shows_help) {
                 return exit_code_after_writing(help_text(args.at(0)),
                                                "the help");
             }
 
-            if (arg == "--version") {
+            if (opts.shows_version) {
                 return exit_code_after_writing(
                     std::format("baz {}\n", baz_version), "the version");
             }
-
-            parse_option(arg, opts);
         }
 
         // note: after the loop because '--target' may follow the options

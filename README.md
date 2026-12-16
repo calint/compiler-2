@@ -200,8 +200,9 @@ options:
                       hex, must be a multiple of 16, at least 48 and at
                       most the memory of the target (default: 65536)
   --memory=SIZE       rv32i-fpga memory in bytes, decimal or 0x hex, must be a
-                      nonzero multiple of 4096 (default: 8388608), the
-                      emulator is built for the default
+                      nonzero multiple of 4096 at most 4294963200, below the
+                      device addresses (default: 8388608), the emulator is built
+                      for the default
   --checks=LIST       comma separated checks, replaces earlier --checks
   --report=LIST       comma separated reports after the code, replaces earlier
                       --report
@@ -274,10 +275,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9539           8369          27277
-C++                              1            237            140            886
+C/C++ Header                    64           9546           8384          27280
+C++                              1            243            142            901
 -------------------------------------------------------------------------------
-SUM:                            65           9776           8509          28163
+SUM:                            65           9789           8526          28181
 -------------------------------------------------------------------------------
 ```
 

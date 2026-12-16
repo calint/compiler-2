@@ -1210,7 +1210,8 @@ CLI_OPTION_MESSAGES() {
     "$BIN" --help >out 2>err
     grep -Fq "nonzero multiple of 16 below the address space" out
     grep -Fq "most the memory of the target (default: 65536)" out
-    grep -Fq "nonzero multiple of 4096 (default: 8388608)" out
+    grep -Fq "nonzero multiple of 4096 at most 4294963200, below the" out
+    grep -Fq "device addresses (default: 8388608)" out
     # without a file the source is 'prog.baz' in the working directory
     cp 0015.baz "$WORK/prog.baz"
     (cd "$WORK" && "$BIN" >prog.s 2>prog.err)
@@ -1537,6 +1538,13 @@ CLI --nopt=1 1 0015.baz
 grep -Fq "error: option '--nopt' takes no value" err
 CLI --reproduce-source= 1 0015.baz
 grep -Fq "error: option '--reproduce-source' takes no value" err
+# also one that stops the parse
+CLI --help=1 1 0015.baz
+grep -Fq "error: option '--help' takes no value" err
+CLI -h= 1 0015.baz
+grep -Fq "error: option '-h' takes no value" err
+CLI --version=1 1 0015.baz
+grep -Fq "error: option '--version' takes no value" err
 CLI 0015.baz 1 0418.baz
 CLI 0015.baz 0 --nopt
 CLI_TARGETS

@@ -175,15 +175,13 @@ class assignment_flow final {
         auto trace(const auto& path) -> void {
             begin_path();
             path.trace_assignment(flow_);
-            // note: an unreached path has every byte set ('end_path')
-            merged_.intersect(flow_.assigned_);
-            is_reachable_ = is_reachable_ or flow_.is_reachable_;
+            join_path();
         }
 
         // a path without statements, e.g. that of an 'if' without 'else'
         auto trace_empty() -> void {
-            merged_.intersect(entry_);
-            is_reachable_ = true;
+            begin_path();
+            join_path();
         }
 
         // a path that never runs, e.g. a branch false at the parse, is still
@@ -207,6 +205,13 @@ class assignment_flow final {
         auto begin_path() -> void {
             flow_.assigned_ = entry_;
             flow_.is_reachable_ = true;
+        }
+
+        // the path that ran ends here, like 'compile_toc::path_merge'
+        // note: an unreached path has every byte set ('end_path')
+        auto join_path() -> void {
+            merged_.intersect(flow_.assigned_);
+            is_reachable_ = is_reachable_ or flow_.is_reachable_;
         }
     };
 

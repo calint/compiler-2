@@ -37,8 +37,8 @@ struct node_operand {
 // receives each operand of a node in evaluation order
 using operand_visitor = std::function_ref<void(const node_operand& operand)>;
 
-// receives each path read, the path that reads it: its root token, where an
-// error points, and the storage it reaches, none for a constant or a literal,
+// receives each path that is read, e.g. the 'a[i]' and the 'i' of 'a[i]': its
+// token is where an error points, a constant or a literal reaches no storage,
 // see 'stmt_identifier::may_reach' and 'assert_set_before_read'
 using read_visitor = std::function_ref<void(const stmt_identifier& read)>;
 

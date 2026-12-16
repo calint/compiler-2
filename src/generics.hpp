@@ -449,7 +449,8 @@ struct func_result {
 // '(x U)'
 struct generic_signature_param {
     token name_tk;
-    // the element type of an array, empty for the default type
+    // the type as written, of an array its element type; empty for the
+    // default type
     std::string type_name;
     bool is_array{};
     bool is_mut{};

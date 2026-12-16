@@ -10,6 +10,28 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 643, a hunt of the command line) rv32i-fpga: a '--vars'
+    that alone exceeds '--memory' minus the stack, e.g. '--vars=0x1000000'
+    with the default 8 MiB, is reported only after the program compiled
+    ("code, data and variables use ..."), so an error in the source hides
+    it, while '--vars' past the address space is checked before the source
+    is read ('check_vars_fit_target'); open: a check of vars plus stack
+    against the memory in 'bare_metal_target', or keep one rule in
+    'finish_target'
+[ ] easy: (round 643, a hunt of the command line) 'run.sh' and 'baz'
+    differ on the default image and the listing
+    1. 'run.sh' strips only '.baz' ('basename "$SRC" .baz'), 'baz' any
+       extension ('replace_extension'): for 'x.txt' the compiler writes
+       'x-rv32i-qemu.bin' and 'run.sh' runs 'x.txt-rv32i-qemu.bin'
+    2. a compile that fails leaves 'NAME.s' truncated by the redirection
+[ ] easy: (round 643, a walk of a 'dat' table searched by a generic
+    'find') the data section comments a scalar field of an instance by its
+    type only: 'dat pts = point[]{{1, 2}, {3, 4}}' lists "[0]", "int",
+    ".word 1", "int", ".word 2", so a reader cannot tell 'x' from 'y'
+    while the code of a 'var' says "copy field 'x'";
+    'stmt_def_dat::compile_data_instance' knows the field ('f.name').
+    proposed: "x: int" ('compile_data_elem' takes an optional field name);
+    changes listings
 [p] easy: (round 642, design of 'expr_any' and 'expr_type') need approval
     (file renames): the class 'expr_type' is an instance literal or a type
     name alone, not a type; proposed: rename it 'expr_instance' with

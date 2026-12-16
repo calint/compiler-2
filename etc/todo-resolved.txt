@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 643 (2026-12-16, bug hunt: the command line and the
+    driver; design: the compile-time no-UB analyses; newcomer walk of a
+    'dat' table searched by a generic 'find' deduced from the array on
+    rv32i-fpga)
+    => bug hunt: 2 defects in messages: '--help' did not give the maximum
+       of '--memory' (0xfffff000), now read from
+       'machine_rv32i_fpga::max_memory_size_bytes'; '--help=1', '-h=' and
+       '--version=1' said "unknown option" where any other flag says
+       "takes no value": the three are rows of 'command_options' and the
+       special comparisons in 'parse_options' are gone; 3 checks in
+       'test-cli.sh'; every option alone, combined, repeated and
+       malformed, sizes at and past their limits, odd paths, includes and
+       output files, 1200 random option combinations; 2 items
+    => design: 'assignment_flow::path_merge' merges a path in one place
+       ('join_path', shared by 'trace' and 'trace_empty', the names of
+       'compile_toc::path_merge'); the comment of 'read_visitor'; 11
+       candidates kept
+    => newcomer walk: about 75 functions, no defect; comments:
+       'generic_signature_param::type_name', the 'generic_call' header
+       (deduction from an array); an item for the field names in the data
+       section
+    => round not clean: defects and a design change (clean count 0)
 [x] easy: round 642 (2026-12-16, bug hunt: generic deduction from array
     arguments, just added; design: values of any type and record values
     ('expr_any', 'expr_type'); newcomer walk of a record holding an array

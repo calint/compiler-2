@@ -155,12 +155,13 @@ parse_array_param_argument(parse_toc& tc, tokenizer& tz,
 //
 // 'written_instance' reads '<...>' and makes the instance before the
 // arguments are parsed. without '<' the call deduces: 'stmt_call' parses the
-// arguments left to right, each at the type 'deduce_param_type' gives, which
-// deduces a type parameter at its deducing argument from the type that
-// argument tells ('argument_type', 'value_type') or from the destination; a
-// parameter not declared with a type parameter has the same type in every
-// instance ('fixed_param_type'); an argument whose type is not known is read
-// by 'parse_untyped_argument';
+// arguments left to right; a whole array tells its element type when it is
+// the deducing argument ('deduce_from_array'), any other argument is parsed
+// at the type 'deduce_param_type' gives, which deduces a type parameter at its
+// deducing argument from the type that argument tells ('argument_type',
+// 'value_type') or from the destination; a parameter not declared with a type
+// parameter has the same type in every instance ('fixed_param_type'); an
+// argument whose type is not known is read by 'parse_untyped_argument';
 // 'instantiate' makes the instance after the arguments
 class generic_call {
     // e.g. 'to' of 'tz.to()', the errors of the deduction are located at it

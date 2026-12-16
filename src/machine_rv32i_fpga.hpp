@@ -35,6 +35,15 @@ class machine_rv32i_fpga final : public machine_rv32i_bare_metal {
         : machine_rv32i_bare_metal{files, options, 0,
                                    checked_memory_size_bytes(options)} {}
 
+    //
+    // statics
+    //
+
+    // the largest '--memory', which '--help' states
+    [[nodiscard]] static auto max_memory_size_bytes() -> size_t {
+        return max_memory_size_bytes_;
+    }
+
   protected:
     //
     // overridden methods
