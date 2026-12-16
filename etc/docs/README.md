@@ -1038,7 +1038,7 @@ result; it hides a global of its name (1.3).
 
 So that a call can omit the type arguments, the definition keeps the declared
 types of its parameters and its result ('generic_signature'), and a call looks
-in them for each type parameter ('generic_signature::deducing_param',
+in them for each type parameter ('generic_signature::deduced_type_param',
 'generic_signature::is_result_type'):
 
 1. the first parameter declared with exactly that type or with arrays of

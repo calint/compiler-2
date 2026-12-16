@@ -1106,9 +1106,9 @@ class stmt_def_func final : public statement {
         return body_scope;
     }
 
-    // a method of a type, a constructor builds its 'self' instead; the
-    // address of 'self' is in the receiver register of the backend, not in a
-    // frame slot
+    // a method of a type, a constructor builds its 'self' instead; an inlined
+    // body binds 'self' to the receiver, a noinline body finds its address in
+    // the receiver register of the backend, not in a frame slot
     [[nodiscard]] auto has_self_param() const -> bool {
         return head_.method and not is_constructor();
     }

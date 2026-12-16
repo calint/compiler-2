@@ -10,6 +10,22 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 645, a walk of a generic stack) the temporaries of a call
+    are named by the byte offset of the call token ('temporary_name' in
+    'ident_info.hpp'), e.g. "call-arg-460-1: i32 (4 B @ [s0 - 2004])" for
+    'w.push(i32(buf[2]) * 1000)' at 26:7, while every other listing text
+    and label names a place by line and column ('func.words.push..26.7');
+    the index counts the implicit 'self', so the first written argument is
+    '-1'. proposed: 'call-arg-26.7-1' (the label form of 'call_path_at'),
+    still with a '-' so no source name can have it; changes listings
+[ ] easy: (round 645, a walk of a generic stack) a read of an indexed
+    element lists "free scratch register t1" before the instruction that
+    reads 't1' ('add t0, s0, t1; lb t0, -2024(t0)' of 'res =
+    self.items[self.count]' on rv32i), because 'stmt_identifier::compile'
+    frees the address registers before 'copy_value' so the copy may load
+    into one of them; to a newcomer it reads as a use after free.
+    proposed: the free comments of 'held.free()' there say "(read by the
+    copy below)", or the copy is commented first; changes listings
 [ ] easy: (round 643, a hunt of the command line) rv32i-fpga: a '--vars'
     that alone exceeds '--memory' minus the stack, e.g. '--vars=0x1000000'
     with the default 8 MiB, is reported only after the program compiled
@@ -699,6 +715,15 @@ is the test 'qa/coverage/tests/NNNN.baz'
     accepts '--vars=0x7ffffffffff0' (below 2^47) and the program ends
     with a segmentation fault at start (exit 139), the kernel cannot map
     it; '--vars=0x100000000' runs; rv32i accepts '--vars=0x80000000'
+    => round 645 (a hunt of the rv32i image writer): rv32i (linux)
+       accepts '--vars' up to the address space less the image, which
+       'check_address_range' counts from address 0 as the image is laid
+       out, while 'ld.lld' without a script and 'run-rv32i-bin-as-elf.sh'
+       place the code at 0x10000 and up: with 'func main() { exit(0) }'
+       '--vars=0xfffeff00' compiles (image 24 B) and 'ld.lld -m elf32lriscv
+       -e _start' fails "section .bss at 0x120f0 of size 0xfffeff00
+       exceeds available address space", 0xfffedf00 links; qemu user mode
+       could not map either
 [ ] easy: (round 457, bug hunt of conversions) rv32i sign-extends a narrow
     register again after a unary op just before a byte store, which drops
     the bits anyway (the second 'slli'/'srai' pair at 's = -i8(b)' of

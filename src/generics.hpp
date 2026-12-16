@@ -467,23 +467,23 @@ struct generic_signature {
     // none without a result
     std::optional<func_result> result;
 
-    // the parameter whose argument tells the type parameter 'type_param' to a
-    // call without type arguments, the first declared with exactly its type
-    // or with arrays of it, e.g. 's T' in 'func text.append<T type>(s T)' or
-    // 'a T[]' in 'func sum<T type>(a T[])'
-    [[nodiscard]] auto deducing_param(const std::string_view type_param) const
+    // the type parameter that the argument of the parameter at 'index' tells
+    // a call without type arguments: the parameter is the first declared with
+    // exactly that type or with arrays of it, e.g. 's T' in 'func
+    // text.append<T type>(s T)' or 'a T[]' in 'func sum<T type>(a T[])'; none
+    // for another parameter
+    [[nodiscard]] auto deduced_type_param(const size_t index) const
         -> std::optional<size_t> {
 
-        const auto it{
-            std::ranges::find(params, type_param,
-                              &generic_signature_param::type_name),
-        };
+        const std::string_view name{params.at(index).type_name};
 
-        if (it == params.end()) {
-            return std::nullopt;
+        for (size_t i{}; i < index; ++i) {
+            if (params.at(i).type_name == name) {
+                return std::nullopt;
+            }
         }
 
-        return static_cast<size_t>(it - params.begin());
+        return type_param_index(name);
     }
 
     // the result 'self' builds an instance of the receiver type

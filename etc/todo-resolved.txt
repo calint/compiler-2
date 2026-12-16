@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 645 (2026-12-16, bug hunt: the built-in rv32i assembler
+    and image writer against llvm-mc; design: generics; newcomer walk of a
+    generic 'stack<T type, capacity>' with methods on rv32i-qemu)
+    => bug hunt: no defect; every test on rv32i, rv32i-qemu and
+       rv32i-fpga in 8 option sets (67296 compiles, 26056 images) and a
+       second sweep at the memory and size limits (3648 images) equal byte
+       for byte to llvm-mc, ld.lld and llvm-objcopy of the listing;
+       'load_immediate' against the 'li' of llvm for 60666 values; probes
+       of escapes, alignment, limits and far jumps; a note added to the
+       round 462 item ('--vars' near the end of the address space)
+    => design: one test of the deducing argument,
+       'generic_signature::deduced_type_param' replaces 'deducing_param'
+       and serves the deduction from a value and from an array; the array
+       branch of 'parse_deduced_argument' reuses 'parse_array_argument'
+       (-15 lines); 8 candidates kept
+    => newcomer walk: about 60 functions, no defect; the comment of
+       'has_self_param' (an inlined body binds 'self' to the receiver); 2
+       items (temporaries named by a byte offset, a free listed before
+       the read of its register)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 644 (2026-12-16, bug hunt: names, scopes and shadowing;
     design: the annotation of the listing; newcomer walk of a command loop
     that reads lines and dispatches to 'noinline' handlers on x86_64)

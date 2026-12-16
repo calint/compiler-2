@@ -224,21 +224,13 @@ class generic_call {
     auto deduce_from_array(const size_t index, const type& element_type)
         -> void {
 
-        const generic_signature_param& signature_param{param(index)};
-
-        assert(signature_param.is_array);
+        assert(param(index).is_array);
 
         const std::optional<size_t> type_param_index{
-            generic_->signature.type_param_index(signature_param.type_name),
+            generic_->signature.deduced_type_param(index),
         };
 
         if (not type_param_index) {
-            return;
-        }
-
-        if (generic_->signature.deducing_param(signature_param.type_name) !=
-            index) {
-
             return;
         }
 
@@ -270,9 +262,7 @@ class generic_call {
         const type*& deduced_type{deduced_.at(*type_param_index)};
 
         // e.g. the 'b' of 'same(a, b)', 'a' told 'T' or nothing
-        if (generic_->signature.deducing_param(signature_param.type_name) !=
-            index) {
-
+        if (generic_->signature.deduced_type_param(index) != type_param_index) {
             return {
                 .tp{deduced_type},
             };
@@ -2605,15 +2595,10 @@ class stmt_call final : public statement {
         const generic_signature_param& param{deduction.param(arg_index)};
 
         if (param.is_array) {
-            stmt_identifier array{
-                parse_array_param_argument(tc, tz, param.name_tk.text()),
-            };
+            parse_array_argument(tc, tz, param.name_tk.text());
 
-            const ident_info info{make_ident_info(tc, array)};
-
-            deduction.deduce_from_array(arg_index, info.type_ref());
-
-            args_.push_back(path_argument(std::move(array)));
+            // note: the type of an array path is its element type
+            deduction.deduce_from_array(arg_index, args_.back().get_type());
 
             return;
         }
