@@ -1,0 +1,9 @@
+# the inner '-' of a double negation of the constant minimum is rejected
+func main() {
+    let m = i8(-128)
+    var x = i8(0)
+    x = -
+        -
+        m
+    exit(x)
+}

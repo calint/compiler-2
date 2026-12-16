@@ -918,8 +918,9 @@ func checks() {
 
     # 'division': division or remainder by zero and of 'MIN' by -1; a constant
     # zero divisor is a compile error also without it
-    # 'shift': a shift count below zero or not below the width of the type; a
-    # constant count outside the width is a compile error also without it
+    # 'shift': a shift count below zero or not below the width the shift is
+    # computed at, that of the destination; a constant count outside it is a
+    # compile error also without the check
 
     # 'overlap': 'array_copy' whose destination starts inside the source, a
     # copy down the array is allowed

@@ -911,7 +911,7 @@ class expr_arith final : public statement {
         machine& x{tc.machine()};
 
         // the unary ops of the list apply to its result, e.g. '-(a + b)'
-        get_unary_ops().compile(x, {tok(), tc.indent()}, dst.operand(),
+        get_unary_ops().compile(x, tc.indent(), dst.operand(),
                                 tc.overflow_check(dst));
     }
 

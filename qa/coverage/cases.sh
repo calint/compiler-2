@@ -9122,3 +9122,9 @@ SRC=8663 && COMPERR
 # a 'noinline' generic function deduced from arrays of two element types and
 # two lengths gets an instance for each
 SRC=8664 && EXP=12 && RUN
+# a run-time check of a negation names the line of its '-', as the compile-time
+# rejection of the same negation of a constant
+SRC=8640 && EXP=249 && OPTS="--checks=overflow,line" RUN_ERR
+SRC=8641 && OPTS="--checks=overflow,line" COMPERR
+SRC=8642 && EXP=249 && OPTS="--checks=overflow,line" RUN_ERR
+SRC=8643 && OPTS="--checks=overflow,line" COMPERR

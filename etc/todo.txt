@@ -10,6 +10,69 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] medium: (round 641, hunt of source positions) the error of a noinline
+    body has one frame, the call that asked for the body; the inlined calls
+    and the noinline body around that call are lost: for 'func noinline
+    f(a i8[])' with 'a[4]', called as 'f(b)' in an inlined 'g(b i8[])',
+    'g(a)' of an 'i8[8]' and 'g(c)' of an 'i8[4]' in 'main' report only
+    "called from 'f(b)'", not which call of 'g'; the same when 'g' is
+    noinline ('noinline_body::call_tk', 'with_call_frame_on_error').
+    proposed: 'compile_toc::add_noinline_body' keeps the frames of the
+    request, the call of each inlined function scope and the request
+    frames of the body being compiled, so the error lists the path as an
+    inlined body does; needs the call token and source in the function
+    scope ('scope::function'); no listing changes, error texts of the
+    tests with a noinline body error inside an inlined call change (not
+    counted)
+[ ] easy: (round 641, hunt of source positions) an error about the value of
+    a method call points at the method name, while its call frame points
+    at the receiver (README 1.9 item 1): "'c.get()' of type 'i64' is
+    narrowed to 'i8'" at 'get' ('statement::assert_not_narrowed' with
+    'tok()'), "expected type 'i64', got 'p'" of 'k = c.mk()' and 'f(c.mk())'
+    at 'mk' ('expr_any::assert_number_kind'), "an instance of 'p' is not a
+    number" and "a 'bool' is not an arithmetic operand" of '1 + c.mk()' at
+    'mk' ('expr_arith'), "statement is not reached" of 'q.f()' at 'f'
+    ('stmt_block'); the comparison ("'c.get()' ... is wider than") and
+    'i8(c.mk())' already point at 'c'. proposed: a virtual
+    'statement::begin_tok', 'tok()' by default and the receiver in
+    'stmt_call' ('call_begin_token'), used by these errors; 'tok()' stays
+    the name for labels and comments; changes error texts (not counted)
+[ ] easy: (round 641, hunt of source positions) 'read' and 'write' with a
+    run-time start name the start in the panic of a range that the compile
+    names at the count: 'write(1, a, 2, s)' with 's' 3 and 'a' an 'i8[4]'
+    panics at the line of 's', 'write(1, a, 2, 3)' is rejected at the '2'
+    ("count 2 from index 3 is past the end"), and 'array_copy(a[s], b, 6)'
+    names the line of the count ('stmt_builtin_io::check_range',
+    'checked_arg'); a start past the end with a count of 0 is named at
+    the start by the compile. proposed: name the count when there is a
+    count argument, as 'array_copy', the start only for a sector function;
+    changes the expected '.out' of the tests with such a panic (2462 and
+    others among 0330, 0502-0510, 1002, 1003, 1034, not counted)
+[ ] easy: (round 641, hunt of source positions) an operand with unary ops is
+    pointed at after its ops while the message quotes them: "constant
+    '-300' does not fit 'i8'" underlines '300', "constant division of the
+    minimum by -1 overflows the type" and "'-k' of type 'i64' is narrowed"
+    point at the '1' and the 'k', but "count -1 is negative" of
+    'array_copy(a, b, -1)' points at the '-'; the line differs only when
+    the ops are on an earlier line. proposed: such errors point at the
+    first op ('statement::get_unary_ops'), with the op and the operand
+    under the mark; changes error columns (not counted)
+[ ] easy: (round 641, a walk of shift packing) the listing of a noinline
+    body does not name the load of a parameter's address from its frame
+    slot: 'res = hi << 11 | ...' starts with "allocate scratch register ->
+    r15" and 'mov r15, qword [rbx]' (the address of 'res', kept for the
+    store at the end), 'a[i] = v << 2' loads 'mov r13, qword [rbx + 8]'
+    for 'i' without a word; a comment "address of 'res'" from
+    'stmt_identifier::info_at_address' (or where the operand is lowered)
+    would say why a register is taken; changes the listings of noinline
+    bodies
+[ ] easy: (round 641, a walk of shift packing) x86_64: a computed shift
+    count is compiled into a scratch register and copied into 'rcx'
+    ('w = w << i32(got)': 'mov r15d, dword [rbp + 8]' 'mov ecx, r15d'),
+    one instruction and one scratch register per site where the count
+    could be computed into 'rcx' directly ('expr_arith::
+    compile_computed_step' then 'machine_x86_64::shift'); not measured,
+    weigh against the order of the scratch registers
 [ ] easy: (round 640, hunt of i64 on rv32i) the messages name the
     default type 'i64' on x86_64 and 'int' on rv32i: for 'var b = 7' and
     'a == b' of an 'i32' 'a', x86_64 reports "'b' of type 'i64' is wider

@@ -1,0 +1,8 @@
+# the negation of the constant minimum is rejected at its '-', the line that
+# 8640 names at run time
+func main() {
+    let m = i8(-128)
+    var x = -
+        m
+    exit(x)
+}

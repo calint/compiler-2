@@ -3182,6 +3182,9 @@ class machine_rv32i : public machine {
                                false);
     }
 
+    // 'sll' can set bits above a narrow width, which a store drops and
+    // 'store_operation_result' extends in a register; 'sra' keeps an extended
+    // value extended
     auto shift_by_register(const emit_site site,
                            const arithmetic_operator operation,
                            const operand& dst, const operand& count,

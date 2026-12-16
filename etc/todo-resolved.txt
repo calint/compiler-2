@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 641 (2026-12-16, bug hunt: the source positions of
+    errors, panics and listing comments; design: the data section and
+    global storage; newcomer walk of shift packing on x86_64)
+    => bug hunt: defect: the run-time overflow check of a unary '-' named
+       the line of its operand while the compile-time rejection of a
+       constant names the '-'; fix: 'unary_ops::compile' emits each op at
+       its own token (11 callers pass the indent), which moves the
+       location comment of that check to the op in 570 compiles; tests
+       8640 to 8643;
+       about 190 programs (throw sites in 14 areas, layouts with tabs,
+       CRLF and split operands, included files, generics, about 45 pairs
+       of a rejection and its panic) on x86_64 and rv32i; 4 items
+       (frames of a noinline body error, the caret of a method call
+       value, the line of a 'read'/'write' range panic, the mark of an
+       operand with unary ops)
+    => design: 'vars_start_bytes' moved from 'storage_layout' to
+       'data_table', which owns the dats and the padding after them; the
+       comment of 'placed_dat' corrected (an offset past the label 'dat');
+       9 candidates kept
+    => newcomer walk: about 45 functions, no defect; the 'shift' check
+       text of 'etc/tutorial.baz' (the width of the destination); a
+       comment on rv32i 'shift_by_register'; 2 items (address loads of a
+       noinline body unnamed, a computed shift count copied into 'rcx')
+    => round not clean: a defect and a design change (clean count 0)
 [x] medium: (round 640, a walk of a generic sum over arrays) approved by
     the owner: an array parameter 'a T[]' deduces no 'T' (README 2.10.1 item 1), so
     'exit(sum(b))' for 'func sum<T type>(a T[]) res T' and 'var b = i8[4]'

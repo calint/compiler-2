@@ -1,0 +1,9 @@
+# of a double negation the inner '-' panics, the one that 8643 rejects
+func main() {
+    var m = i8(-128)
+    var x = i8(0)
+    x = -
+        -
+        m
+    exit(x)
+}

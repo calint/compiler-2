@@ -819,7 +819,8 @@ class function_table final {
 };
 
 // a 'dat' at its place in the data section: 'padding_bytes' of zeros after the
-// dat before it align it at 'offset_bytes' from the start of the section
+// dat before it align it at 'offset_bytes' past the label 'dat', which the
+// writable state of a target routine may precede in the section
 struct placed_dat {
     const stmt_def_dat* def{};
     size_t padding_bytes{};
@@ -931,6 +932,13 @@ class data_table final {
 
     [[nodiscard]] auto total_size_bytes() const -> size_t {
         return total_size_bytes_;
+    }
+
+    // how far 'vars' is past the label 'dat': the dats and the padding that
+    // aligns the variables; every dat is placed by the parse, so this is fixed
+    // while compiling
+    [[nodiscard]] auto vars_start_bytes() const -> size_t {
+        return sum_storage_size(total_size_bytes_, dat_var_padding_bytes());
     }
 };
 
@@ -1449,14 +1457,16 @@ class storage_layout final {
     auto assert_dats_and_vars_fit_target(const token& src_loc_tk) const
         -> void {
 
+        const data_table& data{data_.get()};
+
         // note: the dats alone first, which keeps the sum below within
         //       'max_storage_size_bytes'
 
-        assert_total_fits_target(src_loc_tk, data_.get().total_size_bytes());
+        assert_total_fits_target(src_loc_tk, data.total_size_bytes());
 
         assert_total_fits_target(
             src_loc_tk,
-            sum_storage_size(vars_start_bytes(), vars_capacity_bytes_));
+            sum_storage_size(data.vars_start_bytes(), vars_capacity_bytes_));
     }
 
     // called before a scope with a frame is pushed; the frames do not nest,
@@ -1511,7 +1521,8 @@ class storage_layout final {
     // the storage of the dat 'var' is where the data table placed it, before
     // the variables; its storage is set, the scopes hold none of its bytes
     auto place_dat(const token& src_loc_tk, var_info& var) const -> void {
-        const placed_dat& dat{data_.get().get_dat(var.name)};
+        const data_table& data{data_.get()};
+        const placed_dat& dat{data.get_dat(var.name)};
 
         const ::machine& x{machine_.get()};
 
@@ -1522,7 +1533,7 @@ class storage_layout final {
         // note: the dats end 'vars_start_bytes' before the label 'vars'
         const int64_t offset{
             address_offset(dat.offset_bytes) -
-                address_offset(vars_start_bytes()),
+                address_offset(data.vars_start_bytes()),
         };
 
         const storage_address address{address_past_vars(offset)};
@@ -1634,7 +1645,10 @@ class storage_layout final {
 
     // the dats, the padding after them and the variables of every scope
     [[nodiscard]] auto dats_and_vars_size_bytes() const -> size_t {
-        return sum_storage_size(vars_start_bytes(), used_vars_size_bytes());
+        const data_table& data{data_.get()};
+
+        return sum_storage_size(data.vars_start_bytes(),
+                                used_vars_size_bytes());
     }
 
     // a local starts after the storage in use of the nearest scope with a
@@ -1674,14 +1688,6 @@ class storage_layout final {
         }
 
         return total_bytes;
-    }
-
-    // how far 'vars' is past the first dat: the dats and the padding that
-    // aligns the variables; every dat is placed by the parse, so this is fixed
-    // while compiling
-    [[nodiscard]] auto vars_start_bytes() const -> size_t {
-        return sum_storage_size(data_.get().total_size_bytes(),
-                                data_.get().dat_var_padding_bytes());
     }
 
     //

@@ -1855,7 +1855,7 @@ address folded into one register, whichever is shorter (5.1).
 A 'dat' is placed by the parse: 'parse_toc::add_dat' gives it the next offset in
 'data_table' and declares its name, so the dats are all placed when the
 parse ends and the variables start at a fixed point after them
-('storage_layout::vars_start_bytes'), whatever the order of dats and
+('data_table::vars_start_bytes'), whatever the order of dats and
 variables in the source. The compile declares it again like a global
 ('compile_toc::add_var'), and 'program::emit_data_section' writes its bytes
 ('stmt_def_dat::compile_data').

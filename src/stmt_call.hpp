@@ -2054,7 +2054,7 @@ class stmt_call final : public statement {
         // the operators of the call apply to its result where it is used, at
         // the width and with the overflow check of the destination, e.g. the
         // '~' of '~f(x)'
-        get_unary_ops().compile(x, {tok(), tc.indent()}, dst.operand(),
+        get_unary_ops().compile(x, tc.indent(), dst.operand(),
                                 tc.overflow_check(dst));
     }
 

@@ -138,7 +138,7 @@ class stmt_builtin_io final : public statement {
                 compile_arguments(tc, buffer, args);
             },
             [&](const operand& result) -> void {
-                get_unary_ops().compile(x, {tok(), tc.indent()}, result,
+                get_unary_ops().compile(x, tc.indent(), result,
                                         tc.overflow_check(dst));
 
                 if (not dst.is_empty()) {

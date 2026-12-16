@@ -485,7 +485,7 @@ class stmt_identifier final : public statement {
         // value is in place, a copy would load the address again to store it
         // to itself
         if (is_destination_itself(tc, dst)) {
-            get_unary_ops().compile(x, {tok(), tc.indent()}, dst.operand(),
+            get_unary_ops().compile(x, tc.indent(), dst.operand(),
                                     tc.overflow_check(dst));
 
             return;
@@ -502,7 +502,7 @@ class stmt_identifier final : public statement {
 
         x.copy_value({tok(), tc.indent()}, dst.operand(), op);
 
-        get_unary_ops().compile(x, {tok(), tc.indent()}, dst.operand(),
+        get_unary_ops().compile(x, tc.indent(), dst.operand(),
                                 tc.overflow_check(dst));
     }
 
@@ -697,8 +697,7 @@ class stmt_identifier final : public statement {
 
         x.copy_value({src_loc_tk, tc.indent()}, reg, storage);
 
-        get_unary_ops().compile(x, {src_loc_tk, tc.indent()}, reg,
-                                overflow_check);
+        get_unary_ops().compile(x, tc.indent(), reg, overflow_check);
 
         return reg;
     }

@@ -168,7 +168,7 @@ class stmt_builtin_convert final : public statement {
 
         machine& x{tc.machine()};
 
-        uops.compile(x, {tok(), tc.indent()}, target.operand(), uops_check);
+        uops.compile(x, tc.indent(), target.operand(), uops_check);
     }
 
     // the value is made in the register at the width of the type, the unary
@@ -198,7 +198,7 @@ class stmt_builtin_convert final : public statement {
             x.copy_value({tok(), tc.indent()}, widened, converted);
         }
 
-        get_unary_ops().compile(x, {tok(), tc.indent()}, widened,
+        get_unary_ops().compile(x, tc.indent(), widened,
                                 tc.overflow_check(dst));
 
         if (dst.is_register()) {
@@ -233,7 +233,7 @@ class stmt_builtin_convert final : public statement {
             // the ops apply to the copy with the register free
             held.free();
 
-            uops.compile(x, {tok(), tc.indent()}, target.operand(), uops_check);
+            uops.compile(x, tc.indent(), target.operand(), uops_check);
 
             return;
         }
@@ -250,7 +250,7 @@ class stmt_builtin_convert final : public statement {
 
             x.copy_value({tok(), tc.indent()}, widened, wide);
 
-            uops.compile(x, {tok(), tc.indent()}, widened, uops_check);
+            uops.compile(x, tc.indent(), widened, uops_check);
 
             x.copy_value({tok(), tc.indent()}, target.operand(), widened);
 
@@ -259,7 +259,7 @@ class stmt_builtin_convert final : public statement {
 
         // '-' and '~' give the same low bits at any width, so the one
         // store also narrows their result
-        uops.compile(x, {tok(), tc.indent()}, wide, uops_check);
+        uops.compile(x, tc.indent(), wide, uops_check);
 
         x.copy_value({tok(), tc.indent()}, target.operand(), wide);
     }

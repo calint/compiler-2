@@ -1,0 +1,8 @@
+# under '--checks=overflow,line' a negation that overflows names the line of
+# its '-', where 8641 rejects the negation of the constant
+func main() {
+    var m = i8(-128)
+    var x = -
+        m
+    exit(x)
+}

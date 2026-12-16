@@ -1,0 +1,4 @@
+
+8643.baz:6:9: constant expression overflows the type
+        -
+        ^
