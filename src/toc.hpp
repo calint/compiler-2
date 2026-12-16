@@ -3796,8 +3796,9 @@ class compile_toc final : public toc {
 // generics: an instance is made in two steps, see 'generics.hpp'
 //   1. 'resolve_generic_args' reads the argument tokens of an alias or a base
 //      as types and constants, e.g. '<i8, 8>' of 'list<T type, capacity>'
-//      gives 'T' 'i8' and 'capacity' 8; a call reads its type arguments in
-//      'generic_call' ('stmt_call.hpp')
+//      gives 'T' 'i8' and 'capacity' 8; 'generic_call' ('stmt_call.hpp')
+//      reads the written type arguments of a call through it, else deduces
+//      them from the arguments and the destination
 //   2. a 'parse_toc::generic_scope' makes them names while the text of the
 //      definition is parsed again, 'type_table' holds the type parameters of
 //      the innermost instance, a constant is in a block of the scopes

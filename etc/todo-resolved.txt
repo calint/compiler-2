@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 640 (2026-12-16, bug hunt: 'i64' and mixed widths on
+    rv32i; design: the types; newcomer walk of a generic sum over arrays
+    on rv32i)
+    => bug hunt: no defect; every place 'i64' can be written is rejected
+       on rv32i through 'get_type_or_throw' (about 40 programs); wide
+       constants, arrays over 2 GiB under qemu (unsigned bounds and
+       overlap checks, image equal to llvm-mc's); about 76000 generated
+       programs in 4 option sets on x86_64 and rv32i (12000 also on
+       rv32i-fpga), 0 mismatches; 13461 boundary cases against a
+       reference; an item for the name of the default type in messages
+    => design: the helpers of 'type' that were given its 'data_ranges_'
+       are members ('append_field_ranges', 'append_range', 'append_gap',
+       'is_full' renamed 'is_range_list_full'), -11 lines; 11 candidates
+       kept
+    => newcomer walk: about 75 functions, no defect; comments:
+       'stmt_builtin_array_length' (a register of the default type), the
+       generics banner of 'toc.hpp' (written or deduced type arguments);
+       rv32i 'emit_checked_add_subtract' and
+       'emit_checked_with_one_register' parameter 'value' renamed 'left';
+       3 items (array parameter deduction, need approval; array mismatch
+       text; version comments)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 639 (2026-12-14, bug hunt: determinism and independence
     from unrelated code; design: the assembler and its line passes;
     newcomer walk of a 'dat' table of records indexed by a call on x86_64)

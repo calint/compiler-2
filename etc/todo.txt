@@ -10,6 +10,40 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 640, hunt of i64 on rv32i) the messages name the
+    default type 'i64' on x86_64 and 'int' on rv32i: for 'var b = 7' and
+    'a == b' of an 'i32' 'a', x86_64 reports "'b' of type 'i64' is wider
+    than 'a' of type 'i32'", rv32i "'b' of type 'int' ..."; 'int' is the
+    portable name and an 'i64' written from the x86_64 message is rejected
+    on rv32i; naming it 'int' on x86_64 too changes the expected '.out' of
+    18 tests that print "of type 'i64'" (not checked which of them come
+    from an untyped value)
+[p] medium: (round 640, a walk of a generic sum over arrays) need approval:
+    an array parameter 'a T[]' deduces no 'T' (README 2.10.1 item 1), so
+    'exit(sum(b))' for 'func sum<T type>(a T[]) res T' and 'var b = i8[4]'
+    takes 'T' from the destination 'int' and says "expected type 'int' for
+    parameter 'a', got 'i8'", and 'var r = sum(b)' says "cannot deduce
+    'T'"; every such call needs 'sum<i8>(b)'. proposed: the first 'a T[]'
+    declared with 'T' deduces it from the element type of the whole array
+    it takes ('parse_array_param_argument' already reads it before the
+    type is needed); changes which programs are accepted and README
+    2.10.1/2.10.2
+[ ] easy: (round 640, a walk of a generic sum over arrays) the type mismatch
+    of an array argument names the element types as if they were values:
+    "expected type 'i8' for parameter 'a', got 'i32'" for 'sum<i8>(w)'
+    with 'w i32[3]' and 'a T[]' ('stmt_call::throw_param_type_mismatch');
+    proposed "expected an array of 'i8' for parameter 'a', got an array
+    of 'i32'"; changes error texts (18 expected files contain "for
+    parameter '...', got", not split by array yet)
+[ ] easy: (round 640, a walk of a generic sum over arrays) the version
+    comment does not say what the two versions are: "kept the first of
+    two versions of 5 and 5 instructions, the first of equal sizes" for
+    'i = i + 1' with 'i' in memory ('expr_arith::compile': in the
+    destination or through a scratch register;
+    'inline_call::compile_with_bindings': indexed addresses or address
+    registers); proposed: the caller names both, e.g. "kept 'in place'
+    (5) and 'through a scratch register' (5) instructions, the first of
+    equal sizes"; changes listings
 [ ] easy: (round 639, hunt of determinism) x86_64 'check_divisor' takes a
     '.Lbaz_division.N' number also for a constant divisor -1, whose label
     is never emitted: gaps in the numbering (0251 from 6 to 9, 0125 from 7

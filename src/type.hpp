@@ -245,8 +245,8 @@ class type final {
     // the width the rules compare, see 'is_wider_than'
     size_t check_width_bytes_{};
     // the bytes that fields cover, adjacent ones merged, listed as the fields
-    // are added until the list is full ('is_full'), so that no work grows
-    // with the length of an array or the depth of nested types
+    // are added until the list is full ('is_range_list_full'), so that no work
+    // grows with the length of an array or the depth of nested types
     std::vector<byte_range> data_ranges_;
 
     static constexpr size_t max_complete_data_ranges_{9};
@@ -269,7 +269,7 @@ class type final {
 
         // 'void' has no bytes
         if (size_bytes != 0) {
-            append_range(data_ranges_, 0, size_bytes);
+            append_range(0, size_bytes);
         }
     }
 
@@ -300,7 +300,7 @@ class type final {
 
         fields_.put(std::string{name}, std::move(field));
 
-        append_field_ranges(data_ranges_, fields_.values().back());
+        append_field_ranges(fields_.values().back());
 
         alignment_ = std::max(alignment_, tp.alignment_);
 
@@ -410,16 +410,16 @@ class type final {
         size_t covered_bytes{};
 
         for (const byte_range& r : data_ranges_) {
-            append_gap(gaps, covered_bytes, r.offset, alignment_);
+            append_gap(gaps, covered_bytes, r.offset);
             covered_bytes = r.end();
         }
 
         // the tail is not known after a list that is not continued
-        if (is_full(data_ranges_)) {
+        if (is_range_list_full()) {
             return gaps;
         }
 
-        append_gap(gaps, covered_bytes, size_bytes_, alignment_);
+        append_gap(gaps, covered_bytes, size_bytes_);
 
         return gaps;
     }
@@ -433,15 +433,9 @@ class type final {
     [[nodiscard]] auto size_bytes() const -> size_t { return size_bytes_; }
 
   private:
-    //
-    // statics
-    //
-
     // the data ranges of the elements of 'f', whose type is complete, until
     // the list is full
-    static auto append_field_ranges(std::vector<byte_range>& ranges,
-                                    const type_field& f) -> void {
-
+    auto append_field_ranges(const type_field& f) -> void {
         const std::vector<byte_range>& element_ranges{
             f.type_ref().data_ranges_,
         };
@@ -452,7 +446,7 @@ class type final {
         };
 
         if (is_unpadded) {
-            append_range(ranges, f.offset, f.size_bytes);
+            append_range(f.offset, f.size_bytes);
             return;
         }
 
@@ -460,7 +454,7 @@ class type final {
         //       loop ends within 'max_complete_data_ranges_' + 2 elements
 
         for (size_t i{}; i < f.shape.element_count(); ++i) {
-            if (is_full(ranges)) {
+            if (is_range_list_full()) {
                 return;
             }
 
@@ -469,15 +463,15 @@ class type final {
             };
 
             for (const byte_range& r : element_ranges) {
-                append_range(ranges, element_offset + r.offset, r.size_bytes);
+                append_range(element_offset + r.offset, r.size_bytes);
             }
         }
     }
 
-    // the bytes from 'start' to 'end' are a gap unless there are none,
-    // 'alignment' is that of the instance
-    static auto append_gap(std::vector<padding_gap>& gaps, const size_t start,
-                           const size_t end, const size_t alignment) -> void {
+    // the bytes from 'start' to 'end' of an instance are a gap unless there
+    // are none
+    auto append_gap(std::vector<padding_gap>& gaps, const size_t start,
+                    const size_t end) const -> void {
 
         if (start == end) {
             return;
@@ -486,39 +480,34 @@ class type final {
         gaps.push_back({
             .offset{start},
             .size_bytes{end - start},
-            .alignment{offset_alignment(start, alignment)},
+            .alignment{offset_alignment(start, alignment_)},
         });
     }
 
     // fields that touch each other form one range; a full list takes none
-    static auto append_range(std::vector<byte_range>& ranges,
-                             const size_t offset, const size_t size_bytes)
-        -> void {
-
+    auto append_range(const size_t offset, const size_t size_bytes) -> void {
         // note: a field or an array is never empty
         assert(size_bytes != 0);
 
-        if (is_full(ranges)) {
+        if (is_range_list_full()) {
             return;
         }
 
-        if (not ranges.empty() and ranges.back().end() == offset) {
-            ranges.back().size_bytes += size_bytes;
+        if (not data_ranges_.empty() and data_ranges_.back().end() == offset) {
+            data_ranges_.back().size_bytes += size_bytes;
             return;
         }
 
-        ranges.push_back({
+        data_ranges_.push_back({
             .offset{offset},
             .size_bytes{size_bytes},
         });
     }
 
-    // a list of more than 'max_complete_data_ranges_' ranges is not continued,
-    // its last range may be incomplete
-    [[nodiscard]] static auto is_full(const std::vector<byte_range>& ranges)
-        -> bool {
-
-        return ranges.size() > max_complete_data_ranges_;
+    // 'data_ranges_' is not continued once it has more than
+    // 'max_complete_data_ranges_' ranges, its last range may be incomplete
+    [[nodiscard]] auto is_range_list_full() const -> bool {
+        return data_ranges_.size() > max_complete_data_ranges_;
     }
 };
 

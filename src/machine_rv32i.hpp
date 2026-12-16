@@ -2324,14 +2324,15 @@ class machine_rv32i : public machine {
     }
 
     // a sum or difference computed by 'emit_binary_instruction' must fit the
-    // width of the destination, the register holds the sign extended result
+    // width of the destination, 'left' holds the first operand and receives
+    // the sign extended result
     //   32 bit: 'emit_checked_with_one_register', a second operand that is not
     //           in a register of its own or a small immediate is loaded into
     //           one first
     //   narrow: the result is exact, it fits when sign extending its low bits
     //           gives it back
     auto emit_checked_add_subtract(const emit_site site, const op instruction,
-                                   const operand& src, const operand& value,
+                                   const operand& src, const operand& left,
                                    const size_t width_bytes,
                                    const std::optional<int32_t> constant)
         -> void {
@@ -2339,7 +2340,7 @@ class machine_rv32i : public machine {
         // the first operand is 'result -/+ second', one register is enough
         // when the second operand is in a register of its own or small
         const bool is_register_source{
-            src.is_register() and src.register_name() != value.register_name(),
+            src.is_register() and src.register_name() != left.register_name(),
         };
 
         // note: the negation fits too, the operation or the recovery of the
@@ -2354,36 +2355,39 @@ class machine_rv32i : public machine {
         comment(site, "overflow check begin");
 
         if (width_bytes < word_size_bytes_) {
-            emit_binary_instruction(site, instruction, src, value, constant);
+            emit_binary_instruction(site, instruction, src, left, constant);
 
             const operand extended{alloc_word_register(site)};
 
-            check_fits_width(site, value.register_name(), width_bytes,
+            check_fits_width(site, left.register_name(), width_bytes,
                              extended.register_name());
         } else if (is_register_source or is_small_constant) {
-            emit_checked_with_one_register(site, instruction, src, value,
+            emit_checked_with_one_register(site, instruction, src, left,
                                            constant);
         } else {
-            // a memory source, a constant past the immediate or the value's
-            // own register gets a register of its own
+            // a memory source, a constant past the immediate or the register
+            // of 'left' itself gets a register of its own
             const operand second{alloc_word_register(site)};
 
             load_operand(site, second, src, constant);
 
-            emit_checked_with_one_register(site, instruction, second, value,
+            emit_checked_with_one_register(site, instruction, second, left,
                                            constant);
         }
 
         comment(site, "overflow check end");
     }
 
-    // a 32 bit sum or difference with the second operand in a register or an
-    // immediate: the first operand is 'result - second' for an add and
-    // 'result + second' for a subtract, the result is below it exactly when
-    // the second operand is negative for an add or positive for a subtract
-    auto emit_checked_with_one_register(
-        const emit_site site, const op instruction, const operand& src,
-        const operand& value, const std::optional<int32_t> constant) -> void {
+    // a 32 bit sum or difference into 'left' with the second operand in a
+    // register or an immediate: the first operand is 'result - second' for
+    // an add and 'result + second' for a subtract, the result is below it
+    // exactly when the second operand is negative for an add or positive for
+    // a subtract
+    auto emit_checked_with_one_register(const emit_site site,
+                                        const op instruction,
+                                        const operand& src, const operand& left,
+                                        const std::optional<int32_t> constant)
+        -> void {
 
         constexpr local_label below{
             .name{"3"},
@@ -2397,20 +2401,20 @@ class machine_rv32i : public machine {
             src.is_register() ? std::nullopt : constant,
         };
 
-        emit_binary_instruction(site, instruction, src, value, immediate);
+        emit_binary_instruction(site, instruction, src, left, immediate);
 
         const operand first{alloc_word_register(site)};
 
         if (immediate) {
             assembler_.addi(site.indent, first.register_name(),
-                            value.register_name(),
+                            left.register_name(),
                             is_add ? -*immediate : *immediate);
         } else if (is_add) {
             assembler_.sub(site.indent, first.register_name(),
-                           value.register_name(), src.register_name());
+                           left.register_name(), src.register_name());
         } else {
             assembler_.add(site.indent, first.register_name(),
-                           value.register_name(), src.register_name());
+                           left.register_name(), src.register_name());
         }
 
         if (constant.has_value()) {
@@ -2418,7 +2422,7 @@ class machine_rv32i : public machine {
             const bool below_first{is_add ? *constant < 0 : *constant > 0};
 
             branch_to_failure(site, below_first ? op::bge : op::blt,
-                              value.register_name(), first.register_name(),
+                              left.register_name(), first.register_name(),
                               overflow_failure_);
 
             return;
@@ -2430,7 +2434,7 @@ class machine_rv32i : public machine {
             assembler_.bgtz(site.indent, src.register_name(), below.reference);
         }
 
-        assembler_.branch(site.indent, op::bge, value.register_name(),
+        assembler_.branch(site.indent, op::bge, left.register_name(),
                           first.register_name(), check_passed_.reference);
 
         // note: one jump to the handler for both signs, which a far handler
@@ -2440,7 +2444,7 @@ class machine_rv32i : public machine {
         jump_to_failure(site, overflow_failure_);
         assembler_.label(site.indent, below.name);
 
-        assembler_.branch(site.indent, op::bge, value.register_name(),
+        assembler_.branch(site.indent, op::bge, left.register_name(),
                           first.register_name(),
                           check_failed_before_.reference);
 
