@@ -1,10 +1,12 @@
-# an array parameter does not tell the type
+# an array parameter tells the type: the element type of the array
 
-func first<T type>(a T[]) res {
-    res = 0
+func first<T type>(a T[]) res T {
+    res = a[0]
 }
 
 func main() {
     var a = i8[4]
+    a[0] = 3
     var r = first(a)
+    exit(r)
 }

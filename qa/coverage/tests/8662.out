@@ -1,0 +1,4 @@
+
+8662.baz:11:18: expected type 'i8' for parameter 'b', got 'i16'
+    exit(same(x, y))
+                 ^

@@ -1770,11 +1770,7 @@ class stmt_def_func_generic final : public statement {
         for (const stmt_def_func_param::syntax& param : list.params) {
             signature.params.push_back({
                 .name_tk{param.name_tk},
-                .type_name{
-                    param.type_tk and not param.is_array()
-                        ? param.type_tk->text()
-                        : "",
-                },
+                .type_name{param.type_tk ? param.type_tk->text() : ""},
                 .is_array{param.is_array()},
                 .is_mut{param.mut_tk.has_value()},
             });

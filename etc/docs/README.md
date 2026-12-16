@@ -1028,9 +1028,8 @@ types of its parameters and its result ('generic_signature'), and a call looks
 in them for each type parameter ('generic_signature::deducing_param',
 'generic_signature::is_result_type'):
 
-1. the first parameter declared with exactly that type, e.g. 'a T'; an array
-   parameter 'a T[]' does not count, since the argument's type is an array of
-   'T', not 'T'
+1. the first parameter declared with exactly that type or with arrays of
+   it, e.g. 'a T' or 'a T[]'
 2. whether the result is declared with exactly that type, 'res T'
 
 A method of a generic type with type parameters of its own, e.g.
@@ -1080,6 +1079,14 @@ order. The examples use 'make' and 'same' from the start of 2.10 and a type
       same(k, t)              T = i8 for 'let k = i8(3)'
       ```
 
+      For an array parameter 'a T[]' the argument is a whole array, which
+      tells its element type, e.g. 'T' = i8 for 'sum(b)' with 'b i8[4]'
+      (0810, 8660); the array tells it before the destination, so
+      'exit(sum(b))' is 'sum<i8>', its result widened (8660). Another
+      parameter declared with 'T' takes the type it told, e.g. "expected
+      type 'i8' for parameter 'b', got 'i16'" for 'same(x, y)' of
+      'func same<T type>(a T[], b T[])' (8661 to 8663).
+
    2. a value that names its type: 'true' or 'false', an instance literal,
       a constructor call, a call of a function that is not generic and
       returns a value, or a built-in with a value
@@ -1111,10 +1118,10 @@ order. The examples use 'make' and 'same' from the start of 2.10 and a type
       ```
 
    An argument that is no value tells nothing either and is rejected as in
-   a call without type parameters, not made an instance: a whole array
-   ("array 'a' must be indexed", 2189, 2193), a call result reached into
-   (2190), a value that hides a type before '{' (2191) and a method called
-   on its type (2192).
+   a call without type parameters, not made an instance: a whole array for
+   a parameter that is not an array ("array 'a' must be indexed", 2189,
+   2193), a call result reached into (2190), a value that hides a type
+   before '{' (2191) and a method called on its type (2192).
 
    A missing argument is rejected as in any call: 'same()' gives "expected
    argument 1 ('a')"; the arguments before it come first, e.g. "'zz' not

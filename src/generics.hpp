@@ -449,8 +449,7 @@ struct func_result {
 // '(x U)'
 struct generic_signature_param {
     token name_tk;
-    // empty for an array, which is not of the type itself, and for the
-    // default type
+    // the element type of an array, empty for the default type
     std::string type_name;
     bool is_array{};
     bool is_mut{};
@@ -468,8 +467,9 @@ struct generic_signature {
     std::optional<func_result> result;
 
     // the parameter whose argument tells the type parameter 'type_param' to a
-    // call without type arguments, the first declared with exactly its type,
-    // e.g. 's T' in 'func text.append<T type>(s T)', not an array
+    // call without type arguments, the first declared with exactly its type
+    // or with arrays of it, e.g. 's T' in 'func text.append<T type>(s T)' or
+    // 'a T[]' in 'func sum<T type>(a T[])'
     [[nodiscard]] auto deducing_param(const std::string_view type_param) const
         -> std::optional<size_t> {
 

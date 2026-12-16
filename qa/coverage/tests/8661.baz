@@ -1,0 +1,13 @@
+# an array argument that deduces the type gives it to the value parameters
+# after it
+
+func fill<T type>(a mut T[], v T) {
+    foo a {
+        a[i] = v
+    }
+}
+
+func main() {
+    var b = i8[4]
+    fill(b, 300)
+}

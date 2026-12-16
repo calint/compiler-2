@@ -1,0 +1,4 @@
+
+8663.baz:11:10: expected type 'i16' for parameter 'a', got 'i8'
+    f(k, b)
+         ^

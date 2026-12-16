@@ -1,0 +1,14 @@
+# a 'noinline' generic function deduced from arrays of two element types and
+# two lengths gets an instance for each
+
+func noinline last<T type>(a T[]) res T {
+    res = a[array_length(a) - 1]
+}
+
+func main() {
+    var b = i8[3]
+    b[2] = 5
+    var w = i32[5]
+    w[4] = 7
+    exit(last(b) + last(w))
+}

@@ -1,0 +1,4 @@
+
+8661.baz:12:13: constant '300' does not fit 'i8' (-128 to 127), 'i8(...)' wraps it
+    fill(b, 300)
+            ^~~

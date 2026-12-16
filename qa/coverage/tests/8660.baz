@@ -1,0 +1,18 @@
+# an array argument tells the type before the destination: 'T' is 'i8', not
+# the default type of 'exit', and the result is widened
+
+func sum<T type>(a T[]) res T {
+    res = {}
+    foo a {
+        res = res + e
+    }
+}
+
+func main() {
+    var b = i8[4]
+    b[0] = 1
+    b[1] = 2
+    var w = i32[3]
+    w[2] = 4
+    exit(sum(b) + sum(w))
+}

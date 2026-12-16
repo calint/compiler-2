@@ -18,16 +18,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     on rv32i; naming it 'int' on x86_64 too changes the expected '.out' of
     18 tests that print "of type 'i64'" (not checked which of them come
     from an untyped value)
-[p] medium: (round 640, a walk of a generic sum over arrays) need approval:
-    an array parameter 'a T[]' deduces no 'T' (README 2.10.1 item 1), so
-    'exit(sum(b))' for 'func sum<T type>(a T[]) res T' and 'var b = i8[4]'
-    takes 'T' from the destination 'int' and says "expected type 'int' for
-    parameter 'a', got 'i8'", and 'var r = sum(b)' says "cannot deduce
-    'T'"; every such call needs 'sum<i8>(b)'. proposed: the first 'a T[]'
-    declared with 'T' deduces it from the element type of the whole array
-    it takes ('parse_array_param_argument' already reads it before the
-    type is needed); changes which programs are accepted and README
-    2.10.1/2.10.2
 [ ] easy: (round 640, a walk of a generic sum over arrays) the type mismatch
     of an array argument names the element types as if they were values:
     "expected type 'i8' for parameter 'a', got 'i32'" for 'sum<i8>(w)'

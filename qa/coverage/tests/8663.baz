@@ -1,0 +1,12 @@
+# the first parameter declared with the type parameter deduces it, here a
+# value before an array
+
+func f<T type>(v T, a mut T[]) {
+    a[0] = v
+}
+
+func main() {
+    var k = i16(2)
+    var b = i8[4]
+    f(k, b)
+}

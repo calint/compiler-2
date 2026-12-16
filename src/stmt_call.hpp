@@ -217,6 +217,33 @@ class generic_call {
         }
     }
 
+    // the array argument at 'index' deduces the type parameter its
+    // parameter is declared with when it is the deducing argument, e.g. 'i8'
+    // for the 'T' of 'a T[]' in 'sum(b)' with 'b i8[4]'
+    auto deduce_from_array(const size_t index, const type& element_type)
+        -> void {
+
+        const generic_signature_param& signature_param{param(index)};
+
+        assert(signature_param.is_array);
+
+        const std::optional<size_t> type_param_index{
+            generic_->signature.type_param_index(signature_param.type_name),
+        };
+
+        if (not type_param_index) {
+            return;
+        }
+
+        if (generic_->signature.deducing_param(signature_param.type_name) !=
+            index) {
+
+            return;
+        }
+
+        deduced_.at(*type_param_index) = &element_type;
+    }
+
     // the type that the argument at 'index', read at 'tz', is parsed at: the
     // type of its parameter in the instance; the deducing argument of a type
     // parameter, the first declared with it, deduces it when it tells a type
@@ -390,8 +417,7 @@ class generic_call {
     // generic type of a method, e.g. 'i8' for the 'V' of 'func cell.put<T
     // type>(v V, t T)' called on a 'cell<i8>'; null for a name that is no
     // type there, which the instance rejects
-    // note: not an array, whose 'type_name' is empty too, see
-    //       'stmt_call::parse_deduced_argument'
+    // note: not an array, see 'stmt_call::parse_deduced_argument'
     [[nodiscard]] auto
     fixed_param_type(parse_toc& tc,
                      const generic_signature_param& signature_param) const
@@ -2578,7 +2604,16 @@ class stmt_call final : public statement {
         const generic_signature_param& param{deduction.param(arg_index)};
 
         if (param.is_array) {
-            parse_array_argument(tc, tz, param.name_tk.text());
+            stmt_identifier array{
+                parse_array_param_argument(tc, tz, param.name_tk.text()),
+            };
+
+            const ident_info info{make_ident_info(tc, array)};
+
+            deduction.deduce_from_array(arg_index, info.type_ref());
+
+            args_.push_back(path_argument(std::move(array)));
+
             return;
         }
 

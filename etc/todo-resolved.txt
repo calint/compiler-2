@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] medium: (round 640, a walk of a generic sum over arrays) approved by
+    the owner: an array parameter 'a T[]' deduces no 'T' (README 2.10.1 item 1), so
+    'exit(sum(b))' for 'func sum<T type>(a T[]) res T' and 'var b = i8[4]'
+    takes 'T' from the destination 'int' and says "expected type 'int' for
+    parameter 'a', got 'i8'", and 'var r = sum(b)' says "cannot deduce
+    'T'"; every such call needs 'sum<i8>(b)'. proposed: the first 'a T[]'
+    declared with 'T' deduces it from the element type of the whole array
+    it takes ('parse_array_param_argument' already reads it before the
+    type is needed); changes which programs are accepted and README
+    2.10.1/2.10.2
+    => done (2026-12-16): the signature keeps the element type name of an
+       array parameter ('generic_signature_param::type_name'), so the first
+       parameter declared with 'T', a value or an array, deduces it;
+       'generic_call::deduce_from_array' takes the element type of the
+       array argument; only rejected programs are now accepted (0810, 4265
+       changed from errors to runs; tests 8660 to 8664); README 2.10.1 and
+       2.10.2
 [x] easy: round 640 (2026-12-16, bug hunt: 'i64' and mixed widths on
     rv32i; design: the types; newcomer walk of a generic sum over arrays
     on rv32i)

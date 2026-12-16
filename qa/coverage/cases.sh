@@ -2613,8 +2613,8 @@ SRC=0808 && COMPERR
 # the arguments of a deduced instance are checked like any other
 SRC=0809 && COMPERR
 
-# an array parameter does not tell the type
-SRC=0810 && COMPERR
+# an array parameter tells the type: the element type of the array
+SRC=0810 && EXP=3 && RUN
 
 # '{}' assigned is the zero value of an instance or an array, '0' and 'false'
 # of a built-in
@@ -8201,7 +8201,7 @@ SRC=4262 && COMPERR
 # declared with it
 SRC=4263 && COMPERR
 SRC=4264 && COMPERR
-SRC=4265 && COMPERR
+SRC=4265 && EXP=1 && RUN
 
 # a type parameter declared after the one not deduced takes the destination
 # when the parse reaches its deducing argument, which tells nothing
@@ -9108,3 +9108,17 @@ SRC=8553 && COMPERR
 # a string over 16 B stored with immediates when the 'rep movsb' registers
 # are held
 SRC=8554 && DIFF
+# an array argument tells the type before the destination
+SRC=8660 && EXP=7 && RUN
+# an array argument that deduces the type gives it to the value parameters
+# after it
+SRC=8661 && COMPERR
+# the second array parameter declared with the type parameter takes the type
+# the first told
+SRC=8662 && COMPERR
+# the first parameter declared with the type parameter deduces it, here a
+# value before an array
+SRC=8663 && COMPERR
+# a 'noinline' generic function deduced from arrays of two element types and
+# two lengths gets an instance for each
+SRC=8664 && EXP=12 && RUN

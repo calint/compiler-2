@@ -1,0 +1,12 @@
+# the second array parameter declared with the type parameter takes the type
+# the first told
+
+func same<T type>(a T[], b T[]) res int {
+    res = array_length(a) + array_length(b)
+}
+
+func main() {
+    var x = i8[4]
+    var y = i16[4]
+    exit(same(x, y))
+}
