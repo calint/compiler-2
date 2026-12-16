@@ -1137,8 +1137,8 @@ class expr_bool final : public statement {
         });
     }
 
-    // branches to 'targets' and stores the value in 'dst', empty when only
-    // branching, e.g. the condition of an 'if'; returns what the compile
+    // branches to 'targets' and stores the value in 'dst', which is empty when
+    // only branching, e.g. the condition of an 'if'; returns what the compile
     // found out about the value without running it, empty when the run
     // decides it
     [[nodiscard]] auto compile_branches(compile_toc& tc,

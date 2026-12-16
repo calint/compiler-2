@@ -402,18 +402,17 @@ class assembler {
             labels_named_outside_jumps(labels),
         };
 
-        if (is_jumps_optimized) {
-            optimize_jumps(labels, named);
-        }
+        std::vector<straight_run> runs{straight_runs(labels, named)};
 
-        const std::unordered_set<std::string_view> referenced{
-            referenced_labels(labels, named),
-        };
+        // note: each change can enable another, and a removed jump no longer
+        //       makes its target an entry
+
+        while (is_jumps_optimized and optimize_jumps(runs, labels)) {
+            runs = straight_runs(labels, named);
+        }
 
         // note: the passes below only remove and rewrite instructions, so the
         //       entries stay
-
-        const std::vector<straight_run> runs{straight_runs(referenced)};
 
         // note: a removed reload lets more copies fold, the reverse order
         //       gives larger code
@@ -670,29 +669,6 @@ class assembler {
         return captures_.back();
     }
 
-    // the unconditional jump right after line 'index' in its run, which ends
-    // at 'run_end'; an entry in between would let execution enter between
-    // the two jumps
-    [[nodiscard]] auto following_unconditional_jump(const size_t index,
-                                                    const size_t run_end) const
-        -> std::optional<size_t> {
-
-        const size_t next{next_instruction(index + 1)};
-
-        // an entry or the end of the code comes first
-        if (next >= run_end) {
-            return std::nullopt;
-        }
-
-        const line& l{lines_.at(next)};
-
-        if (not l.jump or l.jump->conditional) {
-            return std::nullopt;
-        }
-
-        return next;
-    }
-
     [[nodiscard]] auto instructions_in(const size_t code_size) const -> size_t {
         return code_size / instruction_size();
     }
@@ -757,23 +733,26 @@ class assembler {
         const size_t target{destination(labels, *first.jump)};
 
         const size_t target_code{next_instruction(target)};
+        const size_t next{next_instruction(index + 1)};
 
         // execution continues at the target anyway
-        if (target_code == next_instruction(index + 1)) {
+        if (target_code == next) {
             remove(first);
             ++optimizations_.jumps_to_next;
             return true;
         }
 
-        const std::optional<size_t> second_index{
-            following_unconditional_jump(index, run_end),
-        };
-
-        if (not second_index) {
+        // an entry or the end of the code before the next instruction would
+        // let execution enter between the two jumps
+        if (next >= run_end) {
             return false;
         }
 
-        line& second{lines_.at(*second_index)};
+        line& second{lines_.at(next)};
+
+        if (not second.jump or second.jump->conditional) {
+            return false;
+        }
 
         // nothing reaches a jump right after an unconditional jump
         if (not first.jump->conditional) {
@@ -792,7 +771,7 @@ class assembler {
         }
 
         // branching over the jump is the inverse branch to its target
-        if (target_code != next_instruction(*second_index + 1)) {
+        if (target_code != next_instruction(next + 1)) {
             return false;
         }
 
@@ -805,26 +784,20 @@ class assembler {
     }
 
     // removes jumps that change nothing and turns a branch over a jump into
-    // the inverse branch, repeating because each change can enable another
-    auto
-    optimize_jumps(const std::unordered_map<std::string_view, size_t>& labels,
-                   const std::unordered_set<std::string_view>& named) -> void {
+    // the inverse branch, one pass over 'runs'; true when a jump changed
+    [[nodiscard]] auto
+    optimize_jumps(const std::span<const straight_run> runs,
+                   const std::unordered_map<std::string_view, size_t>& labels)
+        -> bool {
 
-        bool changed{true};
-        while (changed) {
-            changed = false;
-
-            // removed jumps no longer reference their targets
-            const std::unordered_set<std::string_view> referenced{
-                referenced_labels(labels, named),
-            };
-
-            for (const straight_run run : straight_runs(referenced)) {
-                for (size_t index{run.first}; index < run.end; ++index) {
-                    changed = optimize_jump(index, run.end, labels) or changed;
-                }
+        bool changed{};
+        for (const straight_run run : runs) {
+            for (size_t index{run.first}; index < run.end; ++index) {
+                changed = optimize_jump(index, run.end, labels) or changed;
             }
         }
+
+        return changed;
     }
 
     // the labels named outside jumps and those the jumps not removed go to;
@@ -936,8 +909,13 @@ class assembler {
 
     // the lines split at each entry
     [[nodiscard]] auto
-    straight_runs(const std::unordered_set<std::string_view>& referenced) const
+    straight_runs(const std::unordered_map<std::string_view, size_t>& labels,
+                  const std::unordered_set<std::string_view>& named) const
         -> std::vector<straight_run> {
+
+        const std::unordered_set<std::string_view> referenced{
+            referenced_labels(labels, named),
+        };
 
         std::vector<straight_run> runs;
 

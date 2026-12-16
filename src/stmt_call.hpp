@@ -2017,7 +2017,7 @@ class stmt_call final : public statement {
             noinline_call{call}.compile(tc, dst);
         }
 
-        // a call statement, its result is not used
+        // a call statement, of a callee without a result
         if (dst.is_empty()) {
             // note: the parse gives a call statement no operators
             assert(get_unary_ops().is_empty());

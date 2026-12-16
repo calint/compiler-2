@@ -10,6 +10,20 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 639, hunt of determinism) x86_64 'check_divisor' takes a
+    '.Lbaz_division.N' number also for a constant divisor -1, whose label
+    is never emitted: gaps in the numbering (0251 from 6 to 9, 0125 from 7
+    to 10); taking the number only for a run-time divisor renumbers the
+    labels after it in those listings
+[ ] easy: (round 639, a walk of a 'dat' table) padding has two wordings in
+    the data section: "padding: N B" between dats
+    ('program::emit_data_section'), "zero padding: N B" and "zero remaining
+    fields and padding: N B" inside an instance
+    ('stmt_def_dat::compile_data_instance'); changes listings
+[ ] easy: (round 639, a walk of a 'dat' table) the type layout table of
+    'stmt_def_type::compile' ends the row of a field that is not an array
+    with spaces (the empty "array size" column padded to 10); changes
+    listings
 [ ] easy: (round 638, a walk of a parse of digits on rv32i-fpga) the
     listing comments of 'expr_arith' name the register a step was
     compiled into, which 'move_consumed' and 'remove_copies' may change
@@ -17,6 +31,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     the value is in 'a0' until 'add t0, a0, t1'; a computed first element
     repeats the location comment of its statement (7 of 272 in the walk's
     listing, e.g. 'c = int(line[i])' at 31:13 and 31:17)
+    => round 639: before an inlined call the list prints "r15 = pick(0)",
+       "= expression" and the call's "pick(0)", three lines for one call
+       (7 in a listing of 233 lines)
 [ ] easy: (round 638, a walk of a parse of digits on rv32i-fpga) rv32i: a
     checked '+' recomputes its first operand for the check ('sub t2, t0,
     t1') after 'remove_copies' left it in 'a0' ('add t0, a0, t1'), one
@@ -1808,6 +1825,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
     [rbp], 1' does, rv32i 'li t0, 1' then 'add'; 1 instruction a site;
     the call would have to know that its body only stores a constant into
     the result; measure over the tests and roome before deciding
+    => round 639: as an index it also costs a bounds check and a scale:
+       'rooms[pick(0)]' is 'mov r15, 1' 'cmp r15, 3' 'jge' 'sal r15, 4'
+       where a written '1' goes into the displacement (the walk's program
+       58 instructions against 48)
 [ ] easy: (round 623, a walk of the bulk built-ins) rv32i: in
     'walk_runtime_chunks', when the alignment of the type is the access
     width ('i32' elements, 4-byte accesses), 'andi t4, t2, -4' changes

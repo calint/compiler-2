@@ -87,8 +87,9 @@ class stmt_def_dat final : public statement {
 
         set_type(declaration_.type_ref());
 
-        // register the data without emitting output so it is available
-        // during subsequent parsing
+        // placed and named at the parse, so the variables start at a fixed
+        // point after every dat ('storage_layout::vars_start_bytes'), see
+        // README 6.6
         tc.add_dat(*this, declaration_.declared_var());
     }
 

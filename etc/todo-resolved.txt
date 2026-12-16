@@ -1,6 +1,33 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 639 (2026-12-14, bug hunt: determinism and independence
+    from unrelated code; design: the assembler and its line passes;
+    newcomer walk of a 'dat' table of records indexed by a call on x86_64)
+    => bug hunt: no defect; every case compiled again, moved to another
+       file name and directory, with unused definitions appended, comments
+       at line ends, lines inserted and names changed consistently (2628
+       cases, x86_64 and rv32i, 31536 checks); the body of 'main' copied
+       into an uncalled function inline and noinline, with
+       '--report=registers' (7776 compile pairs, code and reports equal);
+       options and checks shuffled (15768 compiles byte-identical);
+       generated programs with definitions reordered, unused functions
+       inserted, an unrelated call first, names changed and definitions
+       moved to an included file (1400 programs, about 16800 pairs on
+       x86_64 and rv32i); labels deterministic under '--versions'; an item
+       for gaps in the numbering of division labels
+    => design: the runs of the line passes are found in one place:
+       'straight_runs' finds the referenced labels itself, 'optimize_jumps'
+       makes one pass and says whether a jump changed, 'optimize' loops and
+       the passes after reuse the last runs (one full scan fewer); the one
+       use of 'following_unconditional_jump' inlined (-22 lines); 7
+       candidates kept
+    => newcomer walk: about 150 functions, no defect; comments:
+       'stmt_call::compile' (a callee without a result),
+       'expr_bool::compile_branches' ('dst' empty when only branching),
+       'stmt_def_dat' (why a dat is placed at the parse); measurements
+       added to 2 items, 2 items for the listing text
+    => round not clean: a design change (clean count 0)
 [x] easy: round 638 (2026-12-14, bug hunt: the compile-time no-UB
     analyses as a whole; design: the register bookkeeping and the
     registers report; newcomer walk of a parse of digits read from the
