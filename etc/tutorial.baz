@@ -149,6 +149,8 @@ func sized_types() {
     assert(bits == 0)
     # '<<' discards the bits shifted out at the width of the destination, it
     # is not an overflow
+    # the count is an element of the list too: 'bits = bits << pair' is a
+    # compile error, 'pair' is an 'i16', wider than 'bits'
 
     var wide = int(small)
     assert(wide == -56)

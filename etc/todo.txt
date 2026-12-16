@@ -340,9 +340,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
     a definition's name in its own initializer: 'dat point = point{1, 2}'
     hides the variable where the name is a type, 'var point = point{1, 2}'
     sees the variable and is rejected as read in its own initializer; the
-    'dat' rule for 'var' and 'let' too removes the 'name_in_initializer'
-    enum and parameter (about 8 lines) and accepts more programs; test
-    8163 and README change
+    'dat' rule for 'var' and 'let' too removes the member
+    'initializer_declaration::is_dat_' and its test in 'with_placeholder'
+    (the enum 'name_in_initializer' went in round 648, about 5 lines) and
+    accepts more programs; test 8163 and README change
 [ ] easy: (round 618, a walk of the x86_64 listing) why the frame and
     stack overflow handlers report no line ('takes_line' false) is written
     nowhere; the help and README 1.5 state the behavior, the reason the
@@ -940,6 +941,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
     scratchpad as 'keep-frames/'
     => checked (2026-11-26): the generator and the emulator build are lost
        with the scratchpad
+    => round 648 (2026-12-17): written again ('GUARD_LO'/'GUARD_HI' in
+       'fpga-emulator/src/main.cpp', a call-graph generator with a model);
+       2800 programs and 56000 runs, 1100 searches of the smallest
+       '--vars' and '--stack', nothing found; kept in '/tmp/r648a-scratch'
 [p] easy: (round 461, bug hunt of compile-time values) need approval: a
     new fuzzer 'qa/fuzz/fuzz-constants.py' without a model: each program
     once with typed 'let' constants (folded) and once with the same

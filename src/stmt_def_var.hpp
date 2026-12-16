@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cassert>
-#include <cstdint>
 #include <format>
 #include <functional>
 #include <memory>
@@ -27,7 +26,6 @@
 //
 // a definition with an initializer, the types below in reading order:
 //
-//   'name_in_initializer'    whether the name is seen in its initializer
 //   'initializer_declaration'
 //                            the part 'var', 'let' and 'dat' share: the type
 //                            or size from the initializer
@@ -36,11 +34,6 @@
 //   'make_stmt_def_var'      reads what follows the keyword and picks the
 //                            statement
 //
-
-// whether the name of a definition is visible in its initializer, where a read
-// of it is rejected as read in its own initializer; a 'dat' may be named like
-// its type, e.g. 'dat point = point{1, 2}', then the name is hidden
-enum class name_in_initializer : uint8_t { visible, hidden_if_type };
 
 // the name of a definition, its '=' and the type and the array size that its
 // initializer gives, e.g. 'var a = i8[]{1, 2}' or 'dat p = point{1, 2}', and
@@ -52,7 +45,10 @@ class initializer_declaration final {
     // as the destination of its assignment ('after_name')
     tokenizer after_name_;
     token equals_tk_;
-    name_in_initializer name_visibility_{};
+    // the name is visible in its initializer, where a read of it is rejected
+    // as read in its own initializer, except that a 'dat' may be named like
+    // its type, e.g. 'dat point = point{1, 2}', then the name is hidden
+    bool is_dat_{};
     // a 'let' is read-only from its declaration on, its initializer is not
     // an assignment and is not checked for it
     read_only_cause read_only_why_{};
@@ -65,16 +61,24 @@ class initializer_declaration final {
     // 'tz' is at the name, after 'keyword', and is left at the initializer
     // for 'parse_value', the next call
     initializer_declaration(parse_toc& tc, tokenizer& tz,
-                            const std::string_view keyword,
-                            const name_in_initializer name_visibility)
+                            const std::string_view keyword)
         : name_tk_{read_name(tc, tz)}, after_name_{tz},
-          equals_tk_{read_equals(tz, keyword)},
-          name_visibility_{name_visibility},
+          equals_tk_{read_equals(tz, keyword)}, is_dat_{keyword == "dat"},
           read_only_why_{
               keyword == "let" ? read_only_cause::let : read_only_cause::none,
           } {
 
-        deduce_declaration(tc, tz);
+        // note: the placeholder has the default type until the type is known
+        set_type(tc.builtins().default_type());
+
+        // a value cannot be parsed at its type before the type is known, so
+        // the initializer is parsed once to learn the type or size, e.g.
+        // 'var s = "hi"' is an 'i8' array, and that tree is dropped
+        tokenizer probe{tz};
+
+        with_placeholder(tc, [this, &tc, &probe] -> void {
+            deduce_from_initializer(tc, probe);
+        });
     }
 
     // the destination is read where it ends at '=', past it the '[2]' in
@@ -122,21 +126,6 @@ class initializer_declaration final {
     [[nodiscard]] auto type_ref() const -> const type& { return *type_; }
 
   private:
-    // sets the type and size, e.g. 'var s = "hi"' is an 'i8' array of 2
-    auto deduce_declaration(parse_toc& tc, tokenizer& tz) -> void {
-        // note: the placeholder has the default type until the type is known
-        set_type(tc.builtins().default_type());
-
-        // a value cannot be parsed at its type before the type is known, so
-        // the initializer is parsed once to learn the type or size and that
-        // tree is dropped
-        tokenizer probe{tz};
-
-        with_placeholder(tc, [this, &tc, &probe] -> void {
-            deduce_from_initializer(tc, probe);
-        });
-    }
-
     // note: the type of a whole initializer, e.g. 'bool' for 'a < b' and the
     //       first operand for 'a + 1', so the initializer is parsed; a generic
     //       argument tells its type only as a whole term, see
@@ -224,15 +213,12 @@ class initializer_declaration final {
         deduce_whole_array_copy(tc, tk, *ident);
     }
 
-    // e.g. 'var c = a' copies the whole array 'a'
+    // e.g. 'var c = a' copies the whole array 'a'; the shape of a name that
+    // is not an array is no array
     auto deduce_whole_array_copy(const toc& tc, const token& tk,
                                  const stmt_identifier& ident) -> void {
 
         const ident_info info{make_ident_info(tc, ident)};
-
-        if (not info.is_array()) {
-            return;
-        }
 
         // e.g. an unsized array parameter
         if (info.is_length_unknown()) {
@@ -282,9 +268,7 @@ class initializer_declaration final {
             tc.types().has(name) or tc.generics().has_type(name),
         };
 
-        if (name_visibility_ == name_in_initializer::hidden_if_type and
-            is_type_name) {
-
+        if (is_dat_ and is_type_name) {
             parse();
             return;
         }
@@ -554,12 +538,7 @@ class stmt_def_var final : public statement {
 make_stmt_def_var(parse_toc& tc, const token& keyword_tk, tokenizer& tz)
     -> std::unique_ptr<statement> {
 
-    initializer_declaration declaration{
-        tc,
-        tz,
-        keyword_tk.text(),
-        name_in_initializer::visible,
-    };
+    initializer_declaration declaration{tc, tz, keyword_tk.text()};
 
     expr_any value{declaration.parse_value(tc, tz)};
 

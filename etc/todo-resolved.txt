@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 648 (2026-12-17, bug hunt: frames and stacks of
+    'noinline' functions; design: declarations and initializers; newcomer
+    walk of a CRC-8 checksum with a table built at start-up on
+    rv32i-qemu)
+    => bug hunt: no defect; a call-graph generator with a model (self
+       recursion, results of record type, 'mut' records and arrays,
+       unsized arrays of 1 to 2049 elements, calls nested in arguments):
+       2800 programs, about 56000 runs on x86_64, rv32i, rv32i-qemu and
+       rv32i-fpga in 5 option sets, deep recursion panics 'frame overflow'
+       alike on every target; an emulator build that faults between the
+       variables and the stack limit, with the smallest '--vars' and
+       '--stack' searched for 1100 programs, no access past a limit;
+       about 15 hand-written probes; a note on the round 465 item
+    => design: the 'name_in_initializer' enum gone, derived from the
+       keyword ('is_dat_'); the early return of 'deduce_whole_array_copy'
+       covered by the general path; 'deduce_declaration' inlined into its
+       one caller (-21 lines); a note on the round 620 item; 8 candidates
+       kept
+    => newcomer walk: about 80 functions, no defect; the comments of
+       'emit_target_setup' (two merged) and 'constant_arith::combine';
+       README 1.6.1 (zeroed remaining elements, the begin and end of a
+       check, a lower bound covered by the unsigned upper bound); the
+       tutorial: a shift count is an element and may not be wider
+    => round not clean: a design change (clean count 0)
 [x] easy: round 647 (2026-12-16, bug hunt: storage shared between names;
     design: the tokenizer and the parse layer; newcomer walk of an
     insertion sort of records through a 'noinline' function on x86_64)

@@ -78,7 +78,8 @@ class machine_rv32i_bare_metal : public machine_rv32i {
     // no operating system sets up a stack, it grows down from the end of
     // memory
     auto emit_target_setup() -> void override {
-        // the comment prints the address as two 16 bit halves
+        // the comment prints the address as two 16 bit halves, 'std::format'
+        // has no digit separators
         constexpr size_t half_bits{16};
         constexpr size_t half_mask{0xffff};
 
@@ -94,8 +95,6 @@ class machine_rv32i_bare_metal : public machine_rv32i {
 
         assembler_rv32i& output{assembler()};
 
-        // 'std::format' has no digit separators so the halves are printed
-        // apart
         output.comment(0, std::format("load stack pointer to {:#x}:{:04x}",
                                       stack_top_address >> half_bits,
                                       stack_top_address & half_mask));

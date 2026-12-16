@@ -207,7 +207,7 @@ Invariants the code relies on:
    variables in the tables ('toc_tables') as it goes. Where a type or a
    size is learned from the initializer, the initializer is parsed, the
    tokenizer rewound and parsed again
-   ('initializer_declaration::deduce_declaration'). A generic definition is kept as
+   ('initializer_declaration'). A generic definition is kept as
    text and parsed again for each instance ('generics.hpp'). A function checks
    when parsed that every path through it sets its result
    ('stmt_def_func::assert_sets_result', 'ub_assigned.hpp'). An included
@@ -641,6 +641,15 @@ src: operand           an operand read as it is stored; 'src: operand with
                        inversion
 copy field 'x'         a part of an instance literal
 zero padding: 4 B      the bytes no field writes
+zero remaining elements: 9 * 1 B = 9 B
+                       the elements of an array that its declaration or
+                       literal does not list
+bounds check begin     a run-time check of '--checks' up to 'bounds check
+                       end', likewise 'shift', 'overflow', 'division' and
+                       'overlap'; 't0 lower bound covered by the unsigned
+                       upper bound' a lower bound test left out: the
+                       unsigned compare with the length fails a negative
+                       index too
 2 parts, use mov       on x86_64 a block copied or zeroed by moves; a longer
                        one is a 'rep movsb' or 'rep stosb' without the
                        comment ('takes_rep_form')
@@ -2351,7 +2360,7 @@ constants out of range, and the code the run-time checks.
 
 | class | example | how | option | tests |
 |---|---|---|---|---|
-| uninitialized read | 'var x = x', 'res' read before it is set | rejected ('toc' when it resolves a name in its own initializer, 'name_in_initializer' in 'stmt_def_var.hpp'; definite assignment of the result, 'ub_assigned.hpp', 3.10) | always | 0095, 0096, 0455, 0456, 1289-1291 |
+| uninitialized read | 'var x = x', 'res' read before it is set | rejected ('toc' when it resolves a name in its own initializer, 'initializer_declaration::with_placeholder' in 'stmt_def_var.hpp'; definite assignment of the result, 'ub_assigned.hpp', 3.10) | always | 0095, 0096, 0455, 0456, 1289-1291 |
 | an argument sharing bytes with another argument that the call writes | 'f(a, a)' with 'f' writing 'p.x' and reading 'q.x' | rejected ('stmt_call::assert_no_shared_storage', 4.2) | always | 0517, 0633, 0667 |
 | a result or a global sharing storage with an argument | 'p = f(p)' with 'f' writing its result before it reads 'p', 'f(g)' with 'f' using the global 'g' | rejected ('stmt_call::assert_no_shared_storage', 3.6, 4.2) | always | 0514-0516, 0518, 0519, 0930 |
 | a value written in parts reading a part written before it | 'p = {p.y, p.x}', 'q = {{1}, q.a[3]}', 'g = {7, gx()}' | rejected ('expr_any::assert_parts_not_clobbered' on the 'write_plan' of 'expr_type.hpp', 3.7) | always | 1590-1594, 1616, 1617, 1626 |

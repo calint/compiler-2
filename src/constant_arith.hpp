@@ -43,7 +43,8 @@ class constant_arith final {
         return combine(lhs, op, rhs, width_type);
     }
 
-    // operations whose low bits do not depend on higher bits
+    // '+', '-', '*' and the bitwise operators wrapped to the width: their low
+    // bits do not depend on higher bits
     [[nodiscard]] static auto combine(const int64_t lhs,
                                       const arithmetic_operator op,
                                       const int64_t rhs, const type& width_type)
