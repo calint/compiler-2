@@ -10,6 +10,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 656, design of the table of contents) 'type_table'
+    ('has', 'is_builtin', 'is_type_param', 'find', 'is_param') and
+    'function_table::has' still look a name up twice; 'lut::find' (round
+    656) does it once, as 'scope::find_var' and the others do now
 [ ] easy: (round 655, a walk of a matrix multiply on rv32i-qemu) the stack
     capacity check ('machine_rv32i::emit_stack_capacity_check') loads the
     stack limit as a bare decimal without a listing comment, 'li t0,
@@ -1410,6 +1414,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        instructions, 184 compiles of 23 cases differ; patch in the
        scratchpad as 'keep/r580-clobber-before-in-place.diff'); need
        approval
+    => round 656 (a walk of a bubble sort): the common case is the
+       neighbors 'swap(a[i - 1], a[i])', one index variable with two
+       constant addends, provably disjoint when no argument writes 'i';
+       accepting it needs an index step that keeps the variable and the
+       addend, compared only within one call's arguments
 [ ] easy: user decision (round 405, the vocabulary): two words for one
     thing where neither is few: 'len' (21 declarations, 'array_len')
     against 'length' (about 43, 'array_lengths'); 'ix' (38) against

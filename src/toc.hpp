@@ -399,38 +399,31 @@ class scope final {
         return this_loop().continue_label;
     }
 
-    [[nodiscard]] auto get_binding(const std::string_view name) const
-        -> const param_binding& {
+    // null when the scope binds no 'name', as a scope that is no function
+    [[nodiscard]] auto find_binding(const std::string_view name) const
+        -> const param_binding* {
 
-        return func_part().bindings.get_const_ref(name);
+        if (not func_) {
+            return nullptr;
+        }
+
+        return func_->bindings.find(name);
     }
 
-    [[nodiscard]] auto get_const(const std::string_view name) const
-        -> const const_info& {
+    [[nodiscard]] auto find_const(const std::string_view name) const
+        -> const const_info* {
 
-        return consts_.get_const_ref(name);
+        return consts_.find(name);
     }
 
-    [[nodiscard]] auto get_var(const std::string_view name) const
-        -> const var_info& {
+    [[nodiscard]] auto find_var(const std::string_view name) const
+        -> const var_info* {
 
-        return vars_.get_const_ref(name);
-    }
-
-    [[nodiscard]] auto has_binding(const std::string_view name) const -> bool {
-        return func_ and func_->bindings.has(name);
-    }
-
-    [[nodiscard]] auto has_const(const std::string_view name) const -> bool {
-        return consts_.has(name);
+        return vars_.find(name);
     }
 
     [[nodiscard]] auto has_frame() const -> bool {
         return func_ and func_->kind == func_kind::noinline;
-    }
-
-    [[nodiscard]] auto has_var(const std::string_view name) const -> bool {
-        return vars_.has(name);
     }
 
     [[nodiscard]] auto is_block() const -> bool {
@@ -1318,29 +1311,29 @@ class scope_stack final {
 
         const scope& scp{scopes_.at(index)};
 
-        if (scp.has_var(name)) {
+        if (const var_info* const variable{scp.find_var(name)}) {
             return {
-                .variable{&scp.get_var(name)},
+                .variable{variable},
                 .binding{},
                 .constant{},
                 .scope_index{index},
             };
         }
 
-        if (scp.has_binding(name)) {
+        if (const param_binding* const binding{scp.find_binding(name)}) {
             return {
                 .variable{},
-                .binding{&scp.get_binding(name)},
+                .binding{binding},
                 .constant{},
                 .scope_index{index},
             };
         }
 
-        if (scp.has_const(name)) {
+        if (const const_info* const constant{scp.find_const(name)}) {
             return {
                 .variable{},
                 .binding{},
-                .constant{&scp.get_const(name)},
+                .constant{constant},
                 .scope_index{index},
             };
         }
@@ -2103,18 +2096,14 @@ class definition_checks final {
 
         const scope& scp{scopes_.get().back()};
 
-        if (scp.has_var(name)) {
-            const var_info& existing{scp.get_var(name)};
-
+        if (const var_info* const existing{scp.find_var(name)}) {
             throw_already_defined(src_loc_tk, "variable", name,
-                                  where(existing.src_loc_tk));
+                                  where(existing->src_loc_tk));
         }
 
-        if (scp.has_const(name)) {
-            const const_info& existing{scp.get_const(name)};
-
+        if (const const_info* const existing{scp.find_const(name)}) {
             throw_already_defined(src_loc_tk, "constant", name,
-                                  where(existing.src_loc_tk));
+                                  where(existing->src_loc_tk));
         }
 
         assert_not_hiding_signature(src_loc_tk, what, name);
@@ -2169,15 +2158,15 @@ class definition_checks final {
         // note: a known 'n' of a 'foo' is a constant; a parameter hides a
         //       constant of the generic type of its method
 
-        const bool is_var{outer_scp.has_var(name)};
+        const var_info* const var{outer_scp.find_var(name)};
+        const const_info* const constant{outer_scp.find_const(name)};
 
-        if (not is_var and not outer_scp.has_const(name)) {
+        if (var == nullptr and constant == nullptr) {
             return;
         }
 
         const token& decl_tk{
-            is_var ? outer_scp.get_var(name).src_loc_tk
-                   : outer_scp.get_const(name).src_loc_tk,
+            var != nullptr ? var->src_loc_tk : constant->src_loc_tk,
         };
 
         throw compile_error{
@@ -2272,7 +2261,7 @@ class definition_checks final {
         // note: a parameter hides a constant of the generic type of its
         //       method, as in 'scope_stack::lookup'
 
-        if (not scp.has_var(name)) {
+        if (scp.find_var(name) == nullptr) {
             return "generic parameter";
         }
 
@@ -2463,7 +2452,7 @@ class toc {
         //       function scope
 
         if (kind == var_kind::param or kind == var_kind::result) {
-            assert(not t.scopes.back().has_var(var.name));
+            assert(t.scopes.back().find_var(var.name) == nullptr);
         } else {
             t.definitions.assert_name_free(var.src_loc_tk, "variable",
                                            var.name);

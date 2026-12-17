@@ -10,8 +10,8 @@
 
 // a table of values by name in the order they were put, looked up by a hash
 // index: a scope or a program-wide table (functions, types) may hold tens of
-// thousands of names; a name is put once and looked up only when it is in the
-// table
+// thousands of names; a name is put once, 'find' asks for any name, the 'get'
+// methods only for one in the table
 template <class T> class lut final {
     std::vector<T> values_;
     // the index in 'values_' of each name; a lookup copies the name, which
@@ -19,6 +19,17 @@ template <class T> class lut final {
     std::unordered_map<std::string, size_t> index_;
 
   public:
+    // null when 'key' is not in the table
+    [[nodiscard]] auto find(const std::string_view key) const -> const T* {
+        const auto it{index_.find(std::string{key})};
+
+        if (it == index_.end()) {
+            return nullptr;
+        }
+
+        return &values_.at(it->second);
+    }
+
     // note: for clarity, 'get_const_ref' instead of overloading 'get_ref'
     [[nodiscard]] auto get_const_ref(const std::string_view key) const
         -> const T& {

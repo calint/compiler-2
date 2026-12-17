@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 656 (2026-12-17, bug hunt: generic record types and
+    generic functions together; design: the table of contents; newcomer
+    walk of a bubble sort with a generic 'swap' on rv32i-fpga with
+    '--versions=nested')
+    => bug hunt: no defect; a generator emitting each program generic and
+       written out by hand (instances holding instances and arrays of
+       them, renamed and swapped parameters, methods using 'n', generic
+       functions written and deduced, methods with type parameters of
+       their own, 'let', 'dat' and globals): 5100 programs, about 36000
+       runs on x86_64, rv32i and rv32i-fpga in several option sets, no
+       difference, and listings equal but for near and far branches; 1500
+       programs inline against 'noinline'; a model of deduction (2100
+       calls); 4200 token mutants; about 120 hand-written probes; tests
+       9040 and 9041; README 2.10.2 says what is computed in the default
+       type is a destination for deduction
+    => design: 'lut::find'; a scope finds a variable, constant or binding
+       in one lookup ('find_var', 'find_const', 'find_binding' for the
+       pairs of 'has_' and 'get_'), the special case outside a function
+       gone; 12 candidates kept; an item ('type_table' and
+       'function_table' look up twice)
+    => newcomer walk: about 85 functions, no defect; README 3.5 (two
+       run-time indexes 'arr[i - 1]' and 'arr[i]' may alias) and 1.6.1
+       ('set array index', 'const n = 8'); the tutorial shows
+       'swap(a[i - 1], a[i])' rejected; the comment of 'may_overlap'; a
+       note on the round 402 item
+    => round not clean: a design change (clean count 0)
 [x] easy: round 655 (2026-12-17, bug hunt: record and array values;
     design: function definitions; newcomer walk of a 4 by 4 matrix
     multiply returning a record from a 'noinline' function on rv32i-qemu)

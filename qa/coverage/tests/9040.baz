@@ -1,0 +1,60 @@
+# a 'let' and a 'dat' of a generic type holding an array of instances of
+# another, read by inline and noinline generic functions over the array and by
+# methods; the length of an instance's array as a constant array size and
+# 'foo' count
+
+type box<T type, n> {a T[n], len}
+type b3 = box<i16, 3>
+type shelf<B type, k> {tag i8, items B[k], head B}
+type s2 = shelf<b3, 2>
+
+let ls = s2{1, {{{1, 2, 3}, 4}, {{5}, 6}}, {{7, 8, 9}, 10}}
+dat ds = s2{2, {{{1, 2, 3}, 4}, {{5}, 6}}, {{7, 8, 9}, 10}}
+
+func box.sum() res {
+    res = 0
+    foo self.a {
+        res = res + int(e)
+    }
+}
+
+func count<B type>(xs B[]) res {
+    res = 0
+    foo xs {
+        res = res + e.sum() + e.len
+    }
+}
+
+func noinline count_noinline<B type>(xs B[]) res {
+    res = 0
+    foo xs {
+        res = res + e.sum() + e.len
+    }
+}
+
+func shelf.total() res {
+    res = count(self.items) + self.head.sum() + self.tag
+}
+
+func lengths<B type>(b B) res {
+    let c = array_length(b.a)
+    var t = i8[c + 1]
+    res = array_length(t)
+    foo b.a, c - 1 {
+        res = res + 10
+    }
+}
+
+func main() {
+    var r = ls.total() + ds.total() + count(ls.items) + count_noinline(ds.items)
+    r = r + count_noinline(ls.items)
+    foo ls.items {
+        r = r + e.sum()
+    }
+    var copy = ls
+    copy.tag = 2
+    if copy == ds {
+        r = r + 1000
+    }
+    exit((r + lengths(ls.head)) % 256)
+}

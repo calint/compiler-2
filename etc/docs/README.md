@@ -653,6 +653,11 @@ zero padding: 4 B      the bytes no field writes; 'zero remaining fields
 zero remaining elements: 9 * 1 B = 9 B
                        the elements of an array that its declaration or
                        literal does not list
+set array index        an index computed into a register, then its
+                       bounds check if any
+const n = 8            a 'let' whose value is known at compile time, also
+                       a constant parameter of a generic type and the
+                       length 'n' of a 'foo'; it has no storage
 bounds check begin     a run-time check of '--checks' up to 'bounds check
                        end', likewise 'shift', 'overflow', 'division' and
                        'overlap'; 't0 lower bound covered by the unsigned
@@ -1197,6 +1202,11 @@ order. The examples use 'make' and 'same' from the start of 2.10 and a type
    call, so there is nothing to take it from; nor has 'var c = k + make(2)',
    whose type is that of its list, known only after the list is parsed.
 
+   What is computed in the default type (chapter 8, item 1) is a
+   destination of that type: the code of 'exit', an index and the count of
+   a 'foo', a bulk operation or an io built-in, e.g. 'a[make(2)]' is
+   'make<int>' (9041).
+
    A 'bool' destination is a condition, whose operands have no destination;
    a call of a generic function or method that is the whole value is looked
    for ahead and takes the destination, e.g. 'b = make(2)' and 'b = t.to()'
@@ -1433,6 +1443,8 @@ Examples:
     different constant indexes                        => disjoint
 'arr[1]' and 'arr[i]'
     run-time index                                    => may alias
+'arr[i - 1]' and 'arr[i]'
+    run-time indexes, their values are not compared   => may alias
 'es' and 'es[i].other'
     the first path ran out                            => may alias
 ```

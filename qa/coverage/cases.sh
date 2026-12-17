@@ -9132,3 +9132,10 @@ SRC=8643 && OPTS="--checks=overflow,line" COMPERR
 # of an element, an array of instances or of a generic type instance, and to
 # a method with type parameters of its own
 SRC=8670 && EXP=16 && RUN
+# a 'let' and a 'dat' of a generic type holding an array of instances, read by
+# inline and noinline generic functions and methods; an instance's array
+# length as a constant array size and 'foo' count
+SRC=9040 && EXP=167 && RUN
+# the code of 'exit', an index and the count of a 'foo' and of a bulk operation
+# deduce the type parameter of a result 'res T' as the default type
+SRC=9041 && EXP=4 && RUN

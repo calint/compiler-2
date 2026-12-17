@@ -178,8 +178,7 @@ struct storage_path {
         return root.is_same(other.root) and path.is_same(other.path);
     }
 
-    // true when both may name the same bytes, a read of other bytes or of
-    // another variable is not
+    // true when both may name the same bytes
     [[nodiscard]] auto may_overlap(const storage_path& other) const -> bool {
         return root.is_same(other.root) and path.overlaps(other.path);
     }

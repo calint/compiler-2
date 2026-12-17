@@ -943,6 +943,9 @@ func checks() {
 #   calls where the result and the arguments may share storage with each
 #   other are rejected, unless two arguments are both read-only; a global
 #   that the function uses counts as an argument
+#   'swap(a[i - 1], a[i])' with 'mut' parameters is rejected too: two
+#   run-time indexes of one array may name the same element, pass one
+#   through a temporary variable
 #   'f(a[i], h(i))' with 'h' writing 'i' is rejected too: evaluation is left
 #   to right and a later call may change what an earlier argument read
 
