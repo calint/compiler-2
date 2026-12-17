@@ -29,7 +29,7 @@
 // e.g. 'dat x = i32(0)': the initializer is parsed like the one of a 'var',
 // then folded at the parse into an 'elem' tree of constants, a value that is
 // not constant is rejected; the tree is emitted as typed data lines such as
-// 'dd 2, 3, 5, 7', where the 'write_plan' of a 'var', made at compile time,
+// 'dd 2, 3, 5, 7', while the 'write_plan' of a 'var', made at compile time,
 // packs constant elements into bytes; the data ends below the variables, so a
 // 'dat' is addressed from their base like a global
 // ('storage_layout::place_dat')

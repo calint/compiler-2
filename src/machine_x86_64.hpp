@@ -732,9 +732,7 @@ class machine_x86_64 final : public machine {
             mov(site, product, factor);
         } else {
             const operand reg{
-                alloc_scratch_register(site,
-                                       builtin_type_for_size_bytes(
-                                           product.type_ref().size_bytes())),
+                alloc_scratch_register(site, product.type_ref()),
             };
 
             mov(site, reg, product);
@@ -1493,13 +1491,17 @@ class machine_x86_64 final : public machine {
                                    : std::nullopt,
         };
 
-        operand qword_divisor{divisor};
+        const bool needs_register{
+            divisor.is_immediate() or
+                divisor.type_ref().size_bytes() != size_qword_,
+        };
 
-        if (divisor.is_immediate() or
-            divisor.type_ref().size_bytes() != size_qword_) {
+        const operand qword_divisor{
+            needs_register ? alloc_scratch_register(site, default_type())
+                           : divisor,
+        };
 
-            qword_divisor = alloc_scratch_register(site, default_type());
-
+        if (needs_register) {
             mov(site, qword_divisor, divisor);
         }
 
@@ -1521,8 +1523,7 @@ class machine_x86_64 final : public machine {
         const operation_scope scope{*this};
 
         const operand reg{
-            alloc_scratch_register(site, builtin_type_for_size_bytes(
-                                             dst_op.type_ref().size_bytes())),
+            alloc_scratch_register(site, dst_op.type_ref()),
         };
 
         mov(site, reg, src_op);

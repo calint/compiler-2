@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 651, design of the x86_64 backend) 'store_bytes' falls
+    back to immediates at any size when a bulk register is held, while
+    'copy_block' and 'zero' ('takes_rep_form') force the rep form past
+    twice 'rep_form_instructions_' and then give a compile error; one
+    policy for the three, chosen after measuring how often each case
+    occurs (either choice changes behavior or listings)
 [ ] easy: (round 649, a walk of a word counter) the listing of 'read' and
     'write' comments the descriptor ("src: folded constant '0'") but not
     the buffer address, the byte count or the start ('lea rsi, [rbp]',
@@ -273,14 +279,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
 [ ] easy: (round 631, design of the front end) 'print_source_line' could
     take the start of a line from 'source_files' now that it owns the line,
     and 'line_at' in 'main.cpp' would go; not measured
-[ ] easy: (round 630, design of the x86_64 backend) in
-    'emit_signed_divide' the 'operand qword_divisor{divisor}' is reassigned;
-    a 'const bool' for the widening and a ternary keep it 'const'
-[ ] easy: (round 630, design of the x86_64 backend) 'emit_through_register'
-    and the scratch path of 'emit_multiply' allocate with
-    'builtin_type_for_size_bytes(x.type_ref().size_bytes())'; if only the
-    size matters they could pass the operand's type; check what
-    'alloc_scratch_register' does with the type (the register report)
 [ ] easy: (round 630, a walk of initializer lists) the "zero remaining
     elements" comment of an element list points at the first listed element
     while the zero of a field points at its '{' ('rec{{1, 2, 3}}' stores at
@@ -944,6 +942,14 @@ is the test 'qa/coverage/tests/NNNN.baz'
     7 of 9 mutants caught (the eighth by tests 5460 and 5461 now); a new
     file in 'qa/fuzz'; kept in the session scratchpad as 'keep-alias/'
     => checked (2026-11-26): the generator is lost with the scratchpad
+[p] easy: (round 651, bug hunt of globals) need approval: a fuzzer
+    'qa/fuzz/fuzz-globals.py' with a by-reference model: global 'var',
+    'dat' and 'let' of every kind with initializers from earlier globals,
+    arguments bound to globals the body also touches, the bulk and I/O
+    built-ins with globals as index, start and count, calls inside lists,
+    loops; 65000 programs (7 builds each) and 6300 layout programs near
+    the rv32i offset limits found nothing; about 80 programs a second
+    with 14 jobs; a new file; kept in '/tmp/r651a-scratch/gen.py'
 [p] easy: (round 465, bug hunt of frames) need approval: a fuzzer of
     'noinline' recursion with a model (records and arrays by value and
     'mut', methods, results of a type, panics from the deepest frame)

@@ -621,7 +621,9 @@ have labels of their own.
 The comment lines say what was compiled and how:
 
 ```text
-bind x -> 3            a parameter of an inlined body names its argument
+bind x -> 3            a parameter of an inlined body names its argument;
+                       '(address: r15 + r14)' after it the address the
+                       call computed for the argument (6.5)
 src: operand           an operand read as it is stored; 'src: operand with
                        unary ops' its '-' and '~' applied in a register;
                        'src: negated operand' a '-b' read as it is stored,

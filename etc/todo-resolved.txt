@@ -1,6 +1,43 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 651 (2026-12-17, bug hunt: globals and their
+    initializers; design: the x86_64 backend; newcomer walk of a
+    reverse-Polish calculator over a 'dat' of tokens with a stack record
+    and 'mut' methods on rv32i-qemu)
+    => bug hunt: no defect; a generator with a by-reference model (global
+       'var', 'dat' and 'let' of every kind, initializers from earlier
+       globals, inline, 'noinline', methods and generic instances with
+       arguments bound to globals the body touches, the bulk and I/O
+       built-ins with globals as index, start and count): 65000 programs,
+       7 builds each on x86_64, rv32i-fpga and rv32i or rv32i-qemu, some
+       with the asan build, 0 mismatches; 6300 layout programs near the
+       rv32i offset limits with '--vars', '--stack' and '--memory' at the
+       smallest fit; about 70 hand-written probes; a '[p]' item for the
+       generator
+    => design: the backend is close to minimal; two round 630 items done
+       (the operand's own type for a scratch register, a const
+       'qword_divisor'), cleanups and no design change; 11 candidates
+       kept; an item ('store_bytes' against 'takes_rep_form')
+    => newcomer walk: about 130 functions, no defect; README 1.6.1 (the
+       computed address after a binding); the class comment of
+       'stmt_def_dat'
+    => round clean: no defect fixed, no design change (clean count 2):
+       the loop ends
+[x] easy: (round 630, design of the x86_64 backend) in
+    'emit_signed_divide' the 'operand qword_divisor{divisor}' is reassigned;
+    a 'const bool' for the widening and a ternary keep it 'const'
+    => done (2026-12-17, round 651): 'needs_register' and a ternary keep
+       'qword_divisor' const; listings unchanged
+[x] easy: (round 630, design of the x86_64 backend) 'emit_through_register'
+    and the scratch path of 'emit_multiply' allocate with
+    'builtin_type_for_size_bytes(x.type_ref().size_bytes())'; if only the
+    size matters they could pass the operand's type; check what
+    'alloc_scratch_register' does with the type (the register report)
+    => done (2026-12-17, round 651): the type only sizes the register name
+       ('make_register_operand') and rides on the operand, the register
+       report reads the name; both pass the operand's type; listings
+       unchanged
 [x] easy: round 650 (2026-12-17, bug hunt: index expressions and their
     bounds checks; design: the code versions; newcomer walk of a cellular
     automaton on an 8 by 8 grid on rv32i-fpga)
