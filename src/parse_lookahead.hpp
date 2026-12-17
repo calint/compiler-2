@@ -115,7 +115,8 @@ inline auto assert_no_value_operator(const tokenizer& tz,
     const token next_tk{tz.peek_token()};
 
     if (next_tk.is_text("not")) {
-        throw_not_makes_condition(next_tk, what);
+        throw compile_error{
+            next_tk, std::format("'not' makes a condition, not {}", what)};
     }
 
     if (tz.peek_char_after_whitespace() == '(') {

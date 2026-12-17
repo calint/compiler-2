@@ -510,16 +510,6 @@ throw_instance_literal_not_operand(const token& tk,
                                         in_quotes(name), in_quotes(name))};
 }
 
-// a 'not' where 'what' is expected, e.g. the 'not' of 'q = not b' for "an
-// instance of 'pt'"
-[[noreturn]] inline auto throw_not_makes_condition(const token& not_tk,
-                                                   const std::string_view what)
-    -> void {
-
-    throw compile_error{not_tk,
-                        std::format("'not' makes a condition, not {}", what)};
-}
-
 // a second definition of 'name' in its namespace, e.g. the second 'x' of
 // 'type p { x i8, x i8 }'; 'kind' names it, e.g. "field", 'existing_where'
 // is where the first one is ('parse_toc::where')

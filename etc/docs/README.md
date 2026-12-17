@@ -629,7 +629,9 @@ src: operand           an operand read as it is stored; 'src: operand with
                        overflow check); 'src: folded constant' a
                        value known at compile time, with the source of the
                        constants merged into it, e.g. '+ 3 + 5'; 'src:
-                       expression' one computed first
+                       expression' one computed first; 'r15 = (a + b)'
+                       then '= expression' a first element computed in
+                       the destination
 ? a < b                a condition, then each element of it at its 'cmp'
                        label; 'shorthand:' an operand alone, tested as
                        '!= 0', copied when it is not inverted and ends a
@@ -660,7 +662,11 @@ address of argument 'a' to parameter 'p'
 allocate scratch register -> r15, free scratch register r15
                        the registers a step holds; the free of an
                        address register may stand above the load that
-                       reads it (6.7); 'named register rdi' one an
+                       reads it (6.7); a step names the register it was
+                       given, also when the load into it was turned into
+                       a load into the register the next operation reads,
+                       e.g. 'r14 % 10' with the dividend loaded into 'rax'
+                       ('move_consumed'); 'named register rdi' one an
                        instruction requires, e.g. an argument of 'read';
                        'backend register rbx' one the backend holds
                        itself, the variables base or the frame base of a

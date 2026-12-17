@@ -341,7 +341,8 @@ class stmt_builtin_io final : public statement {
 
         // an argument whose type, which its first element decides, is not
         // wider than 'i32' is computed at 'i32', e.g. 'i32(-2)' is the
-        // sector 2^32 - 2
+        // sector 2^32 - 2; the routines read the whole register, and on
+        // x86_64 a write of 'i8' or 'i16' leaves its upper bits as they were
         const operand first_reg{
             first_type.is_wider_than(i32_type)
                 ? descriptor

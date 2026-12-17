@@ -376,6 +376,8 @@ class program final {
         }
     }
 
+    // the dats at the offsets the data table gave them, then the storage of
+    // the variables
     static auto emit_data_section(compile_toc& tc) -> void {
         machine& x{tc.machine()};
 

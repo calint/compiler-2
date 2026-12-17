@@ -10,6 +10,18 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 649, a walk of a word counter) the listing of 'read' and
+    'write' comments the descriptor ("src: folded constant '0'") but not
+    the buffer address, the byte count or the start ('lea rsi, [rbp]',
+    'mov rdx, 64', 'inc rsi', 'sal rdx, 1' for an 'i16' count); comments
+    such as "rsi = address of 'buf'", "rdx = 64 * 1 B" in
+    'stmt_builtin_io::compile_arguments' and 'move_to_*_start' (listings
+    change)
+[ ] easy: (round 649, a walk of a word counter) a run-time range check
+    prints one "lower bound" comment above the sign tests of both the
+    start and the count ('test r15, r15; js ...; test rdx, rdx; js ...');
+    one comment per tested value in 'machine_x86_64::emit_bounds_check'
+    ('plan.sign_tested') (listings change)
 [ ] easy: (round 645, a walk of a generic stack) the temporaries of a call
     are named by the byte offset of the call token ('temporary_name' in
     'ident_info.hpp'), e.g. "call-arg-460-1: i32 (4 B @ [s0 - 2004])" for

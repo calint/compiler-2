@@ -39,7 +39,6 @@
 //
 //   'stmt_call'       parses the call, prints its source and hands it to one
 //                     of the compilers (last in the file, it uses the others)
-//   'missing_argument_text', 'missing_delimiter_text',
 //   'throw_not_array_argument', 'named_argument_type',
 //   'parse_array_param_argument'
 //                     free functions that 'generic_call' and 'stmt_call'
@@ -79,25 +78,6 @@
 // the formatter sorts the functions of a class by name, so the comment above
 // each class lists them in the order they run
 //
-
-// the argument numbered 'number', counted from 1 without a receiver, is
-// missing, the ')' is where it would start
-[[nodiscard]] inline auto missing_argument_text(const size_t number,
-                                                const std::string_view param)
-    -> std::string {
-
-    return std::format("expected argument {} ({})", number, in_quotes(param));
-}
-
-// the argument numbered 'number', counted from 1 without a receiver, lacks
-// the ',' before it
-[[nodiscard]] inline auto missing_delimiter_text(const size_t number,
-                                                 const std::string_view param)
-    -> std::string {
-
-    return std::format("expected ',' before argument {} ({})", number,
-                       in_quotes(param));
-}
 
 [[noreturn]] inline auto throw_not_array_argument(const token& src_loc_tk,
                                                   const std::string_view source,
@@ -2534,11 +2514,12 @@ class stmt_call final : public statement {
             };
 
             // otherwise the missing argument is reported as a parse error of
-            // the parameter's type
+            // the parameter's type, at the ')' where it would start
             // e.g. 'f()' of 'func f(x)'
             if (tz.peek_char_after_whitespace() == ')') {
                 throw compile_error{tz,
-                                    missing_argument_text(i + 1, param_name)};
+                                    std::format("expected argument {} ({})",
+                                                i + 1, in_quotes(param_name))};
             }
 
             if (i != 0) {
@@ -2638,7 +2619,8 @@ class stmt_call final : public statement {
                                  const std::string_view param_name) -> void {
 
         const std::string message{
-            missing_delimiter_text(arg_index + 1, param_name),
+            std::format("expected ',' before argument {} ({})", arg_index + 1,
+                        in_quotes(param_name)),
         };
 
         const token delimiter_tk{tz.expect_char_token(',', message)};
