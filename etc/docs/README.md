@@ -671,7 +671,10 @@ zero loop of 4-byte accesses: start word aligned
                        on rv32i a block of known size zeroed, copied or
                        compared in a loop of its widest access, after
                        narrower ones if any, e.g. 'after a 3 B head', and
-                       where each address starts in its word
+                       where each address starts in its word; '4-byte
+                       accesses: both addresses 4-byte aligned, type 1-byte
+                       aligned' the width of a run-time count's loop and
+                       what allows it, the known addresses or the type
 address of argument 'a' to parameter 'p'
                        a slot of the frame of a noinline call (4.1),
                        'result address in callee frame' the slot of its
@@ -838,7 +841,7 @@ The front end holds registers, the backend names and picks them
 4. An inlined body compiles with the registers of its caller held, so a deep
    chain of inlined calls can run out where the same body as noinline does
    not. The check of a body without its calls (1.5) starts from the registers
-   a noinline body starts with ('machine::noinline_body_pool': the backend's
+   a noinline body starts with ('machine::begin_dry_run_body': the backend's
    own, the variables base and the frame base), so its verdict does not
    depend on the code around it; skipped code keeps the registers held where
    it stands (1.5.1). A noinline body has one register fewer than 'main',

@@ -283,9 +283,9 @@ class bulk_operands final {
                                                 array_count),
             };
 
-            // 'checked' is a run-time start, which the walk of the address
-            // checked not to be negative, else the count, checked when an
-            // earlier range tested its sign; the flag of the count needs a
+            // 'checked' is known not to be negative when it is a run-time
+            // start, which the walk of the address checked, or a count whose
+            // sign an earlier range tested; the flag of the count needs a
             // range with a count ('machine::check_bounds')
             if (range) {
                 range->checked_lower_checked =

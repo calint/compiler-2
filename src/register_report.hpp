@@ -261,13 +261,11 @@ class register_reporter final {
     [[nodiscard]] auto peak_report() const -> std::vector<std::string> {
         const machine& x{machine_.get()};
 
-        const register_trace& trace{x.state_.trace};
-
-        if (not trace.is_enabled()) {
+        if (not x.options().register_report) {
             return {};
         }
 
-        const register_trace::peak_use& peak{trace.peak()};
+        const register_trace::peak_use& peak{x.state_.trace.peak()};
 
         std::vector<std::string> lines{
             report_lines("register use at the peak", peak.allocations,

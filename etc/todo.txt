@@ -10,6 +10,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 658, hunt of bool and let) an integer literal where a
+    'bool' is needed ('b = 1', 'fb(1)') gives "'1' of type 'i64' is not a
+    'bool', compare it, e.g. '1 != 0'"; for a literal or constant the hint
+    could be 'true' or 'false' (the type named is the round 444 item)
 [ ] easy: (round 657, hunt of malformed source) a backslash continuation
     followed by trailing spaces or tabs (an editor adding trailing
     whitespace) gives "unterminated string" at the opening quote; a hint
@@ -45,6 +49,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     t2, t1, 2; sub t1, t2, t1; slli t1, t1, 2' unexplained, where a bulk
     count gets "elements to bytes (N bytes/element)"; a comment such as
     "t1: index to bytes (12 bytes/element)" (listings change)
+    => round 658: 'machine_rv32i::load_bulk_operation' writes "t3:
+       elements to bytes (1 bytes/element)" for 1-byte elements, where
+       nothing is scaled; one wording for both, none at size 1
 [ ] easy: (round 652, design of identifiers and access paths)
     'stmt_identifier::resolve_path' keeps the info of the step with
     'is_last', but the walk's last visit is always the last element, so
@@ -982,6 +989,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
     7 of 9 mutants caught (the eighth by tests 5460 and 5461 now); a new
     file in 'qa/fuzz'; kept in the session scratchpad as 'keep-alias/'
     => checked (2026-11-26): the generator is lost with the scratchpad
+[p] easy: (round 658, bug hunt of bool and let) need approval: two
+    fuzzers in 'qa/fuzz': a model of bools and 'let' snapshots with
+    padding checked through a frame filled with -1, and a differential of
+    bool conversions and conditions in five spellings (folded 'let',
+    'var', inlined with constant and variable arguments, 'noinline');
+    36600 and 7600 programs found nothing, 2 of 2 mutants caught; new
+    files; kept in '/tmp/r658a-scratch' ('gen.py', 'gen2.py')
 [p] medium: (round 657, a walk of a fixed-point square root) user
     decision, need approval: '* / %' bind looser than '<< >> & | ^', so
     '(x & 0xffff) * 10000 >> 16' is '(x & 0xffff) * (10000 >> 16)' and

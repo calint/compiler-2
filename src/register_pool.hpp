@@ -121,7 +121,8 @@ class register_pool final {
 };
 
 // the inlined calls being compiled and the busiest use of registers so far,
-// collected for the report of the use of registers
+// collected for the report of the use of registers; the machine records the
+// allocations only when the report is asked for, see 'push_allocation'
 class register_trace final {
   public:
     // a body compiled in place of its call, or one of its own
@@ -146,7 +147,6 @@ class register_trace final {
     };
 
   private:
-    bool enabled_{};
     std::vector<frame> frames_;
     peak_use peak_{};
 
@@ -169,7 +169,7 @@ class register_trace final {
 
         // a build that holds no register has its peak in its first frame,
         // 'main', not in the global initializers
-        if (enabled_ and peak_.held == 0 and peak_.frames.empty()) {
+        if (peak_.held == 0 and peak_.frames.empty()) {
             peak_.frames = frames_;
         }
     }
@@ -179,8 +179,6 @@ class register_trace final {
     [[nodiscard]] auto current_frame_index() const -> size_t {
         return frames_.empty() ? 0 : frames_.size() - 1;
     }
-
-    auto enable() -> void { enabled_ = true; }
 
     // the frame that ends, with what it held, see 'register_call_log'
     [[nodiscard]] auto end_frame() -> frame {
@@ -193,16 +191,10 @@ class register_trace final {
         return frames_;
     }
 
-    [[nodiscard]] auto is_enabled() const -> bool { return enabled_; }
-
     [[nodiscard]] auto peak() const -> const peak_use& { return peak_; }
 
     // 'pool' has just got a register
     auto record_allocation(const register_pool& pool) -> void {
-        if (not enabled_) {
-            return;
-        }
-
         record_own_use(pool);
         record_peak(pool);
     }

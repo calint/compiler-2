@@ -294,7 +294,11 @@ class machine {
         // the count is known not to be negative, e.g. checked for the first
         // array of a copy
         bool count_lower_checked{};
+        // the limit of the value tested: the array length, less the constant
+        // part of a range ('up_to')
         size_t array_count{};
+        // the value tested may equal the limit: a count, a start or the end
+        // 'checked + count' of a range, unlike an index
         bool allow_end{};
 
         //
@@ -450,7 +454,7 @@ class machine {
         ~register_trace_scope() {
             register_trace::frame ended{machine_.state_.trace.end_frame()};
 
-            if (machine_.state_.trace.is_enabled()) {
+            if (machine_.options().register_report) {
                 machine_.call_log_.add_frame(std::move(ended));
             }
         }
@@ -781,10 +785,6 @@ class machine {
         // a check the target cannot honor is off, e.g. x86_64 has no stack
         // bound
         options_.checks.stack = options.checks.stack and is_stack_bounded();
-
-        if (options.register_report) {
-            state_.trace.enable();
-        }
     }
 
     machine(const machine&) = delete;
@@ -1056,13 +1056,16 @@ class machine {
     }
 
     // the body of a function that a dry run checks starts from the registers
-    // of a 'noinline' body, as 'begin_noinline_body' does for an emitted one,
-    // so the registers that the code around the dry run holds do not make it
-    // run out; the dry run puts them back
+    // of a 'noinline' body, the backend's own: the variables base, held from
+    // 'start', and the frame base, held by 'begin_noinline_body'; so the
+    // registers that the code around the dry run holds do not make it run
+    // out; the dry run puts them back
     auto begin_dry_run_body() -> void {
         assert(state_.is_dry_run);
 
-        state_.registers = noinline_body_pool();
+        state_.registers = {};
+        reserve_backend_register(variables_base_register());
+        reserve_backend_register(frame_base_register());
     }
 
     // the code emitted up to 'end_noinline_body' is a body of 'function':
@@ -1110,7 +1113,7 @@ class machine {
         //       one the load of the result overwrites after the call
         const std::vector<std::string_view> saved{registers_saved_by_call()};
 
-        if (state_.trace.is_enabled()) {
+        if (options_.register_report) {
             call_log_.add_noinline_call({
                 .call_site_tk{site.src_loc_tk},
                 .name{std::string{name}},
@@ -2621,30 +2624,20 @@ class machine {
         return tested;
     }
 
-    // the registers the backend holds itself in a 'noinline' body: the
-    // variables base and the frame base
-    [[nodiscard]] auto noinline_body_pool() const -> register_pool {
-        register_pool pool;
+    // the number of scratch registers a 'noinline' body can use, which holds
+    // the variables base and the frame base from its start
+    [[nodiscard]] auto noinline_body_register_count() const -> size_t {
+        size_t count{scratch_registers().size()};
 
         for (const std::string_view name :
              {variables_base_register(), frame_base_register()}) {
 
-            pool.push({
-                .index{pool_index(name)},
-                .src_loc_tk{},
-                .indent{},
-                .holder{register_pool::holder_kind::backend},
-                .frame{},
-            });
+            if (is_scratch_register(pool_index(name))) {
+                --count;
+            }
         }
 
-        return pool;
-    }
-
-    // the number of scratch registers a 'noinline' body can use, which holds
-    // the variables base and the frame base from its start
-    [[nodiscard]] auto noinline_body_register_count() const -> size_t {
-        return scratch_register_count(noinline_body_pool().allocations());
+        return count;
     }
 
     // the index of 'register_name', which names a register
@@ -2670,7 +2663,7 @@ class machine {
     }
 
     // scratch, named and backend allocations share one stack, each is
-    // recorded for the report of the use of registers
+    // recorded for the report of the use of registers when it is asked for
     auto push_allocation(const emit_site site,
                          const std::string_view register_name,
                          const register_pool::holder_kind holder) -> void {
@@ -2690,7 +2683,9 @@ class machine {
             .frame{state_.trace.current_frame_index()},
         });
 
-        state_.trace.record_allocation(state_.registers);
+        if (options_.register_report) {
+            state_.trace.record_allocation(state_.registers);
+        }
     }
 
     // an error that the registers ran out or are held by a value, with how the

@@ -317,7 +317,7 @@ class stmt_identifier final : public statement {
         // checks a trailing '+ c' or '- c' is left out and returned for the
         // displacement, e.g. 'ix + 1' compiles 'ix' and returns 1; otherwise
         // the whole index is compiled, checked when bounds checks are on, and
-        // 0 returned
+        // 0 returned; 'is_range' accepts the end, where an empty range starts
         [[nodiscard]] auto compile_index(const expr_any& index_expr,
                                          const operand& index_register,
                                          const array_shape& shape,

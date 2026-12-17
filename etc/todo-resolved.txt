@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 658 (2026-12-17, bug hunt: 'bool' values and 'let' as a
+    read-only value; design: the register bookkeeping; newcomer walk of a
+    run-length encoder and decoder through 'noinline' functions on
+    rv32i-qemu)
+    => bug hunt: no defect; a generator with a model (bools in padded
+       records, arrays, instances and globals, from comparisons,
+       'arrays_equal', record '==', calls and methods; 'let' snapshots of
+       scalars, records, arrays and results checked unchanged later; a
+       frame filled with -1 first): 36600 programs, 424300 runs on x86_64,
+       rv32i-fpga and rv32i or rv32i-qemu in up to 5 option sets; a
+       differential of bool conversions and conditions in five spellings
+       (7600 programs); 0 mismatches; 2 of 2 mutants caught; about 90
+       hand-written probes (every path that could write a 'let' is
+       rejected); an item (the hint for an integer where a 'bool' is
+       needed) and a '[p]' item for the generators
+    => design: 'register_trace::enabled_' removed, the machine reads
+       '--report=registers' from its options; 'noinline_body_pool' removed,
+       a dry-run body reserves its two bases through
+       'reserve_backend_register', so every allocation goes through
+       'push_allocation' (-19 lines); 12 candidates kept
+    => newcomer walk: about 75 functions, no defect; the comments of
+       'bounds_range' ('array_count', 'allow_end'), 'compile_index',
+       'add_signature_vars' and 'range_of'; README 1.6.1 (the loop of a
+       run-time count); a note on the round 653 item
+    => round not clean: a design change (clean count 0)
 [x] easy: round 657 (2026-12-17, bug hunt: programs split across files
     and malformed or unusual source; design: the built-in statements as a
     family; newcomer walk of a fixed-point square root by Newton's

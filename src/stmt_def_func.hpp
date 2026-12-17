@@ -861,9 +861,9 @@ class stmt_def_func final : public statement {
 
     // the result and the parameters in the order of 'frame_slots', placed by
     // 'placement_of'; one array length per array parameter, none where no
-    // call gives it: in the parse and in 'check_body' none is known, in a
-    // body that a call in 'check_body' asks for by passing an array
-    // parameter on that one is unknown, e.g. 'len.u.8'
+    // call gives it: in the parse and in 'check_body' none is known; a call
+    // in 'check_body' that passes an array parameter on asks for a body with
+    // that length unknown, e.g. 'len.u.8'
     auto add_signature_vars(
         toc& tc, const var_access& access,
         const std::span<const std::optional<size_t>> array_lengths) const
