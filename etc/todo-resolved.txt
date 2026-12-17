@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 657 (2026-12-17, bug hunt: programs split across files
+    and malformed or unusual source; design: the built-in statements as a
+    family; newcomer walk of a fixed-point square root by Newton's
+    iteration on x86_64)
+    => bug hunt: no defect; truncation at every byte of 'prog.baz' (also
+       CRLF, tabs, rv32i-fpga, asan) and of every roome file, up to 60 cuts
+       of every test with asan (about 250000 runs); 19642 whitespace
+       variants of the tests with '--reproduce-source'; about 50000 byte
+       mutants (CR, NUL, BOM, broken UTF-8, quotes, 'include'); includes
+       nested, diamond, cyclic, repeated, by odd paths, missing,
+       unreadable and empty, clashes across files, the include chain of
+       each error; listings equal from 7 paths; no crash, hang, assert or
+       unlocated error; an item (trailing whitespace after a continuation)
+       and a note on the round 637 item
+    => design: 'read' and 'write' without a count take the buffer's
+       length as a constant always, 0 when unknown in a body checked
+       without its calls; 'compile_count' gone (-13 lines); 8 candidates
+       kept
+    => newcomer walk: about 78 functions, no defect; the comment of
+       'emit_signed_divide' (every width divides at 64 bits), a trailing
+       comma; README 1.8 ('rax' and 'rdx' of a division); the README
+       overview gives the precedence of the operators ('a * b >> 16' is
+       'a * (b >> 16)'); a '[p]' item (reject shifts and bitwise operators
+       mixed with '* / %' without parentheses)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 656 (2026-12-17, bug hunt: generic record types and
     generic functions together; design: the table of contents; newcomer
     walk of a bubble sort with a generic 'swap' on rv32i-fpga with

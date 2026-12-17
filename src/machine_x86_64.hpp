@@ -1478,7 +1478,9 @@ class machine_x86_64 final : public machine {
 
     // 'idiv' takes the divisor as a qword register or memory operand and the
     // dividend in 'rax', which 'cqo' extends into 'rdx'; the caller reserved
-    // both
+    // both; every width divides at 64 bits, where a narrower minimum divided
+    // by -1 does not trap, its quotient wraps when stored as
+    // 'constant_arith::apply_division' folds it
     auto emit_signed_divide(const emit_site site, const operand& divisor,
                             const runtime_check& check,
                             const size_t dividend_size_bytes) -> void {

@@ -89,6 +89,9 @@ the binary image itself.
   `not`, `true`, `false`, `include`; the built-in names `i8`, `i16`, `i32`,
   `i64`, `int`, `bool` and `void` name no variable, function or type of the
   program
+* operator precedence from lowest to highest: `+ -`, `* / %`, `|`, `&`, `^`,
+  `<< >>`; unlike C, bitwise operators and shifts bind tighter than
+  arithmetic: `a * b >> 16` is `a * (b >> 16)`
 * `include "lib.baz"` at the top of a file adds the definitions of another file
   where it is, relative to the directory of the including file as the file
   system resolves it (a `..` after a link to a directory is the parent of its

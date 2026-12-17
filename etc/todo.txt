@@ -10,6 +10,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 657, hunt of malformed source) a backslash continuation
+    followed by trailing spaces or tabs (an editor adding trailing
+    whitespace) gives "unterminated string" at the opening quote; a hint
+    naming the whitespace after the backslash
 [ ] easy: (round 656, design of the table of contents) 'type_table'
     ('has', 'is_builtin', 'is_type_param', 'find', 'is_param') and
     'function_table::has' still look a name up twice; 'lut::find' (round
@@ -258,6 +262,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     UTF-8 character): 'printable' shows the byte as '\xNN' and leaves the
     backslash as it is, so the message reads as an escaped backslash and
     'xff', which is valid source; also before 0xe6 and 0xe6 0x97
+    => round 657: also a lone CR after a backslash ("'\\x0d'")
 [ ] easy: (round 637, hunt of literals) a combining mark (U+0301) right
     after an opening quote is shown as written: the accent lands on the
     quote and the caret is one column right in a terminal; consistent
@@ -977,6 +982,14 @@ is the test 'qa/coverage/tests/NNNN.baz'
     7 of 9 mutants caught (the eighth by tests 5460 and 5461 now); a new
     file in 'qa/fuzz'; kept in the session scratchpad as 'keep-alias/'
     => checked (2026-11-26): the generator is lost with the scratchpad
+[p] medium: (round 657, a walk of a fixed-point square root) user
+    decision, need approval: '* / %' bind looser than '<< >> & | ^', so
+    '(x & 0xffff) * 10000 >> 16' is '(x & 0xffff) * (10000 >> 16)' and
+    gives 0 where C gives '(a * b) >> 16'; a newcomer writing fixed-point
+    code makes this mistake; documented in the tutorial and now in the
+    README overview; proposed: reject a shift or bitwise operator mixed
+    with '* / %' without parentheses (rejects programs accepted today;
+    measure the tests and roome first)
 [p] easy: (round 655, bug hunt of record and array values) need
     approval: a fuzzer 'qa/fuzz/fuzz-records.py' with a value model of
     mixed-width records, nested record and scalar arrays, globals and

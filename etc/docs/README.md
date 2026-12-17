@@ -817,9 +817,10 @@ The front end holds registers, the backend names and picks them
    ('target_description::scratch_registers'); a named register, fixed by an
    instruction or the calling convention ('machine::alloc_named_register',
    or 'machine::reserve_named_register' where no operand of it is needed),
-   e.g. 'rcx' of a shift count on x86_64 or the argument registers of a
-   system call; and the backend's own, the variables base and the frame base
-   of a noinline body, which no source location asked for.
+   e.g. 'rcx' of a shift count or 'rax' and 'rdx' of a division on x86_64,
+   or the argument registers of a system call; and the backend's own, the
+   variables base and the frame base of a noinline body, which no source
+   location asked for.
 2. Registers are freed in the reverse order of their allocation, by the
    scope that holds them. A front-end step allocates only through
    'machine::held_registers', the scratch registers of its

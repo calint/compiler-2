@@ -380,7 +380,14 @@ class stmt_builtin_io final : public statement {
             return;
         }
 
-        compile_count(tc, count);
+        const expr_any* const count_arg{count_argument()};
+
+        // note: without a count argument the count is constant, the elements
+        //       of the array or of a sector
+
+        assert(count_arg != nullptr);
+
+        count_arg->compile(tc, destination::of_register(count));
 
         move_to_start(tc, buffer_reg, count, buffer_info);
 
@@ -388,26 +395,8 @@ class stmt_builtin_io final : public statement {
         x.scale_index({tok(), tc.indent()}, count, element_size_bytes);
     }
 
-    // a run-time count argument; without one the array length is not known
-    auto compile_count(compile_toc& tc, const operand& count) const -> void {
-        if (const expr_any* const count_arg{count_argument()}) {
-            count_arg->compile(tc, destination::of_register(count));
-            return;
-        }
-
-        machine& x{tc.machine()};
-
-        // note: an unknown length is the check of a function without its
-        //       calls or a body it checks, the code is discarded
-
-        x.copy_value(
-            {tok(), tc.indent()}, count,
-            operand::imm(discarded_array_len, tc.builtins().default_type()));
-    }
-
     // the count argument, else the elements of the array or of one sector,
-    // empty when the count is computed at run time or the array length is
-    // not known
+    // empty when the count is computed at run time
     [[nodiscard]] auto constant_count(const toc& tc,
                                       const ident_info& buffer_info) const
         -> std::optional<int64_t> {
@@ -425,13 +414,11 @@ class stmt_builtin_io final : public statement {
                                         element_size_bytes);
         }
 
-        const std::optional<size_t> array_len{buffer_info.array_len()};
+        // note: an unknown length is the check of a function without its
+        //       calls or a body it checks, the code is discarded
+        //       ('discarded_array_len')
 
-        if (not array_len) {
-            return std::nullopt;
-        }
-
-        return static_cast<int64_t>(*array_len);
+        return static_cast<int64_t>(buffer_info.element_count());
     }
 
     // the start argument, 0 without one, empty when computed at run time
@@ -573,7 +560,7 @@ class stmt_builtin_io final : public statement {
         }
 
         // note: a run-time count is a count argument, the count of a whole
-        //       array of known length or of a sector is constant
+        //       array or of a sector is constant
 
         assert(checked_arg != nullptr);
 

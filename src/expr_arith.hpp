@@ -1084,7 +1084,8 @@ class expr_arith final : public statement {
         //       element
 
         std::unique_ptr<statement> last_element_in_list{
-            std::move(exprs_.back())};
+            std::move(exprs_.back()),
+        };
 
         exprs_.pop_back();
 
