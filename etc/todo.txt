@@ -10,6 +10,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 652, design of identifiers and access paths)
+    'stmt_identifier::resolve_path' keeps the info of the step with
+    'is_last', but the walk's last visit is always the last element, so
+    the test can go (about 2 lines)
 [ ] easy: (round 651, design of the x86_64 backend) 'store_bytes' falls
     back to immediates at any size when a bulk register is held, while
     'copy_block' and 'zero' ('takes_rep_form') force the rep form past
@@ -1565,6 +1569,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
        multiplication in io arguments, indexes or deep lists, each program
        with one or two such operators; seed 20367 is accepted without checks
        and rejected under 'noub'; rv32i accepts them
+    => round 652, 'loop' and 'foo': of 301 generated programs 16 (5.3%)
+       are rejected on x86_64 only ("register rax/rdx holds a value
+       computed at"), a '%' in an index inside 3 to 4 nested 'foo' with 11
+       of 14 registers live; rv32i accepts all 16
 [ ] easy: user decision (round 258 WH): a failed '--reproduce-source' writes
     'diff.baz' in the working directory without checking the name, so
     compiling 'diff.baz' from its directory overwrites it (only through a

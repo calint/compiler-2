@@ -52,7 +52,7 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
 
     assert(tk.is_word());
 
-    // the path read so far, resolved at its last name
+    // what the path read so far names, the element after an index
     ident_info prefix{tc.resolve_declared(tk, tk.text())};
 
     // the root variable covers its whole storage
@@ -76,6 +76,10 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
         const bool is_last{field == nullptr};
 
         narrow_to_element(tc, prefix, starts_range(is_last));
+
+        if (is_array_element()) {
+            prefix = prefix.as_element();
+        }
 
         // the path so far is resolved as the receiver
         if (const method_tokens* const method{
@@ -107,7 +111,8 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
     //       ('parse_call_or_identifier', 'parse_array_argument'), the name of
     //       a generic function by the resolver here
 
-    resolve_type(prefix);
+    set_type(prefix.type_ref());
+    shape_ = prefix.shape();
 
     // note: the parse records the uses, where a parameter is not bound to an
     //       argument, so a use names the parameter ('body_uses')

@@ -1298,7 +1298,6 @@ class expr_bool final : public statement {
         const element& e{bools_.at(expr_index)};
 
         if (const expr_bool* const nested_expr{std::get_if<expr_bool>(&e)}) {
-
             const statement& next_expr{as_statement(bools_.at(expr_index + 1))};
 
             const std::string next_label{element_label(tc, next_expr)};

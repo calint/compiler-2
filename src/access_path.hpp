@@ -17,10 +17,10 @@
 // element, as a run-time index may select any; a field is the range of its
 // offset alone, so two steps overlap when their ranges do; an index always
 // follows a field or the root variable; a longer range is e.g. the elements a
-// literal zeroes or those from the start of a bulk operand on
+// literal zeroes or those from the start of a bulk operand on; while the
+// steps before overlap, the steps at one position of two paths from one root
+// select in the same type, so both are fields or both are indexes
 struct access_step {
-    bool is_field{};
-
     // the offset of a field in its parent, which identifies the field, or the
     // first index of a range
     size_t first{};
@@ -29,8 +29,7 @@ struct access_step {
     size_t end{};
 
     [[nodiscard]] auto is_same(const access_step& other) const -> bool {
-        return is_field == other.is_field and first == other.first and
-               end == other.end;
+        return first == other.first and end == other.end;
     }
 };
 
@@ -49,7 +48,6 @@ class access_path final {
 
     auto add_field(const size_t offset) -> void {
         steps_.push_back({
-            .is_field{true},
             .first{offset},
             .end{offset + 1},
         });
@@ -65,7 +63,6 @@ class access_path final {
         assert(first < end);
 
         steps_.push_back({
-            .is_field{},
             .first{first},
             .end{end},
         });
@@ -114,11 +111,6 @@ class access_path final {
         for (size_t i{}; i < common_count; ++i) {
             const access_step& lhs_step{steps_.at(i)};
             const access_step& rhs_step{other.steps_.at(i)};
-
-            // note: the roots are the same and the steps before overlap, so
-            //       both steps select in the same type
-
-            assert(lhs_step.is_field == rhs_step.is_field);
 
             if (lhs_step.end <= rhs_step.first or
                 rhs_step.end <= lhs_step.first) {

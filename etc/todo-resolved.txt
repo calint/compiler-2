@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 652 (2026-12-17, bug hunt: 'loop' and 'foo'; design:
+    identifiers and access paths; newcomer walk of a binary search over a
+    sorted 'dat' of 'i16' in a 'noinline' function on x86_64)
+    => bug hunt: no defect; a generator with a model and a step bound
+       ('loop' and 'foo' 4 deep, 'break', 'continue', 'return' and 'exit'
+       at every depth, 'foo' over globals, records, fields of an outer 'e'
+       and unsized 'mut' parameters with counts, bodies writing 'e', the
+       array and the count source, overflowing narrow counters): 23000
+       programs, about 141500 runs, also swapped inline and 'noinline',
+       padded to far jumps and built with asan; a second generator of jump
+       shapes: 16000 programs, about 101000 runs; 0 mismatches; panic lines
+       equal in every build; about 45 hand-written probes; a measurement
+       added to the round 256 WF item
+    => design: an indexed path resolves as its element in the parse (the
+       exception of 'assert_element_selected' and 'resolve_type' gone);
+       'access_step::is_field' removed, the steps of overlapping paths are
+       alike (README 3.3); 'is_destination_itself' drops a test the read
+       path covers (-19 lines); 8 candidates kept; an item ('resolve_path'
+       tests 'is_last')
+    => newcomer walk: about 75 functions, no defect; the comment of the
+       blank line before an error ('print_source_error'), a comment of
+       'emit_data_section' that repeated the header; the formatter wants
+       no blank line after the '{' of a one-line condition (7 removed)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 651 (2026-12-17, bug hunt: globals and their
     initializers; design: the x86_64 backend; newcomer walk of a
     reverse-Polish calculator over a 'dat' of tokens with a stack record

@@ -274,7 +274,6 @@ enum class term_kind : uint8_t {
     // a keyword before '(' is not a call, e.g. 'not (a == 2)'
     // note: 'self' is the one keyword that names a value
     if (not is_hidden and reserved_names::is_keyword(text)) {
-
         return term_kind::keyword;
     }
 

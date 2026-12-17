@@ -981,13 +981,6 @@ class stmt_identifier final : public statement {
                                  const token& src_loc_tk,
                                  const token& field_tk) const -> void {
 
-        // note: 'prefix' resolves an indexed last name as its array, only
-        //       'elems_' tells that it is indexed
-
-        if (is_array_element()) {
-            return;
-        }
-
         if (not prefix.is_array()) {
             return;
         }
@@ -1083,12 +1076,14 @@ class stmt_identifier final : public statement {
         const std::optional<storage_path> written{dst.storage()};
         const std::optional<storage_path> read{storage(tc)};
 
-        if (not written or not read or not is_exact_access()) {
+        // note: a 'written' that 'is_same' as 'read' has no run-time index
+        //       either
+
+        if (not written or not read or read->path.has_run_time_index()) {
             return false;
         }
 
-        return not written->path.has_run_time_index() and
-               read->is_same(*written);
+        return read->is_same(*written);
     }
 
     // false when a run-time index leaves the element unknown
@@ -1145,17 +1140,6 @@ class stmt_identifier final : public statement {
     // and 'prefix' what the path up to it resolves to
     auto parse_element(parse_toc& tc, tokenizer& tz, const token& tk,
                        const type_field* fld, const ident_info& prefix) -> void;
-
-    // the path is an array only while its last element is not indexed
-    auto resolve_type(const ident_info& info) -> void {
-        set_type(info.type_ref());
-
-        if (is_array_element()) {
-            return;
-        }
-
-        shape_ = info.shape();
-    }
 
     auto source_path_to(std::ostream& os) const -> void;
 

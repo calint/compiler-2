@@ -136,7 +136,6 @@ class bulk_operands final {
                        const std::optional<operand>& address_register,
                        const machine::address_use use) -> void {
                 if (has_range_check() and not array.constant_start_index(tc_)) {
-
                     machine& x{tc_.machine()};
 
                     held.holder.emplace(x);

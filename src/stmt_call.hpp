@@ -1203,7 +1203,6 @@ class inline_call final {
         // the result names the destination, e.g. the scratch register of an
         // expression or a variable, so the widths must agree
         if (const std::optional<func_result>& result{call_.func->result()}) {
-
             assert(dst.type_ref().is_same(call_.func->result_type()));
 
             bindings.result = param_binding::make_name(
@@ -1947,7 +1946,6 @@ class stmt_call final : public statement {
         // e.g. 'p.get<i8>()' where 'get' is not generic, the '<' is not an
         // operator after a method name
         if (not tc.generics().has_func(name) and tz.is_type_args_next()) {
-
             throw_not_generic(tok(), "method", name);
         }
 

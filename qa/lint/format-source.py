@@ -934,6 +934,9 @@ class block:
     # the block is the body of a control statement whose condition spans
     # several lines
     has_multiline_condition: bool = False
+    # the block is the body of a control statement whose condition is on the
+    # line of its '{'
+    has_one_line_condition: bool = False
 
     def gap(self, index):
         # the lines before statement 'index', after the '{' for index 0
@@ -998,6 +1001,7 @@ def blocks_by_file(tu, paths, texts):
     resolved = {}
     bodies = {}
     conditions = set()
+    one_line_conditions = set()
     seen = set()
     found = {p: [] for p in wanted}
     for top in tu.cursor.get_children():
@@ -1023,6 +1027,8 @@ def blocks_by_file(tu, paths, texts):
                     body.extent.start.line != cursor.extent.start.line
                 ):
                     conditions.add(brace_of(body, path))
+                elif body is not None:
+                    one_line_conditions.add(brace_of(body, path))
 
             if cursor.kind != K.COMPOUND_STMT:
                 continue
@@ -1043,6 +1049,7 @@ def blocks_by_file(tu, paths, texts):
                     stmts,
                     bodies.get((path, open_line)),
                     brace in conditions,
+                    brace in one_line_conditions,
                 )
             )
 
@@ -1066,10 +1073,19 @@ def rule_signature(b, want):
 
 def rule_condition(b, want):
     # the body of a control statement whose condition spans several lines has a
-    # blank line after its '{'; a lambda body has none: 'format-source.sh' ends
-    # with clang-format, which removes it whatever its 'KeepEmptyLines' is
-    if b.stmts and b.has_multiline_condition:
+    # blank line after its '{', a one-line condition none; a lambda body has
+    # none: 'format-source.sh' ends with clang-format, which removes it
+    # whatever its 'KeepEmptyLines' is
+    if not b.stmts:
+        return
+
+    if b.has_multiline_condition:
         want(0, BLANK)
+        return
+
+    # a comment at the start of the body keeps the gap
+    if b.has_one_line_condition and all(is_blank(b.lines[n]) for n in b.gap(0)):
+        want(0, TIGHT)
 
 
 def rule_multiline(b, want):

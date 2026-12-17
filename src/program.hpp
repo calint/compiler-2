@@ -325,7 +325,6 @@ class program final {
         for (const stmt_def_func* const f : tc.funcs().defs()) {
             // a noinline body without array lengths was checked as emitted
             if (f != main_ and not tc.emitted_bodies().contains(*f, {})) {
-
                 f->check_body(tc);
             }
         }
@@ -368,7 +367,6 @@ class program final {
             const noinline_body body{tc.checked_bodies().at(i)};
 
             if (tc.emitted_bodies().contains(*body.func, body.array_lengths)) {
-
                 continue;
             }
 
@@ -383,7 +381,6 @@ class program final {
 
         x.begin_data();
 
-        // the zero padding places each dat at the offset the data table gave it
         for (const placed_dat& dat : tc.data().dats()) {
             if (dat.padding_bytes != 0) {
                 x.comment({token{}, 0}, "padding: {} B", dat.padding_bytes);

@@ -1010,6 +1010,7 @@ auto print_source_error(const source_files& files,
                         const std::optional<source_span>& where,
                         const std::string_view message) -> void {
 
+    // sets the error apart from the output before it, e.g. of 'run.sh'
     std::println(stderr);
 
     if (not where) {
