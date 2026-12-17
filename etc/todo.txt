@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 653, a walk of a hash table on rv32i-fpga)
+    'path_address::indexed_element' scales the index ('scale_index')
+    without a listing comment: 'self.slots[i]' of 12 B slots shows 'slli
+    t2, t1, 2; sub t1, t2, t1; slli t1, t1, 2' unexplained, where a bulk
+    count gets "elements to bytes (N bytes/element)"; a comment such as
+    "t1: index to bytes (12 bytes/element)" (listings change)
 [ ] easy: (round 652, design of identifiers and access paths)
     'stmt_identifier::resolve_path' keeps the info of the step with
     'is_last', but the walk's last visit is always the last element, so

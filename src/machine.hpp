@@ -1609,7 +1609,9 @@ class machine {
         output.label(0, variables_end_label_);
     }
 
-    // an index or a count of elements becomes a byte offset
+    // an index or a count of elements becomes a byte offset in place; not
+    // checked for overflow: the bounds checks keep it within its array,
+    // without them it wraps as the address does
     auto scale_index(const emit_site site, const operand& index,
                      const size_t element_size_bytes) -> void {
 

@@ -707,7 +707,6 @@ class stmt_def_func final : public statement {
         // result, so the statements of the body have no destination
         code_.compile(tc, destination{});
 
-        // provide the exit label for 'return' to jump to
         x.label(tc.indent(), return_label);
     }
 

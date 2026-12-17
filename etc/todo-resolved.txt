@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 653 (2026-12-17, bug hunt: methods and receivers;
+    design: the rv32i backend; newcomer walk of a 16-slot hash table with
+    linear probing and methods on rv32i-fpga)
+    => bug hunt: no defect; a generator with a model (40 statement kinds:
+       'mut' and read-only methods, constructors, methods on 'self' and on
+       other receivers, 'noinline' recursion, generic types and methods,
+       receivers that are locals, globals, 'let', fields, elements by
+       run-time index, nested paths, parameters, 'foo' elements, receiver
+       indexes written by an argument; inline and 'noinline' at random):
+       18000 programs, about 216000 runs on x86_64, rv32i-fpga and rv32i
+       or rv32i-qemu in 4 option sets, 0 mismatches; about 35 hand-written
+       probes; the README 8.1 example of a result sharing storage with an
+       argument corrected ('x = f(x)' with 'f' reading 'x')
+    => design: the bare-metal 'memory_start_address_' removed, the stack
+       top and the memory check derived from the stack limit, the stack
+       and the memory size (-2 lines); 11 candidates kept
+    => newcomer walk: about 75 functions, no defect; the comment of
+       'scale_index' (the product is not checked), a restating comment of
+       'compile_inlined' removed; README 1.6.1 (the order of the
+       bindings, zeroed remaining fields, the rv32i loop of 4-byte
+       accesses); an item (the index scaling has no listing comment)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 652 (2026-12-17, bug hunt: 'loop' and 'foo'; design:
     identifiers and access paths; newcomer walk of a binary search over a
     sorted 'dat' of 'i16' in a 'noinline' function on x86_64)

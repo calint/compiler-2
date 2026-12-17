@@ -12,9 +12,9 @@
 // memory, the uart access, the sector routines and how the program ends
 class machine_rv32i_bare_metal : public machine_rv32i {
     // the memory of the device, the image is loaded at its start, the stack
-    // grows down from its end; the code reaches its labels relative to the
-    // pc, so the start places only the stack
-    size_t memory_start_address_{};
+    // grows down from its end, the stack limit plus the stack size; the code
+    // reaches its labels relative to the pc, so the start places only the
+    // stack
     size_t memory_size_bytes_{};
 
   public:
@@ -22,12 +22,11 @@ class machine_rv32i_bare_metal : public machine_rv32i {
     // qemu 'virt' machine
     machine_rv32i_bare_metal(const source_files& files,
                              const target_options& options,
-                             const size_t memory_start_address_in,
+                             const size_t memory_start_address,
                              const size_t memory_size_bytes_in)
         : machine_rv32i{files, options,
-                        bare_metal_target(options, memory_start_address_in,
+                        bare_metal_target(options, memory_start_address,
                                           memory_size_bytes_in)},
-          memory_start_address_{memory_start_address_in},
           memory_size_bytes_{memory_size_bytes_in} {}
 
   protected:
@@ -84,7 +83,7 @@ class machine_rv32i_bare_metal : public machine_rv32i {
         constexpr size_t half_mask{0xffff};
 
         const size_t stack_top_address{
-            memory_start_address_ + memory_size_bytes_,
+            stack_limit_address() + options().stack_size_bytes,
         };
 
         // note: the start of memory and its size, of the 'virt' machine or
@@ -132,17 +131,16 @@ class machine_rv32i_bare_metal : public machine_rv32i {
         const assembler_rv32i& output{assembler()};
 
         const size_t used_memory_bytes{output.used_memory_bytes()};
+        const size_t stack_size_bytes{options().stack_size_bytes};
 
-        if (memory_start_address_ + used_memory_bytes <=
-            stack_limit_address()) {
-
+        if (used_memory_bytes + stack_size_bytes <= memory_size_bytes_) {
             return;
         }
 
         throw unlocated_error{std::format(
             "code, data and variables use {} B and the stack {} B, which "
             "exceeds the {} B of device memory",
-            used_memory_bytes, options().stack_size_bytes, memory_size_bytes_)};
+            used_memory_bytes, stack_size_bytes, memory_size_bytes_)};
     }
 
   private:

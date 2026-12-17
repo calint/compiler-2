@@ -621,9 +621,11 @@ have labels of their own.
 The comment lines say what was compiled and how:
 
 ```text
-bind x -> 3            a parameter of an inlined body names its argument;
-                       '(address: r15 + r14)' after it the address the
-                       call computed for the argument (6.5)
+bind x -> 3            a name of an inlined body bound at the call: the
+                       result to the destination, e.g. 'bind res -> t0',
+                       then 'self' to the receiver and each parameter to
+                       its argument; '(address: r15 + r14)' after it the
+                       address the call computed for the argument (6.5)
 src: operand           an operand read as it is stored; 'src: operand with
                        unary ops' its '-' and '~' applied in a register;
                        'src: negated operand' a '-b' read as it is stored,
@@ -644,7 +646,9 @@ src: operand           an operand read as it is stored; 'src: operand with
                        true' the value of one that folded, after the
                        inversion
 copy field 'x'         a part of an instance literal
-zero padding: 4 B      the bytes no field writes
+zero padding: 4 B      the bytes no field writes; 'zero remaining fields
+                       and padding' also the fields that an instance
+                       literal or a declaration does not list
 zero remaining elements: 9 * 1 B = 9 B
                        the elements of an array that its declaration or
                        literal does not list
@@ -657,6 +661,11 @@ bounds check begin     a run-time check of '--checks' up to 'bounds check
 2 parts, use mov       on x86_64 a block copied or zeroed by moves; a longer
                        one is a 'rep movsb' or 'rep stosb' without the
                        comment ('takes_rep_form')
+zero loop of 4-byte accesses: start word aligned
+                       on rv32i a block of known size zeroed, copied or
+                       compared in a loop of its widest access, after
+                       narrower ones if any, e.g. 'after a 3 B head', and
+                       where each address starts in its word
 address of argument 'a' to parameter 'p'
                        a slot of the frame of a noinline call (4.1), then
                        'set function frame base' before the call; 'frame
@@ -2370,7 +2379,7 @@ constants out of range, and the code the run-time checks.
 |---|---|---|---|---|
 | uninitialized read | 'var x = x', 'res' read before it is set | rejected ('toc' when it resolves a name in its own initializer, 'initializer_declaration::with_placeholder' in 'stmt_def_var.hpp'; definite assignment of the result, 'ub_assigned.hpp', 3.10) | always | 0095, 0096, 0455, 0456, 1289-1291 |
 | an argument sharing bytes with another argument that the call writes | 'f(a, a)' with 'f' writing 'p.x' and reading 'q.x' | rejected ('stmt_call::assert_no_shared_storage', 4.2) | always | 0517, 0633, 0667 |
-| a result or a global sharing storage with an argument | 'p = f(p)' with 'f' writing its result before it reads 'p', 'f(g)' with 'f' using the global 'g' | rejected ('stmt_call::assert_no_shared_storage', 3.6, 4.2) | always | 0514-0516, 0518, 0519, 0930 |
+| a result or a global sharing storage with an argument | 'x = f(x)' with 'f' reading 'x', 'f(g)' with 'f' using the global 'g' | rejected ('stmt_call::assert_no_shared_storage', 3.6, 4.2) | always | 0514-0516, 0518, 0519, 0930 |
 | a value written in parts reading a part written before it | 'p = {p.y, p.x}', 'q = {{1}, q.a[3]}', 'g = {7, gx()}' | rejected ('expr_any::assert_parts_not_clobbered' on the 'write_plan' of 'expr_type.hpp', 3.7) | always | 1590-1594, 1616, 1617, 1626 |
 | evaluation order | 'f(arr[i], h(i))', 'i == h(i)' with 'h' writing 'i' | evaluation is left to right; an argument, a side of a comparison or a bulk or io argument that a call in a later one may write is rejected ('assert_not_written_later'), an arithmetic list reads each operand at its place; a destination that the value reads, also through a call, is written last ('reaches_destination'), 3.1 | always | 1618-1621, 1623, 1624, 1658; accepted: 1612-1615, 1622, 1625, 1660, 1684 |
 | narrowing | 'b = w' with 'b' an 'i8' and 'w' an 'i16' | rejected ('statement::assert_not_narrowed' through 'compile_checked' and 'fold_checked'); a conversion such as 'i8(w)' wraps on purpose (1.7) | always | 0715, 0845, 0854, 1005, 1006, 1008, 1010, 1011 |
