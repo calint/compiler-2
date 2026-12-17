@@ -37,8 +37,9 @@
 // the compile of a list: 'compile' stores the value, 'compile_branches'
 // branches; both run 'compile_list', which compiles the elements from the
 // first ('compile_elements_from'), each through 'compile_inner_element' or
-// 'compile_last_element', a comparison through 'expr_bool_op::compile_branch'
-// and a nested list through 'compile_with_label'
+// 'compile_last_element', which give it its targets, then 'compile_element':
+// a comparison through 'expr_bool_op::compile_branch' and a nested list
+// through 'compile_list' at its label
 //
 
 // a node held in a variant of nodes, e.g. an element of 'expr_bool' or the
@@ -212,15 +213,15 @@ class expr_bool_op final : public statement {
                         in_quotes(suggestion))};
     }
 
-    // an element of a list: it branches to 'target' when its value is
-    // 'branch_on_true', nowhere when 'target' is empty; an 'and' element and
-    // the last element of any list branch when false, an 'or' element before
-    // the last when true; 'inverted' is the inversion of the list, 'joined_by'
-    // its connective after the inversion, named in the listing comment;
-    // returns the value after the element's 'not's and 'inverted' when the
-    // element folds, empty when the run decides it
+    // an element of a list: it branches to 'targets.if_true' when true if
+    // 'branch_on_true', else to 'targets.if_false' when false; an 'and'
+    // element and the last element of any list branch when false, an 'or'
+    // element before the last when true; 'inverted' is the inversion of the
+    // list, 'joined_by' its connective after the inversion, named in the
+    // listing comment; returns the value after the element's 'not's and
+    // 'inverted' when the element folds, empty when the run decides it
     [[nodiscard]] auto
-    compile_branch(compile_toc& tc, const std::string_view target,
+    compile_branch(compile_toc& tc, const branch_targets& targets,
                    const bool branch_on_true, const bool inverted,
                    const connective joined_by, const operand& dst) const
         -> std::optional<bool> {
@@ -228,10 +229,18 @@ class expr_bool_op final : public statement {
         // inverted by the list and by the element's own 'not's
         const bool is_inverted{inverted != is_negated()};
 
+        // note: only the last element of a stored list has one label for both
+        //       outcomes, the label that follows it; an empty target is no
+        //       branch ('machine')
+
+        const std::string_view target{
+            branch_on_true ? targets.if_true : targets.if_false,
+        };
+
         const machine::comparison_action action{
             .operation{is_inverted ? negated(operation()) : operation()},
             .destination{dst},
-            .target{target},
+            .target{targets.is_stored_only() ? std::string_view{} : target},
             .branch_on_true{branch_on_true},
         };
 
@@ -1236,6 +1245,29 @@ class expr_bool final : public statement {
                             "mixing 'and' and 'or' without parentheses"};
     }
 
+    // an element at its label, a comparison or a nested list; a comparison
+    // branches to one of 'targets', see 'expr_bool_op::compile_branch'
+    [[nodiscard]] auto
+    compile_element(compile_toc& tc, const element& e,
+                    const branch_targets& targets, const bool branch_on_true,
+                    const bool inverted, const operand& dst) const
+        -> std::optional<bool> {
+
+        if (const expr_bool* const nested_expr{std::get_if<expr_bool>(&e)}) {
+            // earlier elements jump to the label that begins a nested list
+            machine& x{tc.machine()};
+
+            x.label(tc.indent(), element_label(tc, *nested_expr));
+
+            return nested_expr->compile_list(tc, targets, inverted, dst);
+        }
+
+        const expr_bool_op& expr{std::get<expr_bool_op>(e)};
+
+        return expr.compile_branch(tc, targets, branch_on_true, inverted,
+                                   joined_by(inverted), dst);
+    }
+
     // the elements from 'first'; a constant that decides the list ends it,
     // the elements after it never run and hold the compile rules too, see
     // 'compile_toc::check_skipped'
@@ -1295,32 +1327,18 @@ class expr_bool final : public statement {
 
         const bool is_or{joined_by(inverted) == connective::logical_or};
 
-        const element& e{bools_.at(expr_index)};
+        const statement& next_expr{as_statement(bools_.at(expr_index + 1))};
 
-        if (const expr_bool* const nested_expr{std::get_if<expr_bool>(&e)}) {
-            const statement& next_expr{as_statement(bools_.at(expr_index + 1))};
+        const std::string next_label{element_label(tc, next_expr)};
 
-            const std::string next_label{element_label(tc, next_expr)};
+        // an 'or' continues when false and an 'and' continues when true
+        const branch_targets element_targets{
+            .if_false{is_or ? std::string_view{next_label} : targets.if_false},
+            .if_true{is_or ? targets.if_true : std::string_view{next_label}},
+        };
 
-            // an 'or' continues when false and an 'and' continues when true
-            const branch_targets nested_targets{
-                .if_false{
-                    is_or ? std::string_view{next_label} : targets.if_false,
-                },
-                .if_true{
-                    is_or ? targets.if_true : std::string_view{next_label},
-                },
-            };
-
-            return nested_expr->compile_with_label(tc, nested_targets, inverted,
-                                                   dst);
-        }
-
-        const expr_bool_op& expr{std::get<expr_bool_op>(e)};
-
-        return expr.compile_branch(tc,
-                                   is_or ? targets.if_true : targets.if_false,
-                                   is_or, inverted, joined_by(inverted), dst);
+        return compile_element(tc, bools_.at(expr_index), element_targets,
+                               is_or, inverted, dst);
     }
 
     // the last element decides the list: false branches to 'if_false' and
@@ -1333,24 +1351,10 @@ class expr_bool final : public statement {
                          const bool has_runtime_element) const
         -> std::optional<bool> {
 
-        // a stored value branches nowhere at its end, the label of both
-        // outcomes follows; an empty target is no branch ('machine')
-        const bool is_stored_only{targets.is_stored_only()};
-
-        const std::string_view if_false{
-            is_stored_only ? std::string_view{} : targets.if_false,
-        };
-
-        const expr_bool* const nested_expr{
-            std::get_if<expr_bool>(&bools_.back()),
-        };
+        const element& last{bools_.back()};
 
         const std::optional<bool> const_eval{
-            nested_expr != nullptr
-                ? nested_expr->compile_with_label(tc, targets, inverted, dst)
-                : std::get<expr_bool_op>(bools_.back())
-                      .compile_branch(tc, if_false, false, inverted,
-                                      joined_by(inverted), dst),
+            compile_element(tc, last, targets, false, inverted, dst),
         };
 
         if (const_eval and (not has_runtime_element or
@@ -1364,10 +1368,11 @@ class expr_bool final : public statement {
         // final branch, else the code that falls through here is the list
         // holding and still branches to 'if_true'
         const bool needs_true_branch{
-            const_eval ? *const_eval : nested_expr == nullptr,
+            const_eval ? *const_eval
+                       : std::holds_alternative<expr_bool_op>(last),
         };
 
-        if (not needs_true_branch or is_stored_only) {
+        if (not needs_true_branch or targets.is_stored_only()) {
             return std::nullopt;
         }
 
@@ -1426,19 +1431,6 @@ class expr_bool final : public statement {
         machine& x{tc.machine()};
 
         x.label(tc.indent(), end_label);
-    }
-
-    // earlier elements jump to the label that begins a nested list
-    [[nodiscard]] auto
-    compile_with_label(compile_toc& tc, const branch_targets& targets,
-                       const bool outer_inverted, const operand& dst) const
-        -> std::optional<bool> {
-
-        machine& x{tc.machine()};
-
-        x.label(tc.indent(), element_label(tc, *this));
-
-        return compile_list(tc, targets, outer_inverted, dst);
     }
 
     // true when a 'not' leads the list

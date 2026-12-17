@@ -2431,7 +2431,9 @@ exits with the code of its check, the same on every target
 | bounds | 255 |
 
 An unchecked division by zero on an rv32i target exits 253 without the
-message, x86_64 stops with a signal.
+message, x86_64 stops with a signal. An unchecked run-time 'MIN / -1' wraps
+to 'MIN' on rv32i and for 'i8', 'i16' and 'i32' on x86_64; a 64-bit one stops
+x86_64 with a signal.
 
 ### 8.3 Known limits
 

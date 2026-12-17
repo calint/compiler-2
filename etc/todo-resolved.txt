@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 654 (2026-12-17, bug hunt: run-time integer arithmetic
+    and each run-time check on its own; design: conditions; newcomer walk
+    of a text reverser over a 'str' record on x86_64)
+    => bug hunt: no defect; a generator with a model of exact widths,
+       folding and the order of the panics: 19000 programs, about 579000
+       runs on x86_64, rv32i, rv32i-fpga and rv32i-qemu, each without
+       checks, with 'noub', with each check alone, with 'noub' less one
+       check, '--nopt' and '--versions=last'; a grid of 10 operators over
+       the edge values of every width (about 42600 runs); lists of 6 to 25
+       operations with regrouped constants and merged divisors (27312
+       runs); 0 mismatches; README 8.2 says what an unchecked 'MIN / -1'
+       does
+    => design: one 'expr_bool::compile_element' compiles an element of a
+       list, nested list or comparison; 'compile_with_label' removed,
+       'compile_branch' takes the 'branch_targets' (-8 lines); 8
+       candidates kept; an item (the sides of a comparison folded twice)
+    => newcomer walk: about 150 functions, no defect; README: 'baz.ld' on
+       x86_64, the descriptors of 'read' and 'write'; an item (a constant
+       side of a comparison that does not fit is marked at a space)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 653 (2026-12-17, bug hunt: methods and receivers;
     design: the rv32i backend; newcomer walk of a 16-slot hash table with
     linear probing and methods on rv32i-fpga)

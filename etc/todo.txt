@@ -10,6 +10,20 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 654, a walk of a text reverser) a constant side of a
+    comparison that does not fit the other side
+    ('expr_bool::assert_constant_fits') is pointed at with a lone '^' (the
+    whitespace token of its 'expr_arith') and gets no way out: 's[0] ==
+    '\xe9'' of an 'i8' string gives "constant '\xe9' does not fit 's[0]' of
+    type 'i8'", while 's[0] = '\xe9'' underlines the literal and adds
+    "'i8(...)' wraps it"; 'i8('\xe9')' compares as intended. proposed: mark
+    the constant's tokens and add the hint of the assignment; changes error
+    texts and columns
+[ ] easy: (round 654, design of conditions) 'expr_bool_op::compile_branch'
+    folds its sides through 'constant_value', then 'compile_comparison' or
+    'compile_shorthand' folds them again; passing the folded sides on
+    needs 'rhs' folded after 'assert_not_written_later', or a check that
+    the order of the errors is kept
 [ ] easy: (round 653, a walk of a hash table on rv32i-fpga)
     'path_address::indexed_element' scales the index ('scale_index')
     without a listing comment: 'self.slots[i]' of 12 B slots shows 'slli
