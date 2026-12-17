@@ -22,6 +22,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     start and the count ('test r15, r15; js ...; test rdx, rdx; js ...');
     one comment per tested value in 'machine_x86_64::emit_bounds_check'
     ('plan.sign_tested') (listings change)
+    => round 650 (a walk of a cellular automaton on rv32i-fpga): rv32i
+       too, 'machine_rv32i::emit_bounds_check' lists one "lower bound"
+       above 'blt t1, zero' and 'blt a2, zero'
 [ ] easy: (round 645, a walk of a generic stack) the temporaries of a call
     are named by the byte offset of the call token ('temporary_name' in
     'ident_info.hpp'), e.g. "call-arg-460-1: i32 (4 B @ [s0 - 2004])" for

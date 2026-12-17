@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 650 (2026-12-17, bug hunt: index expressions and their
+    bounds checks; design: the code versions; newcomer walk of a cellular
+    automaton on an 8 by 8 grid on rv32i-fpga)
+    => bug hunt: no defect; a generator with a model (output, panic kind
+       and line): 36000 programs, about 403000 compiles and runs on
+       x86_64, rv32i and rv32i-fpga in 8 option sets (indexes of every
+       width at the edges, lists, conversions, calls, nested elements and
+       fields 3 deep, unsized arrays of several lengths, destinations,
+       conditions, 'foo', the starts and counts of the bulk and I/O
+       built-ins); a mutant accepting 'index == n' caught; about 45
+       hand-written probes (64-bit indexes, order of the destination
+       index, nesting 20 deep); the rejections met are documented
+    => design: the area is lean; the lambda of
+       'compile_toc::emit_most_efficient' with an out parameter is the
+       member 'compile_version' returning the 'version_end' (readability,
+       +1 line, no design change); 10 candidates kept
+    => newcomer walk: about 115 functions, no defect; 3 comments
+       ('emit_multiply', the remainder in 'a1' of 'helper_routine', the
+       note of '~held_registers'); a note on the round 649 item (rv32i
+       too)
+    => round clean: no defect fixed, no design change (clean count 1)
 [x] easy: round 649 (2026-12-17, bug hunt: comparisons and conditions;
     design: compile errors and their reporting; newcomer walk of a word
     counter that reads standard input on x86_64)

@@ -486,9 +486,7 @@ class machine {
             // note: an error unwinds through scopes that already put the pool
             //       back, e.g. the 'operation_scope' of a bulk operation frees
             //       the start register that 'held_start::holder' of
-            //       'bulk_operands.hpp' still holds; a version or a dry run
-            //       that catches the error puts the pool back, any other ends
-            //       the compile
+            //       'bulk_operands.hpp' still holds
 
             if (std::uncaught_exceptions() > uncaught_at_start_) {
                 return;

@@ -3517,23 +3517,12 @@ class compile_toc final : public toc {
         version_end first_end{};
         version_end second_end{};
 
-        const auto compile_from_start{
-            [&](const std::function_ref<void()> emit,
-                version_end& end) -> void {
-                version_scope version{*this};
-
-                emit();
-
-                end = version.take_end();
-            },
-        };
-
         const auto first{
-            [&] -> void { compile_from_start(emit_first, first_end); },
+            [&] -> void { first_end = compile_version(emit_first); },
         };
 
         const auto second{
-            [&] -> void { compile_from_start(emit_second, second_end); },
+            [&] -> void { second_end = compile_version(emit_second); },
         };
 
         ::machine& x{machine()};
@@ -3757,6 +3746,18 @@ class compile_toc final : public toc {
             .storage{layout().peaks_now()},
             .reach{scopes().reach_state_now()},
         };
+    }
+
+    // the end of 'emit' compiled from the current state, which is put back,
+    // as 'machine::compile_version' does for the machine
+    [[nodiscard]] auto compile_version(const std::function_ref<void()> emit)
+        -> version_end {
+
+        version_scope version{*this};
+
+        emit();
+
+        return version.take_end();
     }
 
     // inside 'dry_run', also in a version inside it: the code compiled is

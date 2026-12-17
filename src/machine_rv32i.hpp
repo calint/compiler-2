@@ -210,7 +210,8 @@ class machine_rv32i : public machine {
 
     // the run-time routines of 'call_arithmetic_helper': they take 'a0' and
     // 'a1' and return the product or the quotient in 'a0', the checked
-    // multiply also its overflow flag in 'a1', the division the remainder
+    // multiply also its overflow flag in 'a1', the division the remainder in
+    // 'a1'
     enum class helper_routine : uint8_t { multiply, multiply_checked, divide };
 
     // a run-time routine of 'call_arithmetic_helper', 'clobbers' are the
@@ -1132,8 +1133,8 @@ class machine_rv32i : public machine {
         emit_bad_descriptor_return();
     }
 
-    // a constant factor that 'multiply' did not resolve shifts and adds
-    // unless checked, else the helper multiplies
+    // rv32i has no multiply instruction: an unchecked constant factor is
+    // shifts and adds, a run-time or checked one calls the helper
     auto emit_multiply(const emit_site site, const operand& product,
                        const operand& factor,
                        [[maybe_unused]] const factor_use use,
