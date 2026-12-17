@@ -10,6 +10,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 655, a walk of a matrix multiply on rv32i-qemu) the stack
+    capacity check ('machine_rv32i::emit_stack_capacity_check') loads the
+    stack limit as a bare decimal without a listing comment, 'li t0,
+    2279538688', while the next step has "lowest stack pointer the call
+    reaches"; a comment such as "stack limit" before the 'li' (listings
+    of every noinline call under '--checks=stack' on rv32i-qemu and
+    rv32i-fpga change)
 [ ] easy: (round 654, a walk of a text reverser) a constant side of a
     comparison that does not fit the other side
     ('expr_bool::assert_constant_fits') is pointed at with a lone '^' (the
@@ -966,6 +973,17 @@ is the test 'qa/coverage/tests/NNNN.baz'
     7 of 9 mutants caught (the eighth by tests 5460 and 5461 now); a new
     file in 'qa/fuzz'; kept in the session scratchpad as 'keep-alias/'
     => checked (2026-11-26): the generator is lost with the scratchpad
+[p] easy: (round 655, bug hunt of record and array values) need
+    approval: a fuzzer 'qa/fuzz/fuzz-records.py' with a value model of
+    mixed-width records, nested record and scalar arrays, globals and
+    'let'; copies onto themselves and by run-time index, partial literals
+    with calls and reads of the destination, constructors, results
+    written field by field, 'mut' methods, 'foo'; a 'noinline' call first
+    fills the frame with -1 and every variable is compared with a fresh
+    literal of its model value; about 30000 programs found nothing; it
+    caught 3 of 3 padding mutants (25%, 68% and 22% of the programs),
+    which 'fuzz-data.py' and 'fuzz-methods.py' do not fill with garbage;
+    a new file; kept in the session scratchpad as 'r655a-gen.py'
 [p] easy: (round 651, bug hunt of globals) need approval: a fuzzer
     'qa/fuzz/fuzz-globals.py' with a by-reference model: global 'var',
     'dat' and 'let' of every kind with initializers from earlier globals,

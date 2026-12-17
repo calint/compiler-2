@@ -142,6 +142,7 @@ class machine_rv32i : public machine {
     // number and a newline on the stack
     static constexpr int64_t line_digits_bytes_{16};
     // note: 11 B rounded up to 'stack_alignment_'
+
     static constexpr size_t byte_size_bytes_{1};
     static constexpr size_t half_size_bytes_{2};
 

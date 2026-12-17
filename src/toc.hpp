@@ -73,8 +73,9 @@
 //                   definitions, generic instances; 'where', 'source_of'
 //                   (the source locations) and 'current_definition' (the
 //                   definition order), which only the parse reads
-//   records         'noinline_body', 'noinline_body_list' (the noinline
-//                   bodies to emit or only to check), 'usage_statistics'
+//   records         'is_known_length', 'noinline_body', 'noinline_body_list'
+//                   (the noinline bodies to emit or only to check),
+//                   'usage_statistics'
 //   'compile_toc'   the context of the compile: placed declarations, the
 //                   listing indent, reachability, dry runs, versions,
 //                   noinline bodies
@@ -301,8 +302,8 @@ class scope final {
         // of 'stmt_def_func::check_body', see 'compile_toc::check_skipped'
         bool is_without_call{};
         // a call would give the body what its check does not have: the
-        // bindings of an inlined function, the array lengths of a noinline
-        // one, or a length unknown in a checked body; so the constants that
+        // bindings of an inlined function or an array length of a noinline
+        // one; so the constants that
         // end a recursion are unknown, see 'stmt_def_func::frame_scope' and
         // 'inline_call::check_recursion'
         bool takes_from_call{};
@@ -3025,6 +3026,13 @@ class parse_toc final : public toc {
     }
 };
 
+// an array length of a noinline body, none where no call gives it
+[[nodiscard]] inline auto is_known_length(const std::optional<size_t>& length)
+    -> bool {
+
+    return length.has_value();
+}
+
 // a noinline body compiled for the array lengths of its calls
 struct noinline_body {
     const stmt_def_func* func{};
@@ -3122,9 +3130,9 @@ struct usage_statistics {
 //                             ('machine::dry_run'); read by
 //                             'add_noinline_body' (a body to check, not
 //                             emit) and by 'machine::comment'
-//   'scope::is_without_call'  set by 'stmt_def_func::frame_scope' without
-//                             array lengths and 'scope::main_func'; read for
-//                             the innermost function by 'check_skipped'
+//   'scope::is_without_call'  set by 'stmt_def_func::frame_scope' with no
+//                             array length known and 'scope::main_func'; read
+//                             for the innermost function by 'check_skipped'
 //   'scope::takes_from_call'  set by 'stmt_def_func::frame_scope' for
 //                             'stmt_def_func::check_body' and a checked
 //                             body with a length unknown; read for
@@ -3359,14 +3367,15 @@ class compile_toc final : public toc {
         //       passes an unsized array parameter on, in a dry run
 
         assert(is_dry_run() or
-               std::ranges::all_of(array_lengths,
-                                   [](const std::optional<size_t>& length)
-                                       -> bool { return length.has_value(); }));
+               std::ranges::all_of(array_lengths, is_known_length));
 
-        // a function without array parameters has one body, emitted or
-        // checked as the function itself ('program::check_function_bodies'),
-        // so a dry run needs no second check of it
-        if (is_dry_run() and array_lengths.empty()) {
+        // a body with no length known, also the one body of a function
+        // without array parameters, is emitted or checked as the function
+        // itself ('program::check_function_bodies'), so a dry run needs no
+        // second check of it
+        if (is_dry_run() and
+            not std::ranges::any_of(array_lengths, is_known_length)) {
+
             return;
         }
 

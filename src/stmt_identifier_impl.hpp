@@ -440,6 +440,9 @@ inline auto stmt_identifier::path_address::compile_index(
         destination::of_register(index_register),
     };
 
+    // note: under the overflow check 'expr_arith::plan_steps' merges no
+    //       constant, so the whole index is compiled and its sum checked
+
     if (not tc.checks().is_bounds()) {
         const std::optional<int64_t> addend{
             index_expr.compile_without_trailing_addend(tc, index_dst),

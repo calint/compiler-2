@@ -466,7 +466,8 @@ program does not depend on inlining.
    errors have the "called from" frame of the first such call. A call with
    an array argument of unknown length asks for a body with that length
    unknown and the others known, which takes from a call as 'check_body'
-   does and, as an inlined body, does not check its skipped code: 'f(ps, b)'
+   does and, as an inlined body, does not check its skipped code; with no
+   length known the body is that of 'check_body', not asked for: 'f(ps, b)'
    in a function 'g(ps i8[])' that nothing calls, with 'b' an 'i8[4]',
    rejects 't[5]' of 'f(s i8[], t i8[])' with length 4, inlined or
    noinline; a noinline recursion that swaps its arrays is the exception
@@ -667,9 +668,14 @@ zero loop of 4-byte accesses: start word aligned
                        narrower ones if any, e.g. 'after a 3 B head', and
                        where each address starts in its word
 address of argument 'a' to parameter 'p'
-                       a slot of the frame of a noinline call (4.1), then
-                       'set function frame base' before the call; 'frame
-                       capacity check' that the frame fits ('--checks=frame')
+                       a slot of the frame of a noinline call (4.1),
+                       'result address in callee frame' the slot of its
+                       result, then 'set function frame base' before the
+                       call; 'frame capacity check' that the frame fits
+                       ('--checks=frame'), 'stack capacity check' that the
+                       call fits in the stack ('--checks=stack' on
+                       rv32i-qemu and rv32i-fpga), its constant the lowest
+                       address of the stack
 allocate scratch register -> r15, free scratch register r15
                        the registers a step holds; the free of an
                        address register may stand above the load that

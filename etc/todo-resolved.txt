@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 655 (2026-12-17, bug hunt: record and array values;
+    design: function definitions; newcomer walk of a 4 by 4 matrix
+    multiply returning a record from a 'noinline' function on rv32i-qemu)
+    => bug hunt: no defect; a generator with a byte-exact value model
+       (mixed-width records with padding at odd offsets, nested record and
+       scalar arrays, globals, 'dat' and 'let', copies onto themselves and
+       by run-time index, partial literals, constructors, results, 'mut'
+       methods, 'foo'; a frame filled with -1 first, every variable
+       compared with a fresh literal): about 30000 programs, 700000 builds
+       and runs, inline, 'noinline' and mixed, on x86_64, rv32i-fpga and
+       rv32i or rv32i-qemu in 4 option sets, 0 mismatches; 3 of 3 padding
+       mutants caught; 17 hand-written probes; a '[p]' item for the
+       generator
+    => design: one form for the lengths of a body, one per array
+       parameter with none where no call gives it ('unknown_array_lengths'
+       for 'check_body' and the parse); 'frame_scope' one rule; a dry run
+       no longer asks for a body with no length known, which is the one
+       of 'check_body' (fewer dry runs, the same programs accepted);
+       'is_known_length' for three copies of a lambda (+2 lines); 8
+       candidates kept
+    => newcomer walk: about 100 functions, no defect; a note in
+       'compile_index' (the overflow check compiles the whole index), a
+       note set apart in 'machine_rv32i'; README 1.6.1 (the result address
+       in the callee frame, the stack capacity check); an item (the stack
+       limit loaded without a comment)
+    => round not clean: a design change (clean count 0)
 [x] easy: round 654 (2026-12-17, bug hunt: run-time integer arithmetic
     and each run-time check on its own; design: conditions; newcomer walk
     of a text reverser over a 'str' record on x86_64)
