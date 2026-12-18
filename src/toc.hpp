@@ -303,9 +303,8 @@ class scope final {
         bool is_without_call{};
         // a call would give the body what its check does not have: the
         // bindings of an inlined function or an array length of a noinline
-        // one; so the constants that
-        // end a recursion are unknown, see 'stmt_def_func::frame_scope' and
-        // 'inline_call::check_recursion'
+        // one; so the constants that end a recursion are unknown, see
+        // 'stmt_def_func::frame_scope' and 'inline_call::check_recursion'
         bool takes_from_call{};
 
         // the name of the result, empty when there is none

@@ -531,6 +531,12 @@ optimizations, removed reloads, copies and tests, usage ('report_renderer' in
 'program.hpp'), and with '--report=registers' the use of registers at the
 busiest point ('register_report.hpp').
 
+A noinline function is one line: its bodies (one per set of array lengths,
+4.1), the call instructions that reach them and the instructions of the
+bodies, e.g. 'fib: 1 body, 3 calls, 74 instructions' for a recursion called
+once from 'main'; 'no reuse' when there are no more calls than bodies, each
+body serves one call, so inlining the function would not repeat its code.
+
 The usage entries:
 
 ```text

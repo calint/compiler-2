@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 661 (2026-12-18, bug hunt: named constants and constant
+    expressions; design: the backend interface; newcomer walk of 'i64'
+    Fibonacci numbers by a 'noinline' recursion with a memo array on
+    x86_64)
+    => bug hunt: no defect; a generator with a model, each program folded,
+       through a global 'let' and 'dat', and at run time (every operator
+       at the edges of every width, wrapping conversions, constants as
+       values, indexes, shift counts, divisors, counts and starts, array
+       sizes, generic arguments and 'exit' codes, through inlined calls
+       and skipped code): 87800 programs, about 263000 builds on x86_64,
+       rv32i and rv32i-fpga in 6 option sets; a sweep of all edge pairs
+       of every operator in five spellings; 0 findings; 2 mutants caught;
+       about 150 hand-written probes; a note on the round 461 item
+    => design: nothing to change in 'machine.hpp'; 15 candidates kept
+       (every method of the base has a user)
+    => newcomer walk: about 95 functions, no defect; README 1.6 (the
+       'noinline functions' report); the note of 'is_negation_absorbed'; a
+       comment of 'takes_from_call' reflowed
+    => round clean: no defect fixed, no design change (clean count 2):
+       the loop ends
 [x] easy: round 660 (2026-12-18, bug hunt: 'read', 'write',
     'sector_read' and 'sector_write'; design: the program structure;
     newcomer walk of a turnstile state machine over a 'dat' of events on

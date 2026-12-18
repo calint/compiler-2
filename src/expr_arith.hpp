@@ -1432,8 +1432,8 @@ class expr_arith final : public statement {
     }
 
     // add or subtract absorbs a lone negation: 'a - -b' is 'a + b'
-    // note: the rewrite hides an overflow of the negation, the check computes
-    //       it
+    // note: the rewrite would hide an overflow of the negation, so it is not
+    //       made under the overflow check
     [[nodiscard]] static auto
     is_negation_absorbed(const compile_toc& tc, const destination& dst,
                          const arithmetic_operator op, const statement& src,

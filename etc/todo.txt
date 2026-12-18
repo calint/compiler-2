@@ -1058,6 +1058,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
     untyped-led list kept untyped, a conversion not wrapped to its use);
     kept in the session scratchpad as 'keep-const-gen.py'
     => checked (2026-11-26): the generator is lost with the scratchpad
+    => round 661 (2026-12-18): written again with a model (folded,
+       'dat' and run-time forms, every operator at the edges, every use of
+       a constant) and a deterministic sweep of edge pairs; 87800 programs
+       and the sweep found nothing; they catch '<=' folded as '<' and the
+       sweep a logical '>>' by 63; kept in the session scratchpad as
+       'r661a-keep-const-gen.py' and 'r661a-keep-const-edges.py'
 [p] easy: (round 469, bug hunt of integer arithmetic) need approval: a
     wrap mode in the fuzzers; no fuzzer compares results under
     '--checks=noub,-overflow' with a wrapping model, the mode where
