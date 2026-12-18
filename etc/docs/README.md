@@ -1972,7 +1972,7 @@ path_address::indexed_element         a run-time index, its register and the
 path_address::fold_indexed_address    the second index
 path_address::compile_index           the bounds check and the '+ c' of 6.4
                                       (_impl)
-stmt_identifier::info_at_address     a path without an index or an address
+stmt_identifier::info_at_address      a path without an index or an address
                                       in a slot is not walked
                                       ('needs_compile_lea'), its operand is
                                       what the name resolves to

@@ -953,7 +953,7 @@ class machine {
         -> void = 0;
 
     // 'size_bytes' is not 0, 'alignment' is the alignment known for both
-    // addresses
+    // addresses; the blocks are the same or apart, e.g. 'a[i] = a[j]'
     virtual auto copy_block(const emit_site site, const operand& dst,
                             const operand& src, const size_t size_bytes,
                             const size_t alignment) -> void = 0;

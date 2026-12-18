@@ -10,6 +10,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 659, design of the driver) 'test-cli.sh' "cli rv32i
+    address range" writes a 3 GB image ('gen-rv32i.bin') next to the
+    script; in a worktree under the tmpfs '/tmp' with other runs going it
+    failed 2 of 6 times (likely a full tmpfs); check the free space first
+    or skip writing the image
 [ ] easy: (round 658, hunt of bool and let) an integer literal where a
     'bool' is needed ('b = 1', 'fb(1)') gives "'1' of type 'i64' is not a
     'bool', compare it, e.g. '1 != 0'"; for a literal or constant the hint

@@ -1,7 +1,7 @@
 // the driver: reads the options, makes the backend that '--target' names,
 // compiles the program and writes the output, or prints the first error with
-// its source line; it reads from 'main' at the end upwards: 'parse_options',
-// 'compile_file', 'compile_to_stdout', which makes the 'program'; 'README N'
+// its source line; it reads from 'main' at the end upwards: 'exit_code_of',
+// 'parse_options', 'compile_to_stdout', which makes the 'program'; 'README N'
 // in the comments of the sources is a section of 'etc/docs/README.md'
 #include <algorithm>
 #include <array>
@@ -165,7 +165,7 @@ struct options {
     std::optional<size_t> stack_size_bytes;
     std::optional<size_t> memory_size_bytes;
     check_options checks{};
-    bool optimize_jumps{true};
+    bool skips_jump_optimizations{};
     bool reproduce_source{};
     report_options reports{};
     machine::kept_version kept_version{machine::kept_version::smaller};
@@ -179,12 +179,12 @@ struct options {
     bool shows_version{};
 };
 
-// an option of the command line, e.g. '--nopt'; one that 'takes_value' is
-// given as '--name=value', e.g. '--vars=0x40000', a flag without '='
+// an option of the command line: one with 'apply' is given as '--name=value',
+// e.g. '--vars=0x40000', a flag without '=' sets its 'flag', e.g. '--nopt'
 struct command_option {
     std::string_view name;
-    bool takes_value{};
     void (*apply)(std::string_view value, options& opts){};
+    bool options::* flag{};
 };
 
 // the text of '--help', which the readme usage section pastes; the format
@@ -602,7 +602,7 @@ static_assert([] -> bool {
     return parsed;
 }
 
-// the appliers of the options store the value in 'opts', a flag has none
+// the appliers of the options with a value store it in 'opts'
 auto apply_vars(const std::string_view value, options& opts) -> void {
     opts.vars_size_bytes = parse_size_bytes(value, "--vars", vars_alignment);
 }
@@ -645,60 +645,27 @@ auto apply_versions(const std::string_view value, options& opts) -> void {
     opts.kept_version = row.kind;
 }
 
-auto apply_nopt([[maybe_unused]] const std::string_view value, options& opts)
-    -> void {
-
-    assert(value.empty());
-
-    opts.optimize_jumps = false;
-}
-
-auto apply_reproduce_source([[maybe_unused]] const std::string_view value,
-                            options& opts) -> void {
-
-    assert(value.empty());
-
-    opts.reproduce_source = true;
-}
-
-auto apply_help([[maybe_unused]] const std::string_view value, options& opts)
-    -> void {
-
-    assert(value.empty());
-
-    opts.shows_help = true;
-}
-
-auto apply_version([[maybe_unused]] const std::string_view value, options& opts)
-    -> void {
-
-    assert(value.empty());
-
-    opts.shows_version = true;
-}
-
 // one argument of the command line: an option or the source file
 auto parse_option(const std::string_view arg, options& opts) -> void {
     constexpr std::array<command_option, 14> command_options{
         {
-            {.name{"--vars"}, .takes_value{true}, .apply{apply_vars}},
-            {.name{"--stack"}, .takes_value{true}, .apply{apply_stack}},
-            {.name{"--memory"}, .takes_value{true}, .apply{apply_memory}},
-            {.name{"--target"}, .takes_value{true}, .apply{apply_target}},
-            {.name{"--checks"}, .takes_value{true}, .apply{apply_checks}},
-            {.name{"--report"}, .takes_value{true}, .apply{apply_report}},
-            {.name{"--bin"}, .takes_value{true}, .apply{apply_bin}},
-            {.name{"--sdcard"}, .takes_value{true}, .apply{apply_sdcard}},
-            {.name{"--versions"}, .takes_value{true}, .apply{apply_versions}},
-            {.name{"--nopt"}, .takes_value{false}, .apply{apply_nopt}},
+            {.name{"--vars"}, .apply{apply_vars}},
+            {.name{"--stack"}, .apply{apply_stack}},
+            {.name{"--memory"}, .apply{apply_memory}},
+            {.name{"--target"}, .apply{apply_target}},
+            {.name{"--checks"}, .apply{apply_checks}},
+            {.name{"--report"}, .apply{apply_report}},
+            {.name{"--bin"}, .apply{apply_bin}},
+            {.name{"--sdcard"}, .apply{apply_sdcard}},
+            {.name{"--versions"}, .apply{apply_versions}},
+            {.name{"--nopt"}, .flag{&options::skips_jump_optimizations}},
             {
                 .name{"--reproduce-source"},
-                .takes_value{false},
-                .apply{apply_reproduce_source},
+                .flag{&options::reproduce_source},
             },
-            {.name{"--version"}, .takes_value{false}, .apply{apply_version}},
-            {.name{"--help"}, .takes_value{false}, .apply{apply_help}},
-            {.name{"-h"}, .takes_value{false}, .apply{apply_help}},
+            {.name{"--version"}, .flag{&options::shows_version}},
+            {.name{"--help"}, .flag{&options::shows_help}},
+            {.name{"-h"}, .flag{&options::shows_help}},
         },
     };
 
@@ -726,22 +693,26 @@ auto parse_option(const std::string_view arg, options& opts) -> void {
         return;
     }
 
-    // e.g. '--target rv32i'
-    if (option->takes_value and not has_value) {
-        throw option_error{std::format("option {} needs a value: '{}=...'",
-                                       in_quotes(name), name)};
-    }
+    const bool is_flag{option->flag != nullptr};
 
     // e.g. '--nopt=1'
-    if (not option->takes_value and has_value) {
+    if (is_flag and has_value) {
         throw option_error{
             std::format("option {} takes no value", in_quotes(name))};
     }
 
-    // note: empty for a flag
-    const std::string_view value{has_value ? arg.substr(equals + 1) : ""};
+    if (is_flag) {
+        opts.*option->flag = true;
+        return;
+    }
 
-    option->apply(value, opts);
+    // e.g. '--target rv32i'
+    if (not has_value) {
+        throw option_error{std::format("option {} needs a value: '{}=...'",
+                                       in_quotes(name), name)};
+    }
+
+    option->apply(arg.substr(equals + 1), opts);
 }
 
 // a user error without a place in the source, e.g. a file that cannot be read
@@ -778,36 +749,24 @@ auto print_option_error(const std::string_view message) -> void {
     return 1;
 }
 
-// the exit code when the program should stop instead of compiling
-[[nodiscard]] auto parse_options(const std::span<const char*> args,
-                                 options& opts) -> std::optional<int> {
+// '--help' and '--version' stop the parse, the options after them are not
+// read and none is checked against the target
+[[nodiscard]] auto parse_options(const std::span<const char*> args) -> options {
+    options opts{};
 
-    try {
-        for (const char* const argument : args | std::views::drop(1)) {
-            parse_option(argument, opts);
+    for (const char* const argument : args | std::views::drop(1)) {
+        parse_option(argument, opts);
 
-            // note: the options after it are not read
-
-            if (opts.shows_help) {
-                return exit_code_after_writing(help_text(args.at(0)),
-                                               "the help");
-            }
-
-            if (opts.shows_version) {
-                return exit_code_after_writing(
-                    std::format("baz {}\n", baz_version), "the version");
-            }
+        if (opts.shows_help or opts.shows_version) {
+            return opts;
         }
-
-        // note: after the loop because '--target' may follow the options
-        check_target_reads(opts);
-        check_default_stack_fits(opts);
-    } catch (const option_error& e) {
-        print_option_error(e.what());
-        return 1;
     }
 
-    return std::nullopt;
+    // note: after the loop because '--target' may follow the options
+    check_target_reads(opts);
+    check_default_stack_fits(opts);
+
+    return opts;
 }
 
 // a line of the source, 'begin' is the index of its first character
@@ -1065,7 +1024,7 @@ resolved_binary_file_name(const options& opts,
     -> machine::target_options {
 
     return {
-        .optimize_jumps{opts.optimize_jumps},
+        .optimize_jumps{not opts.skips_jump_optimizations},
         .kept{opts.kept_version},
         .register_report{opts.reports.registers},
         .sd_card_file_name{
@@ -1232,10 +1191,23 @@ auto compile_to_stdout(const options& opts, source_files& files) -> void {
     check_listing_written(*backend);
 }
 
-[[nodiscard]] auto compile_file(const options& opts) -> int {
+// the help, the version or the compile that the command line asks for, an
+// error printed; 0 when it succeeded
+[[nodiscard]] auto exit_code_of(const std::span<const char*> args) -> int {
     source_files files;
 
     try {
+        const options opts{parse_options(args)};
+
+        if (opts.shows_help) {
+            return exit_code_after_writing(help_text(args.front()), "the help");
+        }
+
+        if (opts.shows_version) {
+            return exit_code_after_writing(std::format("baz {}\n", baz_version),
+                                           "the version");
+        }
+
         compile_to_stdout(opts, files);
     } catch (const compile_error& e) {
         print_compiler_error(files, e);
@@ -1274,13 +1246,7 @@ auto main(const int argc, const char** const argv) -> int {
     // a message that cannot be written, e.g. to a full or closed stderr,
     // throws from 'std::print'; the exit code still tells the failure
     try {
-        options opts{};
-
-        if (const std::optional<int> exit_code{parse_options(args, opts)}) {
-            return *exit_code;
-        }
-
-        return compile_file(opts);
+        return exit_code_of(args);
     } catch (const std::system_error&) {
         return 1;
     }

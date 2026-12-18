@@ -561,8 +561,8 @@ class expr_arith final : public statement {
         }
 
         // writing the destination early would change what later elements
-        // read; a register that the expression reads is the result of an
-        // inlined function
+        // read; a register destination is read only as the result of an
+        // inlined function that is bound to it
         // e.g. 'r = a + r * 2' would copy 'a' into 'r' before 'r * 2' reads it
         if (destination_is_clobbered_before_read(tc, dst, steps)) {
             compile_steps_in_scratch(tc, dst, steps);

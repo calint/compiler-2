@@ -20,7 +20,7 @@
 class tokenizer;
 
 // an error of the user without a place in the source, e.g. a file that cannot
-// be read; 'compile_file' reports it, as 'option_error' and 'compile_error',
+// be read; 'exit_code_of' reports it, as 'option_error' and 'compile_error',
 // as the user's, any other 'std::exception' as a defect of the compiler
 class unlocated_error final : public std::runtime_error {
   public:

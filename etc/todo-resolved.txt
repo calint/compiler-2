@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 659 (2026-12-18, bug hunt: the assembler's
+    optimizations and jumps; design: the driver; newcomer walk of a binary
+    min-heap of records with 'push' and 'pop' methods on rv32i-fpga)
+    => bug hunt: no defect; a generator with a model (deep 'if' chains,
+       loops with many exits, 'foo', early 'return' and 'exit', calls in
+       conditions, failing checks, padding so rv32i branches go far, jumps
+       past 1 MiB, constant arguments that fold): 1600 programs, about
+       32000 runs on x86_64 and rv32i in 11 option sets with every rv32i
+       image equal to llvm's, 550 programs on rv32i-qemu and rv32i-fpga;
+       no difference against the model, between option sets or targets;
+       hand-written probes ('MIN / -1' in bodies, removed reloads and
+       retests, empty blocks, 1500 'else if', 27 inlined levels); a
+       reading of the passes
+    => design: flags are set from the option table ('command_option::flag'
+       for four 'apply_' functions; 'optimize_jumps' is now
+       'skips_jump_optimizations' so a flag only turns on); one place
+       handles the option errors, help and version ('exit_code_of', -34
+       lines); 6 candidates kept; an item ('test-cli.sh' writes a 3 GB
+       image, which failed in a worktree on a full tmpfs)
+    => newcomer walk: about 75 functions, no defect; the precondition of
+       'copy_block' (the blocks are the same or apart), a comment of
+       'expr_arith::compile', a restating comment of 'type::add_field'
+       removed; README 6.8 aligned
+    => round not clean: a design change (clean count 0)
 [x] easy: round 658 (2026-12-17, bug hunt: 'bool' values and 'let' as a
     read-only value; design: the register bookkeeping; newcomer walk of a
     run-length encoder and decoder through 'noinline' functions on

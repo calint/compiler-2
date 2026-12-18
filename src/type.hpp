@@ -276,8 +276,6 @@ class type final {
     // a user type, its fields added by 'add_field'
     explicit type(const std::string_view name) : name_{name} {}
 
-    // fields are placed at offsets aligned to their type and the size is
-    // rounded up so that array elements stay aligned
     auto add_field(const token& src_loc_tk, const std::string_view name,
                    const type& tp, const array_shape shape) -> void {
 
