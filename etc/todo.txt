@@ -10,6 +10,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 660, hunt of the io built-ins) 'write(1, b.d)' with 'b'
+    an 'i8' array says "array 'b' must be indexed, or use
+    'array_length(b)'"; "'b' is an array, it has no field 'd'" is clearer
 [ ] easy: (round 659, design of the driver) 'test-cli.sh' "cli rv32i
     address range" writes a 3 GB image ('gen-rv32i.bin') next to the
     script; in a worktree under the tmpfs '/tmp' with other runs going it

@@ -72,8 +72,7 @@ class stmt_def_dat final : public statement {
         }
     };
 
-    // the name, the '=' and the type and size the initializer gives, the name
-    // is not in scope in its initializer
+    // the name, the '=' and the type and size the initializer gives
     initializer_declaration declaration_;
     expr_any initializer_;
     elem root_elem_{};

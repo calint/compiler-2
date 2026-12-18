@@ -1937,7 +1937,8 @@ absolute address: 'vars' may be beyond the 2 GiB of a 'rip' relative 'lea'.
 rv32i addresses them from 's0', which points 2032 B past 'vars', so the
 12-bit offsets, -2048 to
 2047, reach the first 4080 B of variables directly, the next 2048 B through an
-'addi' of 2047, further ones need a 'lui'.
+'addi' of 2047, further ones need a 'lui'; the dats below 'vars' likewise:
+the last 16 B directly, the 2048 B before them through an 'addi' of -2048.
 A noinline body addresses its locals from its frame base, 'rbx' or 's1'.
 
 ### 6.7 Registers

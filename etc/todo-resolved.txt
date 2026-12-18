@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 660 (2026-12-18, bug hunt: 'read', 'write',
+    'sector_read' and 'sector_write'; design: the program structure;
+    newcomer walk of a turnstile state machine over a 'dat' of events on
+    rv32i-qemu)
+    => bug hunt: no defect; a generator with a model (buffers of every
+       element type and of records with padding in locals, globals,
+       'dat's, fields, elements and unsized parameters; starts and counts
+       at and past the edges; descriptors and sectors of every width,
+       served or not, wrapping modulo 2^32; calls in the arguments for the
+       order; results in expressions, conditions and indexes; stdin empty,
+       short or long; a 2 TiB sparse sd card): about 47000 seeds, 83000
+       runs on x86_64, rv32i, rv32i-fpga and rv32i-qemu in 6 option sets,
+       0 mismatches; hand-written probes ('--sdcard' missing, short,
+       read-only, odd names; shared storage; register pressure); an item
+       (the message for a field of an array)
+    => design: nothing to change in 'program.hpp'; 10 candidates kept
+       (the two body checks report errors differently, 'main_' keeps the
+       order of errors)
+    => newcomer walk: about 110 functions, no defect; a wrong comment of
+       'stmt_def_dat::declaration_' fixed (the name is in scope in its
+       initializer and its read rejected); the comment of 'compile_code'
+       (a folded 'let'); README 6.6 (the dats below 'vars' on rv32i)
+    => round clean: no defect fixed, no design change (clean count 1)
 [x] easy: round 659 (2026-12-18, bug hunt: the assembler's
     optimizations and jumps; design: the driver; newcomer walk of a binary
     min-heap of records with 'push' and 'pop' methods on rv32i-fpga)
