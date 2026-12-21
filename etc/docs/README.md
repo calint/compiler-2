@@ -1508,7 +1508,7 @@ What depends on the target, and nothing else does:
 
 | what | example | affects |
 |---|---|---|
-| 1. the default type, the width of a register (7.12): its arithmetic, constants and shift counts, and what is computed in it whatever is written: an index, the start and count of a bulk, io or 'foo', the code of 'exit', a list led by a literal | 'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and 'overflow' on rv32i; '1 << k < 0' with 'k' 31 is false on x86_64, true on rv32i | acceptance and result |
+| 1. the default type, the width of a register (7.12): its arithmetic, constants, e.g. 'var k = 3000000000' is rejected on rv32i, and shift counts, and what is computed in it whatever is written: an index, the start and count of a bulk, io or 'foo', the code of 'exit', a list led by a literal | 'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and 'overflow' on rv32i; '1 << k < 0' with 'k' 31 is false on x86_64, true on rv32i | acceptance and result |
 | 2. the types a target has | 'i64' is rejected on rv32i | acceptance |
 | 3. the number of scratch registers and the registers an instruction fixes (7.11); a run-time check may take some | 'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where both need 'rdi' | acceptance |
 | 4. the limits: '--vars', the memory addressed, the frame size (8 B or 4 B per address), the stack, the linker's placement on rv32i linux, nasm's symbol length (test 2996) | a field 'i8[0x100000000]' is rejected on rv32i (2198, 2200, 2201) | acceptance and result |
