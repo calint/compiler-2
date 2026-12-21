@@ -1099,9 +1099,8 @@ A variable, a field or an element is reached through one memory operand:
 [base + index * scale + displacement]
 ```
 
-The front end builds it ('compile_lea' in 'stmt_identifier.hpp', named after
-the x86 instruction because the result is what 'lea' would compute) and the
-backend lowers it to what the target encodes:
+The front end builds it ('compile_lea' in 'stmt_identifier.hpp', named
+after the x86 instruction) and the backend lowers it:
 
 ```text
 x86_64   base and index registers, scale 1, 2, 4 or 8, a 32-bit displacement
@@ -1109,18 +1108,15 @@ rv32i    a base register and a 12-bit offset; an index, a scale and a larger
          displacement are added into a register right before the access
 ```
 
-So the path walk never asks how an access is encoded, it only asks the
-backend which scales it can lower ('can_lower_index_scale'); an inlined call
+So the path walk never asks how an access is encoded. It asks only which
+scales the backend lowers ('can_lower_index_scale'), and an inlined call
 asks whether the target has base + index addressing
-('has_indexed_addressing') to decide whether to try folding an indexed
-argument (5.1). The operand holds
-one index register; the second run-time index of a path needs the address so
-far in a register first.
+('has_indexed_addressing', 5.1). The operand holds one index register, so a
+second run-time index needs the address so far in a register first.
 
 ### 6.2 Walking the path
 
-'compile_lea' walks the elements of the path from the root variable and keeps
-the operand built so far:
+'compile_lea' walks the path from the root and keeps the operand so far:
 
 ```text
 start      the storage of the root variable, '[rbp + 0]'; or the address of
@@ -1144,7 +1140,7 @@ type world { rooms room[8] }
 var w = world                         at '[rbp]'
 ```
 
-A path of constants only is one displacement, no instruction computes it:
+A path of constants only is one displacement:
 
 ```text
 w.rooms[1].items[2].x = 6             1 * 72 + 8 + 2 * 16 + 8 = 120
@@ -1186,12 +1182,10 @@ is lowered at the store:
 
 ### 6.3 The scale
 
-An element size the backend can lower stays the scale of the operand: 1, 2, 4
-and 8 on x86_64, any power of two on rv32i (a shift at the access). Any other
-size multiplies the index register first ('scale_index') and the operand gets
-scale 1: 'imul' on x86_64, or a shift ('sal') for a power of two above 8,
-shifts and adds on rv32i (the non-adjacent form of
-the factor, 'multiply_by_shifts_and_adds').
+An element size the backend lowers stays the scale: 1, 2, 4 and 8 on
+x86_64, any power of two on rv32i. Any other size multiplies the index
+register first ('scale_index'): 'imul' or a shift on x86_64, shifts and adds
+on rv32i ('multiply_by_shifts_and_adds').
 
 ### 6.4 A constant added to an index
 
@@ -1202,9 +1196,8 @@ displacement ('compile_without_trailing_addend'):
     mov qword [r15 + r14 + 24], 7     8 for 'x' and 16 for the '+ 1'
 ```
 
-Only without the 'upper', 'lower' and 'overflow' checks: a bounds check
-compares the whole index with the array size and the overflow check tests the
-'+ 1' itself, so with '--checks=upper' the index is 'j + 1' in the register:
+Not with the 'upper', 'lower' or 'overflow' checks, which test the whole
+index or the '+ 1' itself; then the index is 'j + 1' in the register:
 
 ```text
     mov r14, qword [rbp + 584]
@@ -1215,16 +1208,14 @@ compares the whole index with the array size and the overflow check tests the
     mov qword [r15 + r14 + 8], 7
 ```
 
-A run-time index is checked in its register before it is scaled. With the
-count of a bulk operation, e.g. 'array_copy(a[i], b, n)', the check covers
-'i + n' after the count ('lea_request::start_register', 7.14).
+A run-time index is checked in its register before it is scaled. The start
+of a bulk operation is checked with its count (7.14).
 
 ### 6.5 Addresses an inlined call computed
 
-An argument with a run-time index is computed once at the call, the body of the
-inlined function reaches it through its parameter. The binding of the parameter
-keeps the operand ('ident_info::at_address') and, for the comment, the argument
-as written ('param_binding::text'):
+An argument with a run-time index is computed once at the call; the body
+reaches it through its parameter, whose binding keeps the operand
+('ident_info::at_address'):
 
 ```text
 w.rooms[i].items[j].set(8)            func mut item.set(v) { self.x = v }
@@ -1234,40 +1225,33 @@ w.rooms[i].items[j].set(8)            func mut item.set(v) { self.x = v }
     mov qword [r15 + r14 + 8], 8      'self.x'
 ```
 
-A path in the body starts at that address, the operand its root resolves to:
-a field adds its offset ('ident_info::field'), that of 'x' for 'self.x', and
-only a path with an index is walked by 'compile_lea'. The registers stay
-allocated until the body is compiled. On rv32i the body may instead use the
-address folded into one register, whichever is shorter (5.1).
+A path in the body starts at that address; a field adds its offset
+('ident_info::field'). The registers stay allocated until the body is
+compiled. On rv32i the body may instead use the address folded into one
+register, whichever is shorter (5.1).
 
 ### 6.6 The bases
 
-A 'dat' is placed by the parse: 'parse_toc::add_dat' gives it the next offset in
-'data_table' and declares its name, so the dats are all placed when the
-parse ends and the variables start at a fixed point after them
-('data_table::vars_start_bytes'), whatever the order of dats and
-variables in the source. The compile declares it again like a global
-('compile_toc::add_var'), and 'program::emit_data_section' writes its bytes
-('stmt_def_dat::compile_data').
+The parse places each 'dat' ('parse_toc::add_dat'), so the variables start
+at a fixed point after the dats ('data_table::vars_start_bytes'), whatever
+the order in the source. The dats are at negative offsets from 'vars', after
+an alignment padding, and 'baz.ld' asserts the order.
 
-The variables base points a fixed distance past the start of 'vars'
-('variables_base_past_vars_bytes'). The variables follow the dats after the
-padding that aligns them ('dat var padding' in the report), so the dats are at
-negative offsets from 'vars', and 'baz.ld' asserts the order. x86_64
-addresses variables from 'rbp', which points at 'vars' and is loaded as an
-absolute address: 'vars' may be beyond the 2 GiB of a 'rip' relative 'lea'.
-rv32i addresses them from 's0', which points 2032 B past 'vars', so the
-12-bit offsets, -2048 to
-2047, reach the first 4080 B of variables directly, the next 2048 B through an
-'addi' of 2047, further ones need a 'lui'; the dats below 'vars' likewise:
-the last 16 B directly, the 2048 B before them through an 'addi' of -2048.
+The variables base points a fixed distance past 'vars'
+('variables_base_past_vars_bytes'):
+
+1. x86_64: 'rbp' points at 'vars', loaded as an absolute address, since
+   'vars' may be beyond the 2 GiB of a 'rip' relative 'lea'
+2. rv32i: 's0' points 2032 B past 'vars', so the 12-bit offsets reach the
+   first 4080 B of variables directly
+
 A noinline body addresses its locals from its frame base, 'rbx' or 's1'.
 
 ### 6.7 Registers
 
 The scratch registers of a path ('stmt_identifier::path_address') are the
-caller's until the path allocates its own. A fold may overwrite only
-registers that are the path's own ('path_address::fold_register'):
+caller's until the path allocates its own. A fold may overwrite only the
+path's own registers ('path_address::fold_register'):
 
 ```text
 1. the register the caller loads the final address into anyway
@@ -1277,29 +1261,21 @@ registers that are the path's own ('path_address::fold_register'):
 4. otherwise a new register
 ```
 
-The caller frees all of them in reverse order of allocation: after its
-access, or before a copy of the value ('stmt_identifier::compile'), which reads
-the address first and may then load the value into one of them
-('operation_scope::alloc_load_register'), so the listing shows 'free scratch
-register' above the load.
+The caller frees them in reverse order after its access, or before a copy
+of the value, which may then load the value into one of them; so the
+listing shows 'free scratch register' above the load.
 
 ### 6.8 Where in the code
 
-'(_impl)' marks a member defined in 'stmt_identifier_impl.hpp'.
-
 ```text
-stmt_identifier::compile_lea          the walk of 6.2, a field or a constant
-                                      index into the displacement
-path_address::indexed_element         a run-time index, its register and the
-                                      scale (_impl)
+stmt_identifier::compile_lea          the walk of 6.2
+path_address::indexed_element         a run-time index and its scale
+                                      (stmt_identifier_impl.hpp)
 path_address::fold_indexed_address    the second index
 path_address::compile_index           the bounds check and the '+ c' of 6.4
-                                      (_impl)
-stmt_identifier::info_at_address      a path without an index or an address
-                                      in a slot is not walked
-                                      ('needs_compile_lea'), its operand is
-                                      what the name resolves to
-                                      ('operand_of' returns it)
+                                      (stmt_identifier_impl.hpp)
+stmt_identifier::info_at_address      a path that needs no walk
+                                      ('needs_compile_lea')
 machine_x86_64::lower_address, machine_rv32i::lower_address
                                       what the target encodes
 ```
