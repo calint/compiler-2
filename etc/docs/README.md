@@ -962,11 +962,10 @@ needs the whole array assigned.
 
 ### 4.1 The call and its frame
 
-A noinline function has one body per set of array lengths of its array
-arguments, asked for by the first call that needs it
-('compile_toc::add_noinline_body') and emitted after 'main'
-('program::emit_noinline_bodies'), and its
-callers pass addresses, not values ('noinline_call' in 'stmt_call.hpp'):
+A noinline function has one body per set of lengths of its array arguments,
+asked for by the first call that needs it ('compile_toc::add_noinline_body')
+and emitted after 'main'. Its callers pass addresses, not values
+('noinline_call' in 'stmt_call.hpp'):
 
 ```text
 frame base +------------------------+
@@ -980,69 +979,45 @@ address    | result address         |    the callee's frame base
            +------------------------+
 ```
 
-1. The slots: the address of the result when there is one, then one per
-   parameter ('stmt_def_func::frame_slots'); the receiver of a method is
-   passed in the receiver register instead, x86_64 'r11' and rv32i 's11'. A
-   result or an argument that is not a variable in memory goes through a
-   temporary of the call, the result is copied out after the call. The
-   arguments are compiled in their order: a temporary is computed at its
-   argument, and so are the registers of the address of a variable with a
-   run-time index or reached through an address, e.g. a parameter of a
-   noinline caller ('stmt_identifier::info_at_address'), held until the
-   slots are written, where the address is formed, e.g. the 'w()' of
-   'f(v[w()], g + 1)' runs before 'g + 1' (1711).
-2. The frame starts after the storage of the caller, aligned to the size of
-   an address, not at the stack pointer: in a noinline body after its frame,
-   which its frame base holds (x86_64 'rbx', rv32i 's1'), in 'main' at the
-   variables base (x86_64 'rbp', rv32i 's0'). The frame size of a body is the
-   peak of its storage, a constant named after the body ('frame_size_label').
-3. 'machine::call_function' saves the registers allocated at the call on the
-   stack, all but the variables base, since the callee may use every other
-   register, sets the frame base to the frame address, calls and restores
-   them.
-4. With '--checks=frame' the call checks that the callee frame fits in the
-   variables ('machine::check_frame_capacity', '--vars'), in
-   'noinline_call::populate_frame' before the slots are written; with
-   '--checks=stack' on the bare-metal targets that the call fits in the
-   stack ('machine::check_stack_capacity'), in 'machine::call_function'
-   before the registers are saved, for the registers it saves.
+1. The slots: the address of the result, then one per parameter
+   ('stmt_def_func::frame_slots'). A method's receiver goes in a register
+   ('r11' on x86_64, 's11' on rv32i). A value that is not a variable in
+   memory goes through a temporary of the call. The arguments are computed
+   in their order (1711).
+2. The frame starts after the caller's storage, aligned to an address, not
+   at the stack pointer. The frame base is 'rbx' or 's1'; 'main' uses the
+   variables base, 'rbp' or 's0'. A body's frame size is the peak of its
+   storage, a constant named after the body ('frame_size_label').
+3. 'machine::call_function' saves the registers allocated at the call, sets
+   the frame base, calls and restores them.
+4. '--checks=frame' checks that the callee frame fits in '--vars'
+   ('machine::check_frame_capacity'); '--checks=stack' on the bare-metal
+   targets checks that the call fits in the stack
+   ('machine::check_stack_capacity').
 
-The body is compiled for the first call that needs it. An error in the body
-carries that call as a frame ('noinline_body::call_tk', added by
-'stmt_def_func::with_call_frame_on_error'), so it points both at the call
-and at the line in the body; an error the parse finds, e.g. a constant index
-past a local array, is reported before any call and has no frame. Every
-function but 'main' is also checked without its calls, except an emitted
-noinline body without array parameters, which takes nothing from a call and
-was checked as it was emitted (1.5).
+An error in the body carries the call that needed it as a frame
+('noinline_body::call_tk', 'stmt_def_func::with_call_frame_on_error').
 
 ### 4.2 Shared storage
 
 A noinline body is compiled once and receives addresses, so it cannot know
-which arguments are the same variable; an inlined body treats a parameter as a
-variable of its own too (3.6). Whether a body is unsafe depends on
-the call, so the error ("may share storage") is reported at the call, not once
-for the body.
+which arguments are the same variable; an inlined body treats a parameter as
+a variable of its own too (3.6). So the error "may share storage" is
+reported at the call.
 
-The call is judged by what it passes and by what the parse recorded of the
-body, without compiling the body for it ('stmt_call::assert_no_shared_storage'),
-inlined and noinline alike, so the verdict does not depend on inlining:
+The call is judged by what it passes and by the summary of the body
+('body_uses', 3.9), without compiling the body
+('stmt_call::assert_no_shared_storage'), so the verdict is the same inlined
+and noinline. Of the result destination, the arguments and the globals the
+callee uses, two may not reach the same bytes where one writes them:
 
-The parse records what each body reaches that its callers name too
-('body_uses'): the globals, its parameters and its result, each with its path
-and whether it is written, also through its calls. Of the result destination,
-the arguments and the globals the callee uses, two may not reach the same bytes
-where one of them writes them, e.g. 'f(a, a)' where 'f' writes 'p.x' and reads
-'q.x', 'f(g)' where 'f' writes its parameter and reads 'g', or 'g = f()' where
-'f' reads 'g'; 'f(a, a)' where 'f' writes 'p.x' and reads 'q.y' is accepted,
-but not where it reads 'q.y' through 'gety(q)', which reads 'q' whole in the
-record of 'f' (3.9). A call of the function it is in reaches its arguments and
-its result whole, its record is not complete yet (3.9).
+1. 'f(a, a)' is rejected where 'f' writes 'p.x' and reads 'q.x', accepted
+   where it reads 'q.y'
+2. 'f(g)' is rejected where 'f' writes its parameter and reads 'g'
+3. 'g = f()' is rejected where 'f' reads 'g'
 
-A value without storage (a constant, '{1, 2}') shares storage with nothing: a
-noinline call passes it in a temporary of the call, an inlined call binds a
-value of a built-in type, a constant or a register, and passes an instance in
-a temporary ('call_site::is_argument_temporary').
+A value without storage, a constant or '{1, 2}', shares nothing
+('call_site::is_argument_temporary').
 
 ## 5. Versions of the same code: compiled, measured, the shorter kept
 
