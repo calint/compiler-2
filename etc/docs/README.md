@@ -506,26 +506,19 @@ type str = text<127>                      alias, a real type
 
 A plain type is a type right away.
 
-A generic type is not a type. It is a recipe. Its fields depend on the
-parameters, so the size of an array or the type of a field is not known until
-the parameters have values. Nothing is checked inside it yet; the compiler
-only remembers where its text starts.
+A generic type is not a type, it is a recipe: its fields depend on the
+parameters. Nothing is checked inside it yet; the compiler only remembers
+where its text starts.
 
-An alias names a generic type with arguments. Only an alias makes a real
-type, and it does so by reading the recipe again with the arguments filled
-in. Reading the text again, instead of substituting into a stored form, means
-an instance is checked and laid out exactly like a type written by hand: there
-is one way to read fields, not two that must agree.
-
-An instance needs a name, because a type is printed in errors and used in
-labels. The alias gives it that name, so 'text<127>' is not written in place
-of a type; it is named once and the name is used.
+Only an alias makes a real type, by reading the recipe again with the
+arguments filled in. Reading the text again means an instance is checked
+and laid out exactly like a type written by hand (7.4). The alias also
+gives the instance the name that errors and labels print.
 
 ### 2.2 Plain type
 
-The fields are read between '{' and '}', separated by ',' (a trailing ',' is
-allowed). A duplicate name is rejected, a field without a type name has the
-default type, and the type is registered under its name.
+The fields are read between '{' and '}', separated by ',' (a trailing ','
+is allowed). A field without a type has the default type.
 
 ### 2.3 Generic type
 
@@ -536,20 +529,13 @@ type list<T type, capacity> {
 }
 ```
 
-'T type' is a type parameter, 'capacity' is a constant parameter. A parameter
-may not be a keyword, a built-in name, the name of the generic type, of its
-base (2.4) or of another parameter; it hides a global of its name (1.3), so
-that inside the recipe a name has one meaning, except a constant parameter
-named like a global type where a type is written. In a method of the type a 'var
-n' at body level is rejected as hiding the parameter 'n', but the 'n' a 'foo'
-declares, the length of its array, hides it inside the 'foo' body.
+'T type' is a type parameter, 'capacity' a constant parameter. A parameter
+may not be a keyword, a built-in name, the name of the type, of its base or
+of another parameter. It hides a global of its name (1.3).
 
-The braced block is skipped without reading the fields. An error in the fields
-is therefore found only when an alias reads them: until then there are no
-values to check them with. Only a keyword that starts a definition, e.g.
-'func', ends the skip early, as it ends a block that is parsed, so a block
-without its '}' is reported at the next definition, not at the end of the
-file. The text is kept so the source can be printed back.
+The braced block is skipped unread, so an error in the fields is found only
+when an alias reads them. A keyword that starts a definition, e.g. 'func',
+ends the skip, so a missing '}' is reported at the next definition.
 
 ### 2.4 Generic type based on another generic type
 
@@ -558,11 +544,9 @@ type text<capacity> = list<i8, capacity>
 ```
 
 This specializes a generic type without repeating its fields. The base must
-already be a generic type and the count of its arguments must match, both
-checked here, without an alias (1054). Its arguments are kept as written,
-because they may name parameters ('capacity') that have no value yet; they are
-resolved when an alias gives the values. The type has no fields of its own:
-its fields are those of the base.
+be a generic type with as many parameters as arguments given (1054). The
+arguments are kept as written, since they may name parameters that have no
+value yet.
 
 ### 2.5 Alias
 
@@ -570,16 +554,14 @@ its fields are those of the base.
 type str = text<8>
 ```
 
-The generic type must already be defined, and the count of arguments must match.
-Each argument is checked against its parameter: a type parameter gets a type, a
-constant parameter gets a constant. The result is a list of arguments
-('generic_arg', 'capacity' = 8), from which the instance is built (2.6), 'str'
-is registered as a real type, and the methods are made (2.7).
+Each argument is checked against its parameter: a type for a type
+parameter, a constant for a constant parameter. The result, a list of
+'generic_arg', builds the instance (2.6); then 'str' is registered and its
+methods are made (2.7).
 
 ### 2.6 Building the instance, level by level
 
-Starting at the generic type the alias names, the bases are followed down
-until one has fields of its own.
+The bases are followed down until one has fields of its own:
 
 ```text
 str = text<8>
@@ -589,21 +571,12 @@ str = text<8>
            no base: read the fields here
 ```
 
-At a level with a base, the parameters of that level are made visible in a
-temporary block ('capacity' becomes the constant 8, a type parameter becomes a
-name for its type) and the base arguments are resolved in it, giving the
-arguments of the next level. The block is then closed. Each level has its own
-parameters, and closing the block lets a base reuse the same parameter names
-without a clash.
-
-At the last level the parameters are made visible the same way, the fields are
-read from the saved start of the generic definition as for a plain type, and
-they are added to the type being built. All levels build the same type, so
-'str' gets the fields 'array i8[8]' and 'len'.
-
-Every level is recorded as an instance of its generic type with its arguments.
-This is what lets the methods of every level be made for 'str', and what lets
-an error name each step that led to it.
+At each level the parameters are made visible in a temporary block, where
+the base arguments are resolved; closing the block lets a base reuse the
+same parameter names. At the last level the fields are read from the saved
+text, so 'str' gets 'array i8[8]' and 'len'. Every level is recorded as an
+instance, so the methods of every level are made for 'str' and an error can
+name each step.
 
 ### 2.7 Methods
 
@@ -611,24 +584,19 @@ an error name each step that led to it.
 func list.is_full() res bool { ... }
 ```
 
-A method of a generic type is a recipe too, for the same reason as the fields:
-its body depends on the parameters. Every instance of the type gets its own
-copy, read again with the arguments of that instance visible.
+A method of a generic type is a recipe too: every instance gets its own
+copy, read again with its arguments.
 
-1. When an alias is made, the methods are made for every level in the order
-   they are defined, as for a type written by hand: a method of 'text' can
-   call one of 'list' defined before it, and one of 'list' can call one of
-   'text' defined before it.
-2. When a method of a generic type is defined after some aliases already
-   exist, it is made at once for each of them. Otherwise the order of methods
-   and aliases in the source would decide which instances have the method.
+1. When an alias is made, the methods of every level are made in the order
+   they are defined.
+2. A method defined after some aliases is made at once for each of them, so
+   the order in the source does not decide which instances have it.
 
 ### 2.8 Errors
 
-An error in an instance is caused by the arguments but is in the generic
-text. Reporting only one of the two places is not enough to fix it, so the
-error is reported where the bad code is, and then each step that led there is
-listed with "instantiated by".
+An error in an instance is caused by the arguments but sits in the generic
+text, so it is reported where the bad code is, followed by each step that
+led there:
 
 ```text
 type list<T type, capacity> { ... }
@@ -644,21 +612,16 @@ type str = text<8>
      ^~~
 ```
 
-For an error inside a base, there is one extra frame per base, showing the
-base with the arguments it got, e.g. 'list<i8, 8>', before the alias frame.
+An error inside a base adds one frame per base, e.g. 'list<i8, 8>'.
 
 ### 2.9 Order rules
 
-1. A generic type is defined before an alias or a based generic type names
-   it, since the alias reads it at once.
-2. A method of a generic type may come before or after the aliases (2.7, item
-   2).
-3. The fields and the methods of a generic type see the names defined
-   before them, like a plain definition, also when an alias after them
-   instantiates them.
+1. A generic type is defined before an alias or a based type names it.
+2. A method of a generic type may come before or after the aliases (2.7).
+3. The fields and methods of a generic type see the names defined before
+   them, also when a later alias instantiates them.
 4. A generic parameter hides a global of its name wherever the global is
-   defined (1.3), so a method defined after the global still sees the
-   parameter.
+   defined (1.3).
 
 ### 2.10 Generic functions
 
@@ -668,41 +631,28 @@ func same<T type>(a T, b T) res bool { ... }
 func tokenizer.to<T type>() res T { ... }
 ```
 
-A generic function has type parameters only; a constant parameter is
-rejected. Like a generic type it is a recipe: the text after 'func' is kept
-and the body is not checked until a call needs an instance.
-
-A constructor cannot be generic: it is called as 'point.at(...)', with no
-place for type arguments, so 'func point.at<T type>(v T) self' is rejected at
-its 'self'.
+A generic function has type parameters only. Like a generic type it is kept
+as text and checked when a call needs an instance. A constructor cannot be
+generic: 'point.at(...)' has no place for type arguments.
 
 #### 2.10.1 Definition
 
-Each type parameter has the kind 'type'. It may not be a keyword, a built-in
-name, the name of the function, of the type of a method, of another generic
-parameter, of a generic parameter of the receiver, of a parameter or of the
-result; it hides a global of its name (1.3).
+A type parameter may not be a keyword, a built-in name, or the name of the
+function, of the method's type, of another generic parameter, of a
+parameter or of the result. It hides a global of its name (1.3).
 
-So that a call can omit the type arguments, the definition keeps the declared
-types of its parameters and its result ('generic_signature'), and a call looks
-in them for each type parameter ('generic_signature::deduced_type_param',
-'generic_signature::is_result_type'):
+For a call to omit the type arguments, the definition keeps the declared
+types of its parameters and result ('generic_signature'). A call looks for
+each type parameter in:
 
-1. the first parameter declared with exactly that type or with arrays of
-   it, e.g. 'a T' or 'a T[]'
-2. whether the result is declared with exactly that type, 'res T'
+1. the first parameter declared with exactly that type or an array of it,
+   e.g. 'a T' or 'a T[]'
+2. the result, when declared 'res T'
 
-A method of a generic type with type parameters of its own, e.g.
-'func text.append<T type>(s T)', is one generic function per instance of the
-type ('str.append', 'name.append'). An error in a call or in the body names
-the instance, e.g. "cannot deduce 'T' of generic function 'str.append'"
-(0770); a clash of two definitions and the report of a generic never
-instantiated name it after the generic type, 'text.append', the name written
-in the source.
+A method of a generic type with type parameters of its own is one generic
+function per instance of the type, e.g. 'str.append' (0770).
 
 #### 2.10.2 Call: the type arguments
-
-A call gives the type arguments in one of two ways:
 
 ```text
 make<str>(3)       written: T = str
@@ -710,89 +660,41 @@ same(s, t)         deduced from the argument 's': T = the type of 's'
 x = tz.to()        deduced from the destination: T = the type of 'x'
 ```
 
-Written, after '<', the count must match the type parameters and each
-argument names a type; a constant is rejected. A type argument is a type
-name, not an array: a parameter 'a T[]' takes an array of 'T', so
-'f<i32>(buf)' passes the 'i32[]' 'buf'.
+Written type arguments must match the count and each names a type, not an
+array: 'f<i32>(buf)' passes the 'i32[]' 'buf' to 'a T[]'.
 
-Deduced, without '<', each type parameter is looked for in two places, in this
-order. The examples use 'make' and 'same' from the start of 2.10 and a type
-'name'.
+Deduced, each type parameter is looked for in order:
 
-1. The argument for the parameter declared with it (2.10.1, item 1). For
-   'same(a T, b T)' that is the first argument; the second is not looked at.
+1. The argument of the parameter declared with it (2.10.1, item 1). The
+   arguments are parsed left to right at their parameter types, so the
+   deducing argument is read ahead for its type
+   ('generic_call::argument_type'). Only an argument whose text shows its
+   type tells it:
 
-   The call parses its arguments left to right, each at the type of its
-   parameter (2.10.4, item 2); the arguments before the deducing one are
-   parsed already, at types known without it. The deducing argument is
-   parsed at the type it gives, so when the parse reaches it, it is read
-   ahead for that type ('generic_call::argument_type') and then parsed at
-   it; only an argument whose type shows in its text tells the type:
+   ```text
+   same(s, t)              T = the type of 's', likewise a field or element
+   same(k, t)              T = i8 for 'let k = i8(3)'
+   same(true, b)           T = bool (1908)
+   same(name{}, t)         T = name, likewise a constructor call
+   same(mk(), t)           T = the return type of a non-generic 'mk'
+   same(i8(n), t)          T = i8
+   sum(b)                  T = i8 for 'a T[]' and 'b i8[4]' (0810, 8660)
+   ```
 
-   1. a variable, a field, an element or a typed constant that is the
-      whole argument
+   These tell nothing, and step 2 is tried:
 
-      ```text
-      same(s, t)              T = the type of 's'
-      same(p.x, q.x)          T = the type of the field 'x'
-      same(a[i], t)           T = the element type of 'a'
-      same(k, t)              T = i8 for 'let k = i8(3)'
-      ```
+   ```text
+   same(1, t)              a number: its type depends on where it goes
+   same(n, t)              an untyped constant
+   same({}, t)             '{}' does not name a type
+   same(s + 1, t)          an expression
+   same(s.get(), t)        a method call
+   ```
 
-      For an array parameter 'a T[]' the argument is a whole array, which
-      tells its element type, e.g. 'T' = i8 for 'sum(b)' with 'b i8[4]'
-      (0810, 8660); the array tells it before the destination, so
-      'exit(sum(b))' is 'sum<i8>', its result widened (8660). Another
-      parameter declared with 'T' takes the type it told, e.g. "expected
-      type 'i8' for parameter 'b', got 'i16'" for 'same(x, y)' of
-      'func same<T type>(a T[], b T[])' (8661 to 8663).
-
-   2. a value that names its type: 'true' or 'false', an instance literal,
-      a constructor call, a call of a function that is not generic and
-      returns a value, or a built-in with a value
-
-      ```text
-      same(true, b)           T = bool (1908)
-      same(name{}, t)         T = name
-      same(point.at(1, 2), p) T = point
-      same(mk(), t)           T = the return type of 'mk'
-      same(i8(n), t)          T = i8
-      ```
-
-      A generic function does not count: its return type is not known
-      until it is instantiated.
-
-      Only such a deducing argument names the type of its literal: where
-      the parameter type is known, e.g. 'same<name>({}, t)', the literal is
-      written without it, like a field, an element or an assigned value
-      ('literal_typing' in 'expr_type.hpp').
-
-   3. anything else tells nothing, and step 2 is tried
-
-      ```text
-      same(1, t)              a number: its type depends on where it goes
-      same(n, t)              an untyped constant, e.g. 'let n = 3', likewise
-      same({}, t)             '{}' does not name a type
-      same(s + 1, t)          an expression, not the whole argument
-      same(s.get(), t)        a method call
-      ```
-
-   An argument that is no value tells nothing either and is rejected as in
-   a call without type parameters, not made an instance: a whole array for
-   a parameter that is not an array ("array 'a' must be indexed", 2189,
-   2193), a call result reached into (2190), a value that hides a type
-   before '{' (2191) and a method called on its type (2192).
-
-   A missing argument is rejected as in any call: 'same()' gives "expected
-   argument 1 ('a')"; the arguments before it come first, e.g. "'zz' not
-   found" for 'last(zz, z)' of 'func last<T type>(c i8, b i16, a T)'
-   (3362), and a ',' inside written type arguments ends no argument, e.g.
-   that of 'conv<i32, i8>(y)' (3330).
-
-2. The destination, when the result is declared with it (2.10.1, item 2):
-   the type the call is assigned to, also when the call is an element of a
-   list assigned to it, which is computed at that type; a conversion or a
-   comparison gives no destination.
+2. The destination, when the result is declared with it: the type the call
+   is assigned to, also as an element of a list assigned to it. A
+   conversion or a comparison gives none; a value computed in the default
+   type, e.g. an index, gives 'int' (9041).
 
    ```text
    var m = name{}
@@ -801,51 +703,14 @@ order. The examples use 'make' and 'same' from the start of 2.10 and a type
    c = i16(make(2))            rejected: "cannot deduce 'T' ..."
    ```
 
-   'var m = make(2)' has no destination type: 'm' takes its type from the
-   call, so there is nothing to take it from; nor has 'var c = k + make(2)',
-   whose type is that of its list, known only after the list is parsed.
+   'var m = make(2)' has no destination type, since 'm' takes its type from
+   the call. A 'bool' destination counts only when the call is the whole
+   value, e.g. 'b = make(2)' (3360).
 
-   What is computed in the default type (chapter 8, item 1) is a
-   destination of that type: the code of 'exit', an index and the count of
-   a 'foo', a bulk operation or an io built-in, e.g. 'a[make(2)]' is
-   'make<int>' (9041).
-
-   A 'bool' destination is a condition, whose operands have no destination;
-   a call of a generic function or method that is the whole value is looked
-   for ahead and takes the destination, e.g. 'b = make(2)' and 'b = t.to()'
-   (3360), not 'b = t.to() or c' and not a part of a condition, e.g. 'if
-   make(2) {', 'b = not make(2)' and 'b = (make(2))'; a 'bool' parameter,
-   field or element is a destination like any other. A result of another
-   type, which an argument told, is rejected as a condition is, e.g.
-   "'same(x)' of type 'i8' is not a 'bool'" for a 'same' of one parameter
-   (3370) or "an instance of 'point' is not a 'bool'" (3371); the call is
-   parsed as the condition it is, so what follows it is reported as after
-   any other, e.g. "expected '=='" for 'b = make(2) = true' (3450 to 3452).
-
-3. If neither tells the type, the type parameter is not deduced and the
-   parse goes on: every argument is parsed in order as in a call without type
-   parameters, at the type of its parameter (3363 to 3365, 3368), whose name
-   is read as the instance reads it, not as the code around the call would
-   (4000, 4001),
-   or at the type another argument deduced, also for a type parameter
-   declared later (4200, 4220, 4221, 4260, 4262, 4300); a deducing argument
-   names the type of its literal as in the call (4261). An argument whose
-   parameter has no known type is parsed at the type it tells (4341), else
-   without a type like the initializer of a 'var'; a '{...}' or '[...]'
-   there is skipped unchecked; when it has no closer, is continued by an
-   operator or is reached into, its error would depend on that type, so the
-   instance is made there and reports the type parameter not deduced (4201,
-   4222 to 4224).
-   After the ')' the instance is made, and the first type parameter in the
-   order declared that is not deduced is reported. So the errors of the
-   arguments, of the delimiters and of a surplus argument win, in the order
-   of the call, e.g. "function 'exit' has no result" for 'show(exit(1))',
-   "'zz' not found" for 'same(1, zz)' and for 'f(zz, 1)' of 'func f<A
-   type>(b, a A)', and "'make' takes 1 argument" for 'make(2, 3)' (2249);
-   the checks of the arguments that need the callee, e.g. that a 'mut'
-   argument is a variable or that a constant fits, come after the instance
-   is made. Otherwise the call is rejected and asks for the type arguments
-   to be written:
+3. If neither tells the type, every argument is still parsed in order, and
+   after the ')' the first type parameter not deduced is reported. So the
+   errors of the arguments come first, in the order of the call (2249, 3362
+   to 3365, 4201). The call asks for the type arguments to be written:
 
    ```text
    example.baz:15:13: cannot deduce 'T' of generic function 'make', write
@@ -856,30 +721,20 @@ order. The examples use 'make' and 'same' from the start of 2.10 and a type
 
    Written, the same call is 'var m = make<name>(2)'.
 
-A generic function or method named without '(' is not a call, it is rejected
-as a plain one is: "'f' is a function, not a value", "expected '(' after
-method name".
-
 #### 2.10.3 Call: the instance
 
-The instance is named by the generic name and the type names, spelled as an
-instance of a generic type is, e.g. 'make<str>', 'tokenizer.to<name>' or
-'f<a, b>'. A label has no '<', '>', ',' or ' ', so there it is
-'tokenizer.to..name'. The '..' keeps two instances apart: a name has no '..',
-so 'f<a, b>' is 'f..a.b' and the method instance 'f.a<b>' is 'f.a..b'.
+The instance is named like an instance of a generic type, e.g. 'make<str>'
+or 'tokenizer.to<name>'. A label has no '<', '>', ',' or ' ', so there it
+is 'tokenizer.to..name'; since a name has no '..', 'f<a, b>' ('f..a.b') and
+'f.a<b>' ('f.a..b') stay apart.
 
-An existing instance is used as it is, so each combination of types is
-parsed and checked once. Otherwise the definition is read again from its start
-with each type parameter naming its type argument (and the generic type of a
-method naming its instance), and the result is added as an ordinary function.
+An existing instance is reused, so each combination is checked once.
+Otherwise the definition is read again with each type parameter naming its
+argument, and added as an ordinary function. From then on the call is a
+call of an ordinary function, inlined or noinline.
 
-From then on the call is a call of an ordinary function: its return type is
-the type of the call, its arguments are checked like those of any call, and it
-is compiled inline or noinline like any function. Nothing after the instance
-is made needs to know it came from a generic.
-
-An error in the body of the instance is reported where the bad code is, then the
-call that needed the instance, for the same reason as in 2.8:
+An error in the body is reported where the bad code is, then the call that
+needed the instance, as in 2.8:
 
 ```text
 example.baz:9:9: field 'size' not found in type 'name'
@@ -893,50 +748,29 @@ example.baz:13:13: instantiated by 'make<name>'
 #### 2.10.4 Order rules
 
 1. A generic function is defined before a call names it.
-2. The type argument of a parameter is fixed before its argument is
-   parsed, so an argument is parsed with the type its parameter has in the
-   instance. This is why a deducing argument is read ahead instead of
-   parsed first; written type arguments make the instance before the
-   arguments, deduced ones after them.
-3. The body sees the names defined before the generic function, like a
-   plain body, also when a call after them instantiates it. Methods,
-   constructors and instances of generic functions are reached through
-   their type and their generic, so the body sees those defined before the
-   call that instantiates it, e.g. the methods of a type argument.
+2. The type of a parameter is fixed before its argument is parsed, so an
+   argument is parsed at its type in the instance. This is why a deducing
+   argument is read ahead; written type arguments make the instance before
+   the arguments, deduced ones after them.
+3. The body sees the names defined before the generic function, as a plain
+   body does, and the methods and instances reached through its type
+   arguments that are defined before the call.
 
 ### 2.11 Where in the code
 
 ```text
-generic_registry (generics.hpp)       the generic definitions, kept as text,
-                                      and the instances of the types; an
-                                      instance of a function is a function
-                                      ('function_table')
+generic_registry (generics.hpp)       the generic definitions and the type
+                                      instances
 stmt_def_type_generic                 a generic type definition, kept as
   (stmt_def_type.hpp)                 text
-type_instantiator (stmt_def_type.hpp) a generic type instance from an alias
+type_instantiator (stmt_def_type.hpp) a type instance from an alias
 stmt_def_func_generic                 a generic function definition, kept
   (stmt_def_func.hpp)                 as text
-func_instantiator::define             a generic function, a method of a
-  (stmt_def_func.hpp)                 generic type, recorded, and the method
-                                      made for each type instance that
-                                      already exists
-generic_call (stmt_call.hpp)          the type arguments of a call, written
-                                      or deduced from the destination and
-                                      from the arguments while 'stmt_call'
-                                      parses them, then the instance they
-                                      name
-func_instantiator::instantiate_func,  the instance of a generic function, the
-  instantiate_methods                 methods of a type instance (one with
-  (stmt_def_func.hpp)                 type parameters of its own becomes a
-                                      generic function of the instance),
-                                      both parsed by the private
-                                      'func_instantiator::parse_instance'
-func_instance (generics.hpp)          what a function made from a generic
-                                      keeps of it: its name, its generic
-                                      method, its receiver and the call that
-                                      made it
-definition_order (generics.hpp)       what is defined before what (2.9,
-                                      2.10.4)
+func_instantiator (stmt_def_func.hpp) the instances of generic functions and
+                                      the methods of type instances
+generic_call (stmt_call.hpp)          the type arguments of a call
+func_instance (generics.hpp)          what an instance keeps of its generic
+definition_order (generics.hpp)       what is defined before what
 generic_reparse,                      the text parsed again with each
   parse_toc::generic_scope (toc.hpp)  parameter naming its argument
 generic_trace (generics.hpp)          the instances that led to an error
