@@ -1615,57 +1615,40 @@ undefined behavior.
 
 ## 9. Changing a target or a check
 
-The language is final; what a target or a check option touches, the copies
+The language is final. What a target or a check option touches, the copies
 outside 'src' included:
 
-- a target: a subclass of 'machine_rv32i', e.g. 'machine_rv32i_linux', which
-  implements the exit and sector routines ('emit_exit_routine',
-  'emit_sector_routines') and the transfers ('emit_read_transfer',
-  'emit_write_transfer', 'emit_stderr_write'), or of
-  'machine_rv32i_bare_metal', which builds its 'target_description' from the
-  memory start and size it is given and leaves the exit and sector routines
-  and the uart hooks ('emit_receive_byte', 'emit_transmit_byte',
-  'emit_uart_setup'); another instruction set is a 'machine' and an
-  'assembler' subclass as 'machine_x86_64' and 'assembler_x86_64': a
-  'target_description' ('x86_64_target'), the virtual methods of 'machine',
-  public the operations and not public what the shared code calls (the entry,
-  the checks, the calls, the routines, the failure messages and the names of
-  the registers), and those of 'assembler' (the directives and what the
-  passes of 'optimize' ask); in 'main.cpp' the
-  include of its header, its row in 'target_names' (name, backend, image,
-  the options it reads) and its line in 'usage_format', where the lines of
-  '--stack', '--memory', '--bin', '--sdcard' and the 'stack' check also name
-  the targets that read them; 'etc/readme/make.sh' pastes the usage into
-  'README.md'; chapter 8, what depends on
-  the target, and the targets of 'run.sh' in 'etc/readme/README.1.md';
-  outside: the lists of targets of 'run.sh' (with a run script such as
-  'run-rv32i-qemu.sh' for a device), 'qa/coverage/test-coverage.sh' (also
-  how it assembles and runs a target), 'qa/coverage/test-all.sh',
-  'qa/coverage/test-cli.sh', 'qa/coverage/compare-listings.sh',
-  'qa/coverage/test-far-jumps-no-scratch.sh', 'qa/fuzz/fuzzlib.py' (also how
-  it runs a target), 'qa/fuzz/fuzz-options.py', 'qa/fuzz/fuzz-combos.py',
-  'qa/fuzz/fuzz-mutate.py', 'qa/fuzz/fuzz-frames.py' and
-  'qa/fuzz/constructs.py', and in 'qa/coverage/cases.sh' the target
-  conditions and the expected files of a target ('NNN.TARGET.out') where a
-  result differs
-- a check: a field of 'check_options', turned off in the 'machine'
-  constructor where the target cannot honor it, and a 'failure_handler' with
-  an exit code of its own in 'machine::failure_handlers_' ('machine.hpp'), its
-  row in 'check_names' and its line in 'usage_format' ('main.cpp'), also
-  named in the 'noub' entry there and, when the handler takes the line, in
-  the 'line' entry; the operation that takes the check as a 'runtime_check'
-  in both backends and its caller in the front end, which enables it from
-  'toc::checks' (1.5), e.g. 'expr_arith::emit_operation'; its tests in
-  'qa/coverage/cases.sh' (the exit code of a run),
-  the tables of chapter 8 (the row of 8.1 and the 'noub' list below it, the
-  exit code in 8.2), the lists of checks and of exit codes in
-  'etc/readme/README.1.md', whose panics 'qa/lint/check-doc-examples.py'
-  runs, one program each, and the list of checks of 'etc/tutorial.baz';
-  outside: 'qa/fuzz/fuzzlib.py' (the exit codes of the panics, which the
-  other fuzzers read from it),
-  'qa/fuzz/fuzz-options.py', 'qa/fuzz/fuzz-combos.py' and
-  'qa/coverage/test-cli.sh' (the check names; each check must change the
-  code of its '2145.baz'), a scenario of 'qa/fuzz/fuzz-ub.py' that
-  reaches the failure with its row in the mutant list of
-  'qa/fuzz/fuzz-ub.sh', and the reference models of 'qa/fuzz/fuzz-whole.py'
-  and 'qa/fuzz/fuzz-versions.py' where they generate the operation
+1. A target:
+   1. a subclass of 'machine_rv32i' (as 'machine_rv32i_linux': the exit and
+      sector routines and the transfers) or of 'machine_rv32i_bare_metal'
+      (the uart hooks); another instruction set is a 'machine' and an
+      'assembler' subclass, as 'machine_x86_64' and 'assembler_x86_64', with
+      a 'target_description'
+   2. 'main.cpp': the include, its row in 'target_names' and its line in
+      'usage_format' (also the lines of the options it reads)
+   3. docs: chapter 8, the targets in 'etc/readme/README.1.md'
+   4. outside: 'run.sh' (and a run script for a device),
+      'qa/coverage/test-coverage.sh', 'qa/coverage/test-all.sh',
+      'qa/coverage/test-cli.sh', 'qa/coverage/compare-listings.sh',
+      'qa/coverage/test-far-jumps-no-scratch.sh', 'qa/fuzz/fuzzlib.py',
+      'qa/fuzz/fuzz-options.py', 'qa/fuzz/fuzz-combos.py',
+      'qa/fuzz/fuzz-mutate.py', 'qa/fuzz/fuzz-frames.py',
+      'qa/fuzz/constructs.py', and in 'qa/coverage/cases.sh' the target
+      conditions and the expected files ('NNN.TARGET.out')
+2. A check:
+   1. a field of 'check_options', off in the 'machine' constructor where
+      the target cannot honor it, and a 'failure_handler' with an exit code
+      in 'machine::failure_handlers_'
+   2. 'main.cpp': its row in 'check_names', its line in 'usage_format', and
+      the 'noub' and 'line' entries there
+   3. the operation that takes it as a 'runtime_check' in both backends, and
+      its caller in the front end, e.g. 'expr_arith::emit_operation'
+   4. tests in 'qa/coverage/cases.sh'
+   5. docs: 8.1, 8.2, the checks and exit codes in
+      'etc/readme/README.1.md', the checks in 'etc/tutorial.baz'
+   6. outside: 'qa/fuzz/fuzzlib.py' (the exit codes),
+      'qa/fuzz/fuzz-options.py', 'qa/fuzz/fuzz-combos.py',
+      'qa/coverage/test-cli.sh' (each check must change the code of its
+      '2145.baz'), a scenario of 'qa/fuzz/fuzz-ub.py' with its row in
+      'qa/fuzz/fuzz-ub.sh', and the models of 'qa/fuzz/fuzz-whole.py' and
+      'qa/fuzz/fuzz-versions.py'
