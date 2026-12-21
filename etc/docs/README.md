@@ -1490,122 +1490,51 @@ Cost: a run-time start is held in a register while the count is computed.
 
 ## 8. Undefined behavior: what is rejected and what is checked
 
-The goal is that every program the compiler accepts is free of undefined
-behavior when compiled with '--checks=noub': each case below is either
-rejected at compile time or, with its '--checks' option, checked at run time,
-so a result does not depend on the target, on whether a call is inlined or on
-which version of code is kept.
+The goal: every program the compiler accepts is free of undefined behavior
+when compiled with '--checks=noub'. Each case below is rejected at compile
+time or checked at run time, so a result does not depend on the target, on
+inlining or on the version of code kept.
 
-The exceptions, all listed in this chapter:
+The exceptions:
 
 1. the goal holds under 'noub'; by default the run-time checks are off (8.2)
 2. the bytes that 'read' and 'sector_read' put into a buffer are not checked
    against their type (below)
-3. the target: items 1 to 5 below
-4. whether a program is accepted may depend on inlining (1.5, 8.3) and on
-   the run-time checks, which take scratch registers (item 3 below); its
-   result does not
+3. the target, in the table below
+4. whether a program is accepted may depend on inlining (1.5, 8.3) and on the
+   run-time checks, which take registers; its result does not
 
-What depends on the target is listed here, nothing else does:
+What depends on the target, and nothing else does:
 
-1. the default type, the width of a register (1.7, 7.12): its arithmetic, a
-   panic included, its constants, e.g. 'var k = 3000000000' is rejected on
-   rv32i, its shift counts, e.g. 'x << 40', and an index, the start and the
-   count of a bulk operation, an io built-in or a 'foo' and the code of
-   'exit', computed in it whatever the type of their first element:
-   'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and
-   'overflow' on rv32i, 'exit(i + i)' ends with 0 on x86_64 and panics
-   'overflow' on rv32i; a list led by a literal has it (1.7): with 'k' an
-   'i32' of 31, '1 << k < 0' is false on x86_64 and true on rv32i,
-   'i32(1) << k < 0' is true on both; how it mixes with a fixed width does
-   not depend on the target (1.7)
-2. the types a target has: 'i64' is rejected on rv32i
-3. the number of scratch registers: code that runs out of them on one
-   target, e.g. a deep expression or nested 'foo' loops, whose counters
-   hold registers, can be accepted on another (7.11), and the run-time
-   checks take some, so code accepted without a check can be rejected with
-   it, e.g. the 'overflow' check of the '+' in eight nested
-   'a[i] << (1 + ...)' on x86_64 or the 'frame' check of a noinline call
-   with many indexed arguments; also the registers an instruction fixes:
-   'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where
-   'arrays_equal' needs the 'rdi' that 'exit' holds, and a check may hold
-   such a register too: 'array_copy(a[i], a[i << k], 2)' is accepted by
-   default and rejected on x86_64 with 'overlap': the checked copy is a
-   'rep movsb' that counts in the 'rcx' which the shift count 'k' needs;
-   and where an inlined
-   recursion that nests as deep at every call ends in the check of a body
-   without a call (1.5 item 2): x86_64 runs out of registers at a level
-   rv32i reaches, so an error at that level is accepted on x86_64 where
-   nothing calls the function
-4. the limits of a target: '--vars' and the memory it addresses, which a
-   type stays below, e.g. a field 'i8[0x100000000]' is rejected on rv32i,
-   and so does a constant index or count on an unsized array parameter,
-   e.g. 'arrays_equal(a, b, 0x1000)' of 1 MiB instances (tests 2198, 2200,
-   2201), the depth of noinline calls that fits in '--vars' before 'frame'
-   stops it, since a frame holds an address for each parameter and the result,
-   8 B on x86_64 and 4 B on rv32i (and '--versions': 'nested', 'first' and
-   'last' keep other versions than the default, and the frame size follows
-   the kept version, 1.4), and a deep noinline recursion, which 'stack'
-   stops on the bare-metal targets and the operating system on x86_64 and
-   rv32i (8.1), at a depth that also follows the kept version through the
-   registers a call saves; on rv32i linux the linker places the program, so
-   code, data and variables that fit in 4 GiB from address 0 can still fail
-   the link, e.g. '--vars=0xffff0000' with 'ld.lld', which starts it at
-   about 0x11000, or link and fail when qemu starts them without room for
-   the stack, e.g. '--vars=0xff800000' ("mmap stack: Cannot allocate
-   memory", exit code 255); on x86_64 '--vars' reaches 2^47 - 16, and variables
-   larger than what the host can map link and fail when the program
-   starts; on x86_64 nasm truncates a label to 4095 characters, so the
-   listing writes a symbol longer than 4000 characters as its first 4000,
-   '$' and a number ('assembler_x86_64::shorten_symbols', test 2996)
-5. the devices of the bare-metal targets: 'rv32i-qemu' has no sd card, so
-   'sector_read' and 'sector_write' panic 'sd card' there, as on a card
-   image without the sector; 'rv32i-fpga' does not detect a sector past the
-   end of the card, which panics 'sd card' on x86_64
-   and rv32i, its emulator stops a 'sector_read' with "CPU error: 1305"
-   and exit code 25, a 'sector_write' with 1304 and 24;
-   the descriptors do not differ: on every target 'read' serves only 0 and
-   'write' only 1 and 2, compared at the full width of the value (a
-   descriptor or a sector led by 'i8' or 'i16' is computed at 'i32',
-   e.g. 'write(d8 << 1, b)' with 'd8' 64 writes to 128), and any other
-   returns -9 without a system call, also the descriptor of the card
-   image that x86_64 and rv32i keep open, which they move above 2, so a
-   program started without a standard descriptor does not get the image
-   in its place (test 3470);
-   on the uart of 'rv32i-qemu' and 'rv32i-fpga' a 'read' returns at most one
-   line, a carriage return reads as a newline,
-   and an end of transmission byte ends a read, also inside the input; the
-   end of the input is not seen, so a 'read' there waits where x86_64 and
-   rv32i return 0; the emulator of 'rv32i-fpga' reads a backspace as 0x7f
-   as a terminal key sends it; code, data, variables and '--stack' fit in the
-   memory of the device, 126 MiB on 'rv32i-qemu' (qemu keeps 2 MiB of its
-   128 MiB for its device tree) and '--memory' on 'rv32i-fpga'
+| what | example | affects |
+|---|---|---|
+| 1. the default type, the width of a register (7.12): its arithmetic, constants and shift counts, and what is computed in it whatever is written: an index, the start and count of a bulk, io or 'foo', the code of 'exit', a list led by a literal | 'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and 'overflow' on rv32i; '1 << k < 0' with 'k' 31 is false on x86_64, true on rv32i | acceptance and result |
+| 2. the types a target has | 'i64' is rejected on rv32i | acceptance |
+| 3. the number of scratch registers and the registers an instruction fixes (7.11); a run-time check may take some | 'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where both need 'rdi' | acceptance |
+| 4. the limits: '--vars', the memory addressed, the frame size (8 B or 4 B per address), the stack, the linker's placement on rv32i linux, nasm's symbol length (test 2996) | a field 'i8[0x100000000]' is rejected on rv32i (2198, 2200, 2201) | acceptance and result |
+| 5. the devices of the bare-metal targets: no sd card on 'rv32i-qemu'; on the uart a 'read' returns at most one line and never sees the end of input; the memory of the device | 'sector_read' panics 'sd card' on 'rv32i-qemu' | result |
 
-So whether a program is accepted can depend on the target through 1 to 5,
-and its result through 1, 4 and 5; under 'noub' the result of an accepted
-program does not when it writes its types, stays within the limits and
-keeps what item 1 computes in the default type whatever is written (an
-index, a start, a count, the code of 'exit', a list led by a literal) within
-32 bits.
+On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
+any other returns -9 without a system call (3470).
+
+So under 'noub' the result of an accepted program does not depend on the
+target when it writes its types, stays within the limits and keeps what row
+1 computes in the default type within 32 bits.
 
 '==' compares bytes, so the compiler keeps them determined by the fields: a
-declaration zeroes its variable, a value written in parts zeroes the bytes it
-does not list ('expr_type::plan_unwritten'), a result written field by field
-has its padding zeroed first ('call_site::zero_result_padding'), definite
-assignment makes a result whole, and no conversion makes a 'bool'.
+declaration zeroes its variable, a value written in parts zeroes what it does
+not list ('expr_type::plan_unwritten'), a result written field by field has
+its padding zeroed ('call_site::zero_result_padding'), and no conversion
+makes a 'bool'.
 
 The bytes that 'read' and 'sector_read' put into a buffer are assumed to be
-written from the same type, e.g. by 'write' or 'sector_write' of such a
-buffer: a 'bool' is 0 or 1 and the padding of an instance is 0. Other bytes are
-not checked; a 'bool' read as 120 is then true as a condition and equal to
-neither 'true' nor 'false', a conversion of it gives the byte sign extended
-on every target, e.g. -1 for 0xff (7340), and two instances with equal
-fields compare unequal, since '==' compares their bytes.
+written from the same type: a 'bool' is 0 or 1 and padding is 0. Other bytes
+are not checked; a 'bool' read as 120 is true as a condition but equal to
+neither 'true' nor 'false' (7340).
 
-The checks run in three phases: the parse rejects the reads of what is not
-assigned and the kinds of value a destination does not take, the compile the
-order, the aliasing, the storage a call shares, the narrowing and the
-constants out of range, and the code the run-time checks.
+The checks run in three phases: the parse rejects unassigned reads and
+wrong kinds of value, the compile the order, the aliasing, shared storage,
+narrowing and constants out of range, and the code the run-time checks.
 
 ### 8.1 The catalog
 
@@ -1632,25 +1561,17 @@ constants out of range, and the code the run-time checks.
 
 ### 8.2 Without the run-time checks
 
-The goal holds under 'noub'. By default no run-time check is on, so an accepted
-program can reach the run-time classes of the table; the defaults stay so for
-the size and the speed of the code (decided 2026-10-23). Measured on x86_64
-without '--checks': a write past an array goes on silently, a division by zero
-stops the program with a floating point exception, a shift by 65 shifts by 1
-because the machine masks the count to the width of the operation (6 bits for
-a 64-bit one on x86_64, 5 for a narrower one and on rv32i) and a signed
-overflow wraps, also a constant one; an 'array_copy' whose destination
-starts inside its source copies in blocks of the target, e.g. 'array_copy(a,
-a[1], 3)' of 'i32[]{1, 2, 3, 4}' gives '{1, 1, 2, 2}' on x86_64 with a
-constant count and '{1, 1, 1, 1}' with a run-time one, on rv32i and with
-elements of the default type. Such a result
-depends on the target, on inlining and on the version kept. With 'noub' each
-of them stops at a panic that names the check, e.g. 'panic: bounds'.
+By default no run-time check is on, for the size and speed of the code, so
+an accepted program can reach the run-time classes of the table. Then, on
+x86_64: a write past an array goes on silently, a division by zero stops
+with a signal, a shift by 65 shifts by 1 (the machine masks the count), a
+signed overflow wraps, and an overlapping 'array_copy' gives a result that
+depends on the target. Such a result can depend on the target, on inlining
+and on the version kept. With 'noub' each stops at a panic that names the
+check, e.g. 'panic: bounds'.
 
-A panic prints its message on a line of its own after the output of the
-program, on standard error where there is one, on the uart of rv32i-qemu and
-rv32i-fpga, and
-exits with the code of its check, the same on every target
+A panic prints its message on a line of its own, on standard error or on
+the uart, and exits with the code of its check on every target
 ('machine::failure_handler'):
 
 | panic | exit code |
@@ -1664,74 +1585,33 @@ exits with the code of its check, the same on every target
 | frame overflow | 254 |
 | bounds | 255 |
 
-An unchecked division by zero on an rv32i target exits 253 without the
-message, x86_64 stops with a signal. An unchecked run-time 'MIN / -1' wraps
-to 'MIN' on rv32i and for 'i8', 'i16' and 'i32' on x86_64; a 64-bit one stops
-x86_64 with a signal.
-
 ### 8.3 Known limits
 
-- A recursive call's effects treat every argument of a 'mut' parameter as
-  written in whole, whatever the body writes, so it needs no fixed point of
-  its summary; this rejects more than needed, it accepts no undefined
-  behavior.
-- In the check of a body that takes from a call an inlined recursion that
-  does not nest as deep at every call is not expanded (1.5 item 2), also
-  one that a constant argument ends: an error at a deeper level is found
-  at a call that compiles the recursion, e.g. 'a[3 - n]' of an 'i8[2]' at
-  the second level of 'g(x, 2)' in an 'f(x)' is accepted where nothing calls
-  'f' and rejected at 'f(1)'; nothing of it runs where it is accepted. A
-  noinline recursion asks for a body per array lengths instead, so one that
-  swaps its arrays, 'r(t, s, k - 1)' entered as 'r(ps, b, 1)' with 'b' an
-  'i8[4]' in a 'g(ps i8[])' that nothing calls, rejects the 's[4]' of the
-  swapped level where the inlined one accepts it; a call of 'g' rejects
-  both. Likewise a recursion entered only from code an inlined function
-  skips is accepted where the same function made 'noinline' is rejected
-  ("recursion of inlined function 'rec' runs out of registers"): the check
-  of the body leaves the deeper levels to a call, and a call checks no
-  skipped code.
-- A body that passes a parameter or a global, or a path into one, on to a
-  call, or calls a method of it, reads the passed path whole in its record
-  (3.9), whatever the callee reaches of it: 'f(p mut point, q mut point)' that calls 'gety(p)' or
-  'sety(p)' and writes 'q.x' is rejected at 'f(a, a)', as is 'f(g)' of an
-  'f(p mut point)' that calls 'sety(p)' and writes 'g.x'; so is the
-  destination of a list passed to a call in it: 'p = {1, gety(p)}' says "'p'
-  is read but has been overwritten in the same statement" though 'gety'
-  reads only 'p.y'. The parse records
-  a read of each path it parses; deferring it until the call knows the path
-  is passed in place complicates the parse.
-- Definite assignment does not count the writes of a call, e.g.
-  'init(res)' is a read of 'res', and does not end a path at a call that
-  never returns: a branch that calls 'stop(k)', whose body is 'exit(k)',
-  must still set the result, where a branch with 'exit(k)' need not; both
-  are conservative rejections.
-- An inlined call that never returns ends the path where it is a whole
-  statement, an 'if' condition, a 'foo' count or the body of a 'foo' that
-  runs, but not inside a longer expression ('stop(k) + a[k]', an argument,
-  an index then the value) or on one exit of an 'and' or 'or'
-  ('if x == 1 and stop(k) == 1 { a[k] = 1 }', whose code runs only after
-  'stop' returns): the code after it is compiled as reached, so a constant
-  argument may make an inlined call reject what a noinline one accepts
-  (1.5); no result changes. Ending the path there needs the reach of each
-  exit of a condition and every operand list to stop at the call (bug hunt
-  round 14 B1-1, B1-2). After an 'if' condition that never returns, the
-  bodies and the code after the 'if' are skipped, the conditions of its
-  'else if' branches are still compiled as reached.
-- The operating system and the emulators keep the low 8 bits of an exit
-  code: an 'exit' code outside 0 to 255 that is a constant at the parse is
-  rejected ('stmt_builtin_exit::assert_constant_code_fits'), any other one is
-  taken modulo 256, so 'exit(k)' with 'k' -1 ends with 255, the code of a
-  'bounds' panic; also a code that is a constant only at a call: the
-  'exit(k)' of an 'f(k)' called as 'f(300)' ends with 44, inlined or
-  noinline.
-- The minimum of 'i64' has no literal: the '-' applies after the literal is
-  read as an 'i64', so '-9223372036854775808' is rejected ("constant
-  '9223372036854775808' is out of range"), as is '0x8000000000000000'; it is
-  written '-9223372036854775807 - 1'.
-- The x86_64 listing leaves the size of each jump to nasm. On rare listings
-  nasm's default search ('-Ox') does not settle ("unable to find valid values
-  for all labels"), e.g. 'etc/nasm-issue.s'; 'nasm -O1' assembles it, with
-  longer jumps; the fuzzers assemble such a listing with '-O1'.
+Each limit rejects more than needed or depends on inlining; none accepts
+undefined behavior.
+
+1. A recursive call treats every 'mut' argument as written whole, so no
+   fixed point of its summary is needed (3.9).
+2. In the check of a body, an inlined recursion that does not nest alike at
+   every call is not expanded (1.5 item 2): an error at a deeper level is
+   found only at a call, e.g. 'a[3 - n]' of an 'i8[2]' at the second level of
+   'g(x, 2)' in an uncalled 'f(x)'. Nothing of it runs where it is accepted.
+3. A body that passes a path on to a call reads the path whole in its
+   summary (3.9), so 'f(a, a)' is rejected where 'f' calls 'gety(p)' and
+   writes 'q.x', and 'p = {1, gety(p)}' is rejected though 'gety' reads only
+   'p.y'.
+4. Definite assignment does not count the writes of a call: 'init(res)' is
+   a read of 'res', and a call that never returns does not end a path.
+5. An inlined call that never returns ends the path only as a whole
+   statement, an 'if' condition, a 'foo' count or the body of a 'foo'; inside
+   a longer expression the code after it is compiled as reached, so an
+   inlined call may reject what a noinline one accepts.
+6. An 'exit' code is taken modulo 256: a constant outside 0 to 255 is
+   rejected, 'exit(k)' with 'k' -1 ends with 255.
+7. The minimum of 'i64' has no literal: it is written
+   '-9223372036854775807 - 1'.
+8. On rare x86_64 listings nasm's default jump sizing does not settle
+   ('etc/nasm-issue.s'); 'nasm -O1' assembles them.
 
 ## 9. Changing a target or a check
 
