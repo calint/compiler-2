@@ -1023,117 +1023,71 @@ A value without storage, a constant or '{1, 2}', shares nothing
 
 ### 5.1 Why
 
-Some statements can be compiled in more than one way, and which way is
-shorter depends on code that has not been compiled yet:
+Some statements can be compiled in more than one way, and which is shorter
+depends on code not compiled yet:
 
 1. a memory destination: computing in place costs a load and a store per
-   operation on rv32i, a scratch register costs one extra store
+   operation on rv32i, a scratch register one extra store
 2. an indexed argument on rv32i (no base + index addressing): used as it is,
    every access adds base and index again; folded into a register, it costs
    one 'add' but holds a register
 
-The answer depends on the operations of an expression and on how many times an
-inlined body accesses an argument. Predicting this means a cost model
-that duplicates the code generator and must stay in step with every backend
-change. Compiling each version and measuring is exact and needs no model.
-
-Other choices were measured and gave up at most 0.1% of the rv32i code, so
-they are fixed (decided 2026-10-26): a narrow scratch register, a conversion
-computed in its destination, the result of an inlined call and its unary
-operators in the destination, an address register that holds the
-displacement.
+Predicting this needs a cost model that duplicates the code generator.
+Compiling both and measuring is exact and needs no model (7.10). Other
+choices gave up at most 0.1% of the rv32i code when fixed, so they are fixed
+(see 'etc/todo-resolved.txt').
 
 The versions are measured in machine instructions, a pseudo instruction
-counts as the ones it expands to. The shorter is kept, on ties the first; a
-caller passes first the version without an extra register where one of them
-has it ('compile_toc::emit_most_efficient').
+counting as the ones it expands to. The shorter is kept, on ties the first;
+a caller passes first the version without the extra register
+('compile_toc::emit_most_efficient').
 
 ### 5.2 Nested choices take the first
 
-A version compiles everything under it, including the choices inside it. A
-choice inside a version, or inside a dry run, is not
-measured: it emits its first version ('machine::emit_most_efficient'). So the
-code under a choice compiles twice whatever its depth, and the outermost choice
-compares two whole forms: the first version with the first of every choice
-inside, and the second version with the first of every choice inside.
+A choice inside a version or a dry run is not measured: it emits its first
+version ('machine::emit_most_efficient'). So the code under a choice
+compiles twice whatever its depth, instead of doubling per level of nested
+choices. This costs 0.17% of the rv32i code of the tests.
+'--versions=nested' measures every choice, at that compile time cost.
 
-Measuring every choice made the work the product of the version counts along a
-path: a chain of inlined calls each passing a new indexed argument, e.g. the
-'res = r(ps[gi], n - 1)' of 'r', doubled per level on rv32i, 0.46 s at depth
-12 and 51 s at depth 20; now 5 ms at either. Taking the first inside a version
-cost 0.17% of the rv32i code of the tests (175164 to 175460 instructions, with
-their options and with '--checks=noub'), 1 instruction less on x86_64, and 10
-of the 7086 of roome on rv32i-fpga (decided 2026-11-07). '--versions=nested'
-measures every choice, also those inside a version, for the smaller code at
-that compile time: test 1698 takes seconds with it, and 2036 (14 nested
-calls) under 1 s, doubling per level; '--versions=last' compiles every choice
-too, to run each second version (5.4).
+Two other places avoid work that grows with the input:
 
-The padding of an instance is zeroed gap by gap or as the whole instance by a
-gap count that each backend measured once ('machine::zero_padding'): an
-instance with thousands of gaps would cost compile time.
-
-The parse also doubles its work per level in one case. Deducing a type
-argument from a path argument parses the path on a copy of the tokenizer with
-its indexes; the call then parses it again. A call nested in such an index is
-parsed twice per level, e.g. 'id(a[id(a[id(a[i])])])' with 'id' generic: 12
-levels parse in about 50 ms, 18 in 2 to 4 s. A type argument, 'id<i32>(...)',
-or the index in a 'let' avoids it.
+1. the padding of an instance is zeroed gap by gap, or whole past a gap
+   count each backend measured ('machine::zero_padding')
+2. deducing a type argument from a path parses the path twice, so a generic
+   call nested in such an index doubles per level, e.g.
+   'id(a[id(a[id(a[i])])])'; a written type argument avoids it
 
 ### 5.3 State: each version starts from the same machine
 
-A version changes more than the lines it emits. 'machine::version_scope' and
-'compile_toc::version_scope' save what it changes and put it back when the
-version ends, also when an error unwinds it, and
-'compile_toc::emit_most_efficient' sets the end state of the kept version
-again; 1.4 lists it by owner. The routines
-marked used ('machine::mark_used') are a set of values like the registers held,
-so those of a dropped version or of a dry run are dropped.
+A version changes more than the lines it emits. The version scopes save what
+it changes and put it back when it ends, also when an error unwinds it; the
+kept version's end state is then set again (1.4 lists it by owner). So the
+report describes the code in the output, and a routine that only a dropped
+version calls is not emitted.
 
-Each version starts from the saved state; after the choice the state the kept
-version ended in remains. So the footer and '--report=registers' describe the
-code that is in the output, and a routine only a dropped version calls is not
-emitted.
+A version that hits a limit of the compile (1.9 item 2) is not available,
+and the other one is kept, e.g. an inlined call with fifteen indexed
+arguments on rv32i. The second version holds the registers of the first and
+more, so only the second can run out alone; when the first runs out, its
+error is reported. Any other error ends the compile. A dry run inside a
+version keeps the kind of its error, so a limit that skipped code reaches
+only in the second version drops that version (3150 to 3153).
 
-A version that runs out of scratch registers or of variable storage, or of
-inlined call levels, is not available and the other one is kept, e.g. an
-inlined call with fifteen indexed arguments on rv32i where folding each address
-into a register would need more registers than there are, the temporary of a
-scratch version past '--vars', or an inlined recursion that runs out of
-registers in one version only. The error carries a kind other than 'source'
-('compile_error::error_kind'), which is set where the error is made. The
-second version holds the registers of the first and more, so only the second
-runs out alone; when the first runs out, its error is reported and the second
-is not compiled. Any other error is an error of the program and ends the
-compile. An error of a dry run keeps its kind ('compile_toc::dry_run'):
-skipped code starts from the registers held where it stands, as if it ran
-('machine::dry_run'), and it may stand inside a version, e.g. the operand of
-an 'or' after the one that decides in an argument of a call in an arithmetic
-list, so a limit it reaches only in the second version drops that version
-(tests 3150 to 3153); the check of a body starts from the registers of a
-noinline body, which do not depend on the code around it
-('machine::begin_dry_run_body'), and is inside no version.
-
-What a failed version entered must be left when its error unwinds:
+What a failed version entered is left when its error unwinds:
 
 1. 'assembler::capture' drops the lines it captured
-2. the 'compile_toc::scope_entry' of each scope an inlined body entered pops it
-   and its storage, back to the scopes of the caller
-3. the rv32i state of an array copy or comparison is a local of the call
-   ('machine_rv32i::bulk_operation'), which the unwinding drops
-
-The registers that 'machine::operation_scope' holds and the frames of the
-register trace that 'machine::register_trace_scope' holds are left by their
-own scopes.
+2. the 'compile_toc::scope_entry' of each scope an inlined body entered pops
+   it and its storage
+3. the rv32i state of a bulk operation is a local of the call
+   ('machine_rv32i::bulk_operation')
 
 ### 5.4 Testing the version that is dropped
 
-Only the kept version runs, so a miscompile in the other one would stay hidden:
-'--versions=first' and '--versions=last' keep that version instead of the
-smaller, and 'qa/coverage/test-versions.sh' runs the cases with each. A choice
-inside a version emits its first with 'first' (5.2) and its second with
-'last', which compiles both as 'nested' does; the script also runs the cases
-with '--versions=nested', which emits the second where it is smaller.
+Only the kept version runs, so a miscompile in the other one would stay
+hidden: '--versions=first' and '--versions=last' keep that version instead,
+and 'qa/coverage/test-versions.sh' runs the cases with each, and with
+'--versions=nested'.
 
 ## 6. Addresses: how a path such as 'w.rooms[i].items[j].x' becomes an operand
 
