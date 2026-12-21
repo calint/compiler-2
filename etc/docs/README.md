@@ -1282,296 +1282,209 @@ machine_x86_64::lower_address, machine_rv32i::lower_address
 
 ## 7. Design decisions
 
-The choices a reader may question first: for each, why it was made, what was
-rejected and what it costs. A cost with planned work names its item in
+The choices a reader may question first: why each was made, what was
+rejected and what it costs. A cost with planned work has an item in
 'etc/todo.txt'; the other costs are accepted.
 
 ### 7.1 No intermediate representation
 
-A statement compiles itself by calling the operations of 'machine' with
-operands, the backend writes the instructions. There is one level to read,
-the output reads like hand-written code and every statement is quoted above
-its instructions.
+A statement compiles itself by calling the operations of 'machine', which
+writes the instructions. There is one level to read, and each statement is
+quoted above its instructions in the output.
 
-Rejected: a lower-level representation and passes over it, another layer to
+Rejected: a lower-level representation with passes over it, another layer to
 learn for optimizations that are local here; where the shorter of two forms
-depends on code not compiled yet, both are compiled and measured (chapter 5).
+depends on later code, both are compiled (chapter 5).
 
-Cost: no optimization across statements, e.g. a value stored and loaded again
-into another register by the next statement; only a load into the register
-just stored is removed ('assembler::remove_reloads'; 'etc/todo.txt' section 2),
-on rv32i a register copy whose reads can take its source
-('assembler::remove_copies') and on x86_64 the test of a condition that a
-'setcc' just stored ('assembler::remove_retests').
+Cost: no optimization across statements, e.g. a value stored and loaded
+again by the next statement. Only a few peephole passes run on the output
+(1.2 item 3; 'etc/todo.txt' section 2).
 
 ### 7.2 A node parses itself and keeps every token
 
-A call is checked against its callee while it is parsed: the type arguments
-of a generic call are deduced from its arguments, and an argument of a 'mut'
-parameter must be writable. The grammar uses the names too: 'point{' is an
-instance literal only when 'point' is a type, 'f<' a generic call only when 'f'
-is a generic function, 'T.at' a constructor only when 'T' names a type (1.2).
-So a statement parses in its constructor and declares names through
-'parse_toc' as it goes. It keeps every token with its whitespace and comments:
-the source is reproduced exactly ('--reproduce-source' checks it in every test)
-and quoted in the comments of the output.
+A call is checked against its callee while it is parsed: type arguments are
+deduced and a 'mut' argument must be writable. The grammar needs the names
+too: 'point{' is an instance literal only when 'point' is a type, 'f<' a
+generic call only when 'f' is generic. So a statement parses in its
+constructor and declares names as it goes. It keeps every token with its
+whitespace and comments, so the source is reproduced exactly
+('--reproduce-source' checks it in every test).
 
-Rejected: a tree built before the names are known, the checks of a call would
-move to a second walk over the tree; generic bodies are already kept as text
-(7.4), so the grammar alone would not need the names.
+Rejected: a tree built before the names are known; the checks of a call
+would move to a second walk.
 
 Cost: a name is defined before it is used, so two functions cannot call each
-other, also not when they are 'noinline' ('etc/todo.txt' section 4). A
-generic instance parsed inside a body could call that body's function back,
-e.g. 'gen<W>' calling 'W.run' that instantiates it, before its summary (3.9)
-is complete: such a call is rejected.
+other ('etc/todo.txt' section 4).
 
 ### 7.3 One base class for every node
 
-'statement' has 11 virtual methods, each node overrides the ones it needs
-(the groups are listed above the class). A default that no other node reaches
-is 'std::unreachable()', the others answer for a node that lacks the
-capability, e.g. 'fold' is empty. Every node parses, writes its source back,
-compiles and takes part in the definite assignment walk. Code asks a node a few
-capability queries ('operand_path', 'fold', ...); none names a kind.
+'statement' has 11 virtual methods; each node overrides the ones it needs.
+Code asks a node capability queries ('operand_path', 'fold', ...), never its
+kind.
 
-Rejected: the nodes as a 'std::variant', a closed set gains nothing when
-nothing switches on the kind, and every child would be boxed and every node
-kind would change the visitors; one tree per concern, each node would become
-four classes kept in step.
+Rejected: the nodes as a 'std::variant', which gains nothing when nothing
+switches on the kind and boxes every child; one tree per concern, which
+makes each node four classes kept in step.
 
-Cost: a virtual with a default lets a new node compile without the capability: a
-default that no other node reaches is 'std::unreachable()', so a missing
-override shows when the compiler runs, not when it is built; the operands of the
-no-UB checks ('visit_operands', 3.1) have that default too, so no node skips the
-checks without failing a test that reaches it.
+Cost: a missing override shows when the compiler runs, not when it builds. A
+default that no node should reach is 'std::unreachable()', so a missing
+override fails a test that reaches it.
 
 ### 7.4 Generic definitions are text parsed again
 
-An instance of a generic type or function is its definition parsed again with
-each parameter naming its argument (chapter 2). An instance is then exactly
-an ordinary definition: one code path, the same checks and the same errors,
-with the instances that led to an error listed as frames.
+An instance of a generic is its definition parsed again with each parameter
+naming its argument (chapter 2). An instance is then an ordinary definition:
+one code path, the same checks and errors.
 
-Rejected: substituting arguments in a parsed tree, every node class would
+Rejected: substituting arguments in a parsed tree; every node class would
 need a copy, and the parser could not tell 'T{' or 'T.at' apart without
 knowing what 'T' names.
 
-Cost: an error in a generic definition shows at its first instance, except
-what the tokenizer reads at the definition: strings, character literals and
-the closing '}'; the generic functions nothing instantiates are listed in the
-report after the code.
+Cost: an error in a generic definition shows at its first instance; the
+generics never instantiated are listed in the report.
 
 ### 7.5 Calls are inlined, parameters are bound to arguments
 
-The programs are super loops, so a call is compiled in place by default and a
-parameter names its argument instead of copying it: no call overhead, and a
+The programs are super loops, so a call is compiled in place by default and
+a parameter names its argument instead of copying it: no call overhead, and a
 constant argument folds through the body. 'noinline' gives a function a body
-of its own for recursion and size.
+of its own, for recursion and size.
 
-Rejected: copying the arguments into the callee, a store per argument and no
-constant folding through the body; a body per function by default, a call
-and a return in the loops of a program that is one super loop.
+Rejected: copying the arguments, a store per argument and no folding; a body
+per function by default, a call and a return in the loop.
 
 Cost:
 
 1. a parameter and another name may reach the same bytes, so aliasing is
-   checked at compile time (chapter 3)
-2. a noinline body cannot see its calls, so a call is rejected when what it
-   passes may share storage with what the body writes (4.2)
-3. every function is checked without its calls like a noinline body, and an
-   error that needs the arguments of a call ends that check (1.5)
-4. a statement compiles once per inlined call and per version, so its compile
-   must add the same to 'compile_toc' each time (1.4), and a choice inside a
-   version takes the first (5.2)
-5. an inlined body holds the registers of its caller (1.8), and the limits of
-   inlined calls ('inline_call': 64 levels of an inlined recursion, 256 open
-   blocks and calls, 4096 calls inlined inside one call, which a recursion
-   that calls itself twice reaches at 12 levels) depend on the caller
+   checked at compile time (chapter 3, 4.2)
+2. every function is checked without its calls (1.5)
+3. a statement compiles once per inlined call and per version, so its
+   compile must be repeatable (1.4)
+4. an inlined body holds its caller's registers (1.8), and the limits of
+   inlining ('inline_call': 64 levels of recursion, 256 open blocks and
+   calls, 4096 calls inlined in one call) depend on the caller
 
 ### 7.6 'toc' is one facade over the tables, typed by phase
 
-Every statement receives a context over 'toc_tables', which owns the scopes,
-the types, the functions, the generics, the data and the storage layout. A
-method of a context changes state or combines tables, a question to one table
-goes through its const accessor, e.g. 'tc.scopes().lookup(name)', on the
-context of the phase that reads the table, e.g. 'definitions' on 'parse_toc'
-and 'layout' on 'compile_toc'. A table without an accessor is asked through
-a context: the parse, the one phase that reads them, asks 'parse_toc' for
-'where' and 'source_of' (the source locations) and 'current_definition' (the
-definition order); both phases ask 'toc' for two answers of
-'ident_resolver', 'resolve_declared' and 'storage_of', and 'compile_toc' also
-uses its 'resolve_var' when it places a declaration.
+Every statement receives a context over 'toc_tables': the scopes, types,
+functions, generics, data and storage layout. A context method changes state
+or combines tables; a question to one table goes through its const accessor,
+e.g. 'tc.scopes().lookup(name)'.
 
-The phase is the type of the context: the parse-time constructors take a
-'parse_toc', which declares names without storage, adds definitions and
-parses generic instances; 'statement::compile' takes a 'compile_toc', which
-carries the indent of the listing, the reachability, the dry runs, the
-versions and the noinline bodies, places the declarations and comments them;
-what both phases run, e.g. 'fold' or the declarations of a function body,
-takes their base 'toc', whose 'add_var' and 'add_const' each context
-implements. 'program' makes the 'parse_toc' for the parse and the
-'compile_toc' after it, so a compile-only method called by the parse, or the
-other way around, does not build. A statement compiles with the names and the
-machine together, e.g. a variable resolves to an operand that the machine then
-uses; one parameter keeps them consistent.
+The phase is the type of the context: the parse takes a 'parse_toc', the
+compile a 'compile_toc', and what both run, e.g. 'fold', takes their base
+'toc'. So a compile-only method called by the parse does not build.
 
-Rejected: passing the tables one by one, every signature would carry the
-ones its callees need; one context with a run-time phase, each method of one
-phase asserted it at run time and a declaration branched on it.
+Rejected: passing the tables one by one, every signature would carry what
+its callees need; one context with a run-time phase, asserted in every
+method.
 
-Cost: 'toc.hpp' holds about 4k lines; 'toc' has 12 public methods,
-'parse_toc' 28 and 'compile_toc' 30, grouped by the maps above the classes;
-a node can reach every table its phase reads through its context. A function
-that both phases run takes the base, so it cannot ask for what only one phase
-has, e.g. the listing indent.
+Cost: 'toc.hpp' holds about 4k lines, grouped by the maps above the
+classes; a node can reach every table its phase reads.
 
 ### 7.7 One translation unit
 
-'main.cpp' includes the headers, there is no build system and the compiler
-sees the whole program. The include cycles between the statement classes are
-broken in 'decouple.hpp', 'parse_statement.hpp', 'expr_type_impl.hpp' and
-'stmt_identifier_impl.hpp' (the members of 'stmt_identifier' that use its
-index expressions, so that the expressions can include 'stmt_identifier.hpp');
-for the same reason three headers define members of an earlier class:
-'tokenizer.hpp' the 'compile_error' of a tokenizer, 'register_report.hpp'
-'machine::register_error' and 'machine::register_peak_report', and
-'stmt_identifier.hpp' the operand walks of 'statement' ('visit_reads',
-'visit_call_effects', 'assert_result_set_before_read') and
-'statement::bare_path'. A forward declaration of a class used only by
-reference or pointer is the opaque-pointer pattern and is also allowed, e.g.
-'stmt_def_dat' and 'stmt_def_func' in 'toc.hpp'.
+'main.cpp' includes the headers; there is no build system. The include
+cycles between the node classes are broken in 'decouple.hpp',
+'parse_statement.hpp', 'expr_type_impl.hpp' and 'stmt_identifier_impl.hpp'.
+For the same reason three headers define members of an earlier class:
+'tokenizer.hpp', 'register_report.hpp' and 'stmt_identifier.hpp'. A forward
+declaration of a class used only by reference or pointer is allowed.
 
-Rejected: a translation unit per header, each cycle between the node
-classes would need an interface of its own.
+Rejected: a translation unit per header; each cycle between node classes
+would need an interface of its own.
 
 Cost: every change rebuilds everything.
 
 ### 7.8 The first error ends the compile
 
-An error is a 'compile_error' at the token that caused it, with the calls and
-generic instances that led there (1.9). No code recovers from an
-error, so no error leads to a second, wrong one; the places that change an error
-instead of ending with it are in 1.9.
+No code recovers from an error, so no error leads to a second, wrong one
+(1.9).
 
-Rejected: reporting several errors, each statement would need a point to
-recover at and later errors could be caused by earlier ones.
+Rejected: several errors per run, each statement would need a recovery
+point and later errors could be caused by earlier ones.
 
 Cost: one error per run.
 
 ### 7.9 A range of an array is spelled two ways
 
 'array_copy' and 'arrays_equal' take two arrays and one count, so each array
-says where it starts: 'array_copy(a[1], b, n)'. 'read', 'write' and the sector
-functions take one array and follow the system calls: the count and the start
-are trailing arguments that may be left out, 'read(fd, a, n, 1)', and without
-them the whole array (or one sector) is transferred. An element there, e.g.
-'read(fd, a[1])', would leave unclear whether it means one element or the rest
-of the array, so the io functions reject it and name the start argument
+says where it starts: 'array_copy(a[1], b, n)'. 'read', 'write' and the
+sector functions follow the system calls: the count and start are trailing
+and optional, 'read(fd, a, n, 1)'. An element there, 'read(fd, a[1])', would
+be unclear (one element or the rest?), so it is rejected
 ('stmt_builtin_io::assert_buffer_path').
 
-Rejected: one spelling for both. A trailing start for the bulk functions needs
-one per array, and an element as the io buffer needs a count to say how far
-it reaches, which the io functions make optional.
+Rejected: one spelling for both; the bulk functions would need a start per
+array, and the io functions a required count.
 
-Cost: two range models in the code, 'bulk_operands' and 'stmt_builtin_io';
-the check of a constant range ('assert_constant_range') is shared.
+Cost: two range models, 'bulk_operands' and 'stmt_builtin_io', sharing
+'assert_constant_range'.
 
 ### 7.10 Two versions compiled and measured
 
-Where the shorter of two forms depends on code that is not compiled yet, both
-are compiled and the shorter is kept (chapter 5).
-
-Rejected: a cost model, which would duplicate the code generator of each
-backend and have to follow every change of it.
-
-Cost: the code under a choice compiles twice, a choice inside it takes the
-first (5.2); every compile must be repeatable (1.4); the state a version
-changes is saved and put back by its owner (5.3).
+See chapter 5. Rejected: a cost model, which would duplicate each backend.
+Cost: the code under a choice compiles twice, and every compile must be
+repeatable (1.4).
 
 ### 7.11 The front end holds registers in stack order
 
-A node holds the scratch registers its operands need in a
-'machine::held_registers', which frees them in the reverse order (1.8); there
-is no register allocator over a function.
+A node holds its scratch registers in a 'machine::held_registers', freed in
+reverse order (1.8); there is no register allocator.
 
-Rejected: virtual registers and an allocator, which need a representation below
-the statements (7.1).
+Rejected: virtual registers and an allocator, which need a representation
+below the statements (7.1).
 
-Cost: an expression can run out of scratch registers where an allocator would
-spill to memory, the error advises to simplify the expression; and which
-register a value takes depends on how many are live, so the error is one of the
-kinds a version or an inlined recursion in the check of a function without its
-calls may drop (1.9); the targets have different numbers of scratch registers,
-so whether such an expression is accepted depends on the target (chapter 8).
+Cost: an expression can run out of registers where an allocator would
+spill; the error advises to simplify it. The targets have different numbers
+of registers, so acceptance can depend on the target (chapter 8).
 
 ### 7.12 The default type is the width of a register
 
-'int', the type of a variable or a parameter without one, is 'i64' on x86_64 and
-'i32' on rv32i (1.7), the width of a register, so a value of it needs no
+'int' is 'i64' on x86_64 and 'i32' on rv32i (1.7), so a value of it needs no
 extension or second register.
 
 Rejected: one default type on every target; 'i64' doubles every value on
-rv32i, 'i32' gives up the width of x86_64 (decided 2026-10-26).
+rv32i, 'i32' gives up the width of x86_64.
 
-Cost: the result of the default type's arithmetic, a panic included, depends on
-the target, e.g. 'x + x' with 'x' 2000000000 is 4000000000 on x86_64 and an
-overflow on rv32i (chapter 8); a program that writes its types does not,
-outside the places computed in the default type whatever is written, e.g. an
-index or the code of 'exit' (chapter 8, item 1 of the target).
+Cost: the default type's arithmetic depends on the target, e.g. 'x + x'
+with 'x' 2000000000 is 4000000000 on x86_64 and an overflow on rv32i
+(chapter 8). A program that writes its types does not, except where the
+default type is used whatever is written, e.g. an index.
 
 ### 7.13 The kind of a value is checked where it is parsed
 
-The compile decides whether a program is accepted, the parse is its first
-validation. One rule is checked at the parse: the kind of a value at its
-destination, a 'bool' or an instance where a number is needed and a number or
-an instance where a 'bool' is ('expr_any::assert_number_kind',
-'expr_bool_op::assert_boolean_operands'), and a whole array where any of them
-is, an operand or a compared side included, e.g. 'ps + 1' or 'ps == p' with
-'ps' an array, as one message whatever the element type
-('assert_not_whole_array'); the compile checks the width of the same value and
-asserts the kind ('stmt_identifier::assert_not_narrowed',
-'stmt_identifier::compile').
+The parse checks the kind of a value at its destination: a 'bool' or an
+instance where a number is needed, a number where a 'bool' is, a whole array
+where any of them is ('expr_any::assert_number_kind',
+'expr_bool_op::assert_boolean_operands', 'assert_not_whole_array'). The
+compile checks the width ('stmt_identifier::assert_not_narrowed').
 
-Why: every value passes one point at the parse, the constructor of 'expr_any'
-with the type of its destination, while the compile reaches a value in about
-seven ways, its compile, its write plan, a fold as a write ('dat') and as a
-question ('let' learns whether it is a constant), the index of an element, its
-constant value and the field of an instance literal; a check in each is a type
-error accepted where one is missed. Since all code is compiled (1.5.1), the
-phase changes no verdict.
+Why: every value passes one point at the parse, the constructor of
+'expr_any', while the compile reaches a value in about seven ways; a check
+in each is a type error accepted where one is missed. Since all code is
+compiled (1.5.1), the phase changes no verdict.
 
-Rejected: the compile as the one owner (tried 2026-10-26: each path that was
-covered showed the next one).
+Rejected: the compile as the one owner; each path that was covered showed
+the next one.
 
-Cost: one rule of the value at its destination is split by phase, the kind at
-the parse and the width at the compile.
+Cost: one rule split by phase, the kind at the parse and the width at the
+compile.
 
 ### 7.14 The range of a bulk operation is checked after its count
 
-'array_copy', 'arrays_equal', 'read', 'write' and the sector functions emit
-their arguments in the order of the source. The io functions take the start
-last and check the range once it is computed ('stmt_builtin_io::check_range').
-The bulk functions take each start before the count: the arrays, then the
-count. The range from a start needs the count, so the check is split. The
-address walk checks a run-time start as '0 <= start <= length' and copies it
-into a register the caller allocated before the walk
-('lea_request::start_register'); after the count, or after the second address
-when the count is constant, 'bulk_operands::argument_emitters' checks
-'start + count <= length' and frees the register. No element is read or
-written before the check.
+The built-ins emit their arguments in source order. The io functions take
+the start last and check the range once it is computed
+('stmt_builtin_io::check_range'). The bulk functions take each start before
+the count, so the check is split: the address walk checks '0 <= start <=
+length' and keeps the start in a register ('lea_request::start_register');
+after the count, 'bulk_operands::argument_emitters' checks 'start + count <=
+length'. No element is read or written before the check.
 
-A constant count is not checked with the start in its walk, against the length
-less the count: the second array would then be computed after the check, so
-'array_copy(a[k], b[f()], 4)' did not run the call when 'k' is past 1 and
-'b[1 / z]' panicked on the range instead of the division, unlike the same
-copy with the count in a variable (bug hunt round 56 H2).
-
-Rejected: the count first, with a check that the order makes no difference
-(the check saw only writes to variables, so output, 'exit' and the run-time
-checks ran in the reverse of the source order, bug hunt round 9 W1-1); the
-count first in the language, e.g. 'array_copy(n, a, b)' (a language change for
-a code generation detail).
+Rejected: checking a constant count with the start, which computes the
+second array after the check, out of source order; the count first, which
+runs output and checks in the reverse of the source; the count first in the
+language, a language change for a code generation detail.
 
 Cost: a run-time start is held in a register while the count is computed.
 
