@@ -783,46 +783,39 @@ generic_trace (generics.hpp)          the instances that led to an error
 Evaluation is left to right: the operands of a list, the arguments of a
 call, the parts of a statement and the parts a literal writes. Code
 generation follows the same order, so the checks walk a statement in that
-order and check each read only against what was written before it; the code
-that is checked is the code that is emitted. A name in an argument, a side of
-a comparison or a bulk or io argument is read where it is used, after the
-later operands, so a call in a later operand that may write it is rejected
-('assert_not_written_later'); an arithmetic list reads each operand at its
-place. The check takes every read of an earlier operand, also of one that is
-computed first, so 'add(p.a + 1, p.incget())' and 'p.get() == p.incget()' are
-rejected though they would read before the write: stricter than needed.
+order and check each read against the writes before it: the code that is
+checked is the code that is emitted.
 
-Each node states its operands in evaluation order in its 'visit_operands', and
-the walks of the checks follow from it; its 'compile' emits them in that order,
-held by review and the tests, e.g. 1660, also for the built-ins that check a
-range after its count (7.14). The
-default of 'visit_operands' is 'std::unreachable()': a node that is asked and
-does not say fails in the tests instead of skipping the checks. An operand is a
-'node_operand' ('ub_reads.hpp'): a node it reads, or a place of which only the
-indexes are read, e.g. the buffer that 'read' fills. The walks and their
-defaults are listed in the class comment of 'statement', the order checks with
-the order each relies on in the header of 'ub_order.hpp'. The aliasing of the
-arguments of a call is not an order, it is 3.2 to 3.7 and the call rule of 4.2
-('stmt_call::assert_no_shared_storage').
+A name in an argument, a comparison side or a bulk or io argument is read
+where it is used, after the later operands, so a call in a later operand
+that may write it is rejected ('assert_not_written_later'). An arithmetic
+list reads each operand at its place. The check is stricter than needed:
+'p.get() == p.incget()' is rejected though the read comes first.
+
+Each node lists its operands in evaluation order in 'visit_operands', and
+the walks of the checks follow from it. Its default is
+'std::unreachable()', so a node that does not say fails the tests instead
+of skipping the checks. An operand is a 'node_operand' ('ub_reads.hpp'). The
+class comment of 'statement' lists the walks, the header of 'ub_order.hpp'
+the order checks. The aliasing of call arguments is not an order: see 3.2
+to 3.7 and 4.2.
 
 ### 3.2 Aliasing: the problem
 
 Two accesses to the same root variable alias when they can reach a common
-byte. With a run-time index the byte is not known, so the check must answer
-"can these ever be the same byte for some value of the indexes".
+byte. With a run-time index the byte is not known, so the check asks "can
+these ever be the same byte for some value of the indexes".
 
-The check answers false only when the accesses are provably disjoint.
-Anything unknown is "may alias": a missed alias is undefined behavior in the
-compiled program, a false alarm only asks for the code to be written
-differently.
+The check answers "disjoint" only when that is proven. Anything unknown is
+"may alias": a missed alias is undefined behavior, a false alarm only asks
+for the code to be written differently.
 
 ### 3.3 The path
 
-An access is described by the path from its root variable: one step per
-field, constant index or run-time index. The root variable itself is not a
-step. A constant index is a range of indexes, one long for 'a[1]', longer
-for the elements a literal writes at once (3.7) and from its start for the
-start of a bulk operand (3.6).
+An access is the path from its root variable: one step per field, constant
+index or run-time index. A constant index is a range of indexes: one long
+for 'a[1]', longer for the elements a literal writes at once (3.7) and to
+the end for the start of a bulk operand (3.6).
 
 ```text
 step         holds
@@ -835,28 +828,22 @@ rooms[i].items[1].name
 steps:  index (run-time)  field 'items'  index (constant 1)  field 'name'
 ```
 
-An index always follows a field or the root variable. Both paths of a
-comparison start at the same root variable and follow the same types, so at
-one position they are both fields or both indexes.
-
-A field is identified by its offset in the parent. Fields never overlap (every
-field has a size, a type has a field and an array has at least one element),
-so different offsets are different fields.
+Two paths from the same root follow the same types, so at one position both
+are fields or both indexes. Fields never overlap, so different offsets are
+different fields.
 
 ### 3.4 Why paths and not bytes
 
-A run-time index turns a single byte range into a set of ranges, one per
-element, spaced by the element size. Comparing two such sets as bytes means
-lining up periods, slots and alignment, and a constant index after a run-time
-index makes the set harder still to describe. A path keeps the structure that
-the bytes lose: two accesses that take different fields at the same position
-can never meet, whatever the indexes are. The check never compares bytes, so
-it is exact for every path the language can write.
+A run-time index turns one byte range into a set of ranges spaced by the
+element size; comparing such sets means lining up periods and alignment. A
+path keeps the structure the bytes lose: two accesses that take different
+fields at the same position never meet, whatever the indexes. So the check
+is exact for every path the language can write.
 
 ### 3.5 Comparing two paths
 
-The steps line up, so they are walked together; each step is a range, so one
-test, whether the ranges meet, decides every row ('access_path::overlaps'):
+The steps are walked together, and one test, whether the ranges meet,
+decides every row ('access_path::overlaps'):
 
 ```text
 run-time index on either side             => go on, its range meets any
@@ -888,28 +875,22 @@ Examples:
 
 ### 3.6 Building paths
 
-An identifier adds a step per element of what it names: '.name' adds a field,
-'[3]' a constant index, '[i]' a run-time index. The start element of a bulk
-operand, e.g. 'g[1]' of 'array_copy(s, g[1], 3)', adds the range from it to the
-end of the array.
+'.name' adds a field, '[3]' a constant index, '[i]' a run-time index. The
+start of a bulk operand, e.g. 'g[1]' of 'array_copy(s, g[1], 3)', adds the
+range from it to the end of the array. The whole variable has the empty
+path.
 
 A parameter or the result of an inlined call is a root variable of its own:
-storage it shares with a name of the caller is rejected at the call (4.2), so
-in an accepted call only a body's own names overlap. The element 'e' of a
-'foo' stands for the array it iterates with a run-time index, since it is any
-element of the array.
-
-The whole variable has the empty path, e.g. a temporary of a call, which is a
-root variable of its own.
+storage it shares with a name of the caller is rejected at the call (4.2).
+The element 'e' of a 'foo' stands for its array with a run-time index.
 
 ### 3.7 A value written in parts
 
-A value is written part by part, in the order 'compile' writes it ('plan_writes'
-makes a 'write_plan'): a field list field by field, a braced array element by
-element (constant elements, a string and the zeroed rest at once), a call or a
-copy at once. Each part has its path from the destination.
-Each read of a part is resolved to its root variable ('toc::storage_of'), so
-the element 'e' of a 'foo' and the array it iterates reach the same variable:
+A value is written part by part in the order 'compile' writes it
+('plan_writes' makes a 'write_plan'): a field list field by field, an array
+literal element by element, a call or a copy at once. Each read in a part is
+resolved to its root variable ('toc::storage_of'), so the 'e' of a 'foo' and
+its array are the same variable:
 
 ```text
 p = {p.y, p.x}                 'x' is written first, then 'p.x' reads it =>
@@ -925,55 +906,39 @@ e = ps[1] * 2 + ps[1]          'e' may be 'ps[1]': the compile would write
                                goes through a scratch register
 ```
 
-The compile decides that in
-'expr_arith::destination_is_clobbered_before_read', with the reads resolved
-like above.
+The last case is decided by
+'expr_arith::destination_is_clobbered_before_read'.
 
 ### 3.8 Fuzzing the aliasing check
 
-The aliasing check is tested against a brute force of the bytes, in which
-every value of every run-time index is tried, on random paths and on random
-programs: 'qa/fuzz/fuzz-alias.sh', see 'qa/fuzz/README.md'.
+The aliasing check is tested against a brute force over the bytes, trying
+every value of every run-time index: 'qa/fuzz/fuzz-alias.sh'.
 
 ### 3.9 What a call does
 
-The effect of a call is a summary that the parse makes of its body
-('body_uses', 4.2): the globals the body reads and writes, also through its
-calls, and what it reads and writes of each argument through its parameter,
-e.g. only 'q.y' of 'sety(q)' ('stmt_call::visit_callee_effects'). The calls in
-the arguments come first. The parse records the same summary for the caller,
-and with it a read of the whole argument: the parse records a read of each path
-it parses before it knows the path is passed in place, e.g. a body that calls
-'sety(p)' reads all of 'p' and writes 'p.y' (8.3). A function that calls itself
-has no complete summary yet: there the argument of a 'mut' parameter is written
-whole and of another parameter read whole, so no fixed point over the bodies is
-needed (8.3).
+The parse summarizes each body ('body_uses', 4.2): the globals it reads and
+writes, also through its calls, and what it reads and writes of each
+argument, e.g. only 'q.y' of 'sety(q)' ('stmt_call::visit_callee_effects').
+A path passed on to a call is recorded as read whole (8.3). A function that
+calls itself has no complete summary yet, so there a 'mut' argument counts
+as written whole and another as read whole; no fixed point is needed.
 
 ### 3.10 Definite assignment
 
-'ub_assigned.hpp' tells which bytes of the result of a function are set before
-they are read. 'assignment_flow' walks the result of a function through its
-body, which every path must set before it returns
-('stmt_def_func::assert_sets_result'). The
-parse tells which reads and writes name the result, by the one lookup of 1.3
-('scope_stack::names_result'), so a name that hides it is not the result.
-Each statement reports what it does ('assign', 'end_path', 'record_break'), the
-class joins the paths ('trace_loop' at the jumps to the end of a loop,
-'path_merge' for an
-'if'), and 'assigned_bytes' keeps the byte ranges set on every path. A read
-outside them is "result 'res' is read before it is set". The same walk finds the
-statements that are not reached (1.5.1); a function without a result has no
-bytes to assign. A variable is set
-where it is declared, so the one local that can be read unset is the variable
-its own initializer names, e.g. 'var x = x + 1', which the resolver rejects
-without bytes: the initializer is parsed in a scope of its own
-('scope::initializer'), where the name is "'x' is read in its own
-initializer" ('ident_resolver::resolve'). The compile
-tells which code is reached with the same join rules
-('compile_toc::path_merge').
+'ub_assigned.hpp' tells which bytes of a function's result are set before
+they are read. 'assignment_flow' walks the body; every path must set the
+result before it returns ('stmt_def_func::assert_sets_result'). Each
+statement reports what it does ('assign', 'end_path', 'record_break'), the
+walk joins the paths, and 'assigned_bytes' keeps the bytes set on every
+path. A read outside them is "result 'res' is read before it is set". The
+same walk finds unreached statements (1.5.1).
 
-Unlike the aliasing check, this check needs bytes, because it asks whether
-a read is inside what has been assigned:
+A variable is set where it is declared, so the only local that can be read
+unset is one its own initializer names, 'var x = x + 1', which the resolver
+rejects ('scope::initializer').
+
+Unlike aliasing, this check needs bytes, since it asks whether a read is
+inside what was assigned:
 
 ```text
 type point {x, y}
@@ -988,15 +953,10 @@ func make() res point {        the same for the result of a function
 }
 ```
 
-They share one walk over the reads with the aliasing check, which hands out
-both the bytes and the path of each access, so each check takes what it
-needs.
-
-The root variable is the whole variable, and each field and each constant
-index narrows it. After a run-time index the element is unknown, so the bytes
-stay the whole array: a write through 'arr[i]' assigns nothing, and a read
-through it needs the whole array to be assigned. Both are the safe answer when
-the element is not known.
+Both checks share one walk, which hands out the bytes and the path of each
+access. After a run-time index the element is unknown, so the bytes are the
+whole array: a write through 'arr[i]' assigns nothing, and a read through it
+needs the whole array assigned.
 
 ## 4. Noinline calls: the frame and the shared storage
 
