@@ -1852,54 +1852,38 @@ class ident_resolver final {
     }
 
     // the storage that 'name' with 'path' reaches, as a root variable and a
-    // path; empty when there is none, e.g. a constant; the element 'e' of a
-    // 'foo' reaches any element of the array it iterates
-    [[nodiscard]] auto resolve_storage(const std::string_view name,
+    // path; empty when 'resolve' gives no variable, e.g. a constant or the
+    // counter 'i' of a 'foo' in a register; the element 'e' of a 'foo'
+    // reaches any element of the array it iterates
+    [[nodiscard]] auto resolve_storage(const token& src_loc_tk,
+                                       const std::string_view name,
                                        const access_path& path) const
         -> std::optional<storage_path> {
 
+        if (not resolve(src_loc_tk, name).is_var()) {
+            return std::nullopt;
+        }
+
         const name_meaning meaning{scopes_.get().lookup(name)};
 
-        // the storage when the name has its own
-        storage_path named{
+        // note: the array was resolved to its root variable when the 'foo'
+        //       was made, the callee of a call in the 'foo' does not see 'e'
+
+        if (meaning.variable != nullptr and meaning.variable->foo_array) {
+            return meaning.variable->foo_array->any_element(path);
+        }
+
+        // note: a binding is a root of its own, storage it shares with the
+        //       caller is rejected at the call, see
+        //       'stmt_call::assert_no_shared_storage'
+
+        return storage_path{
             .root{
                 .name{std::string{name}},
                 .scope_index{meaning.scope_index},
             },
             .path{path},
         };
-
-        // note: a binding is a root of its own, storage it shares with the
-        //       caller is rejected at the call, see
-        //       'stmt_call::assert_no_shared_storage'
-
-        if (meaning.binding != nullptr) {
-            if (not meaning.binding->info.is_var()) {
-                return std::nullopt;
-            }
-
-            return named;
-        }
-
-        if (meaning.variable == nullptr) {
-            return std::nullopt;
-        }
-
-        const var_info& var{*meaning.variable};
-
-        // note: the array was resolved to its root variable when the 'foo'
-        //       was made, the callee of a call in the 'foo' does not see 'e'
-
-        if (var.foo_array) {
-            return var.foo_array->any_element(path);
-        }
-
-        // a value in a register has no storage, e.g. the counter 'i' of a 'foo'
-        if (std::holds_alternative<in_value_register>(var.placement)) {
-            return std::nullopt;
-        }
-
-        return named;
     }
 
     // a variable as it is placed: its value register or its memory
@@ -2400,11 +2384,12 @@ class toc {
     }
 
     // see 'ident_resolver::resolve_storage'
-    [[nodiscard]] auto storage_of(const std::string_view name,
+    [[nodiscard]] auto storage_of(const token& src_loc_tk,
+                                  const std::string_view name,
                                   const access_path& path) const
         -> std::optional<storage_path> {
 
-        return tables().resolver.resolve_storage(name, path);
+        return tables().resolver.resolve_storage(src_loc_tk, name, path);
     }
 
     // a value used without a destination at 'width'

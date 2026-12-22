@@ -732,12 +732,14 @@ struct call_site {
         // note: a declared variable resolves to its storage
         assert(not info.is_address_computed());
 
-        return destination::of_name(
-            info,
-            {
-                .storage{tc.storage_of(name, access_path::whole_variable())},
-                .text{name},
-            });
+        std::optional<storage_path> storage{
+            tc.storage_of(tk, name, access_path::whole_variable()),
+        };
+
+        return destination::of_name(info, {
+                                              .storage{std::move(storage)},
+                                              .text{name},
+                                          });
     }
 
     [[nodiscard]] auto has_argument_temporary() const -> bool {

@@ -151,8 +151,8 @@ Invariants the code relies on:
    file is read once, named by the path the file system resolves.
 2. Compile ('program::build'). The statements are walked again through a
    'compile_toc' over the same tables. Global initializers run before
-   'main', in file order. An inlined call compiles the callee's body in
-   place (1.3). A noinline call asks for a body, compiled after 'main' (4.1).
+   'main', an included file before the file that includes it. An inlined
+   call compiles the callee's body in place (1.3). A noinline call asks for a body, compiled after 'main' (4.1).
    Then every function is checked once without its calls (1.5). Last come
    the failure handlers, the routines used, the read-only constants, the
    data and the variables.
@@ -415,8 +415,9 @@ kept the second of two versions of 6 and 4 instructions
 ```
 
 A comment with no instruction under it lost its code to an output pass
-(1.2), e.g. the load of a value just stored; the footer counts what each
-pass removed.
+(1.2), e.g. the load of a value just stored, which the footer counts, or
+names an element already in its destination, e.g. the first 'a' of
+'a = a + b'.
 
 The variables the compiler adds are named by the byte offset of the call:
 'call-arg-OFFSET-I' and 'call-result-OFFSET-0'. The '-' keeps them apart

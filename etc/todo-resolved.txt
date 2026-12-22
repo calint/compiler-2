@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 672 (2026-12-22, bug hunt: methods and receivers;
+    design: identifiers and access paths; newcomer walk of a program in
+    three files with a record of 'i16' fields, its methods and a
+    'noinline' shoelace area on rv32i-fpga)
+    => bug hunt: no defect; about 60 hand-written programs on x86_64 and
+       rv32i in 4 option sets, 10 on rv32i-fpga; 'fuzz-methods.py' 20600
+       programs, 'fuzz-effects.py' and 'fuzz-calls.py' 3000 each
+    => design: 'ident_resolver::resolve_storage' derives whether a name
+       has storage from 'resolve' (a variable) instead of sorting the
+       meaning again (-13 lines); listings and errors unchanged
+    => kept: 'destination::field' marking a field address as computed
+       (only bind comments would change)
+    => newcomer walk: no defect; README 1.2 and the comment in
+       'program::build': an included file's initializers run before those
+       of the file that includes it, not in file order; README 1.6.1: a
+       comment with no instruction under it may name an element already
+       in its destination
 [x] easy: round 671 (2026-12-22, bug hunt: index expressions and their
     bounds checks; design: compile errors and their reporting; newcomer
     walk of 'sector_write', 'sector_read' and a CRC-16 on x86_64 with

@@ -866,7 +866,7 @@ class stmt_identifier final : public statement {
     [[nodiscard]] auto storage(const toc& tc) const
         -> std::optional<storage_path> {
 
-        return tc.storage_of(tok().text(), access_path_);
+        return tc.storage_of(tok(), tok().text(), access_path_);
     }
 
     // index expressions are read even when the path is written
