@@ -1,0 +1,4 @@
+
+9042.baz:3:22: expected '{' to begin block, a result is named after the ')', e.g. 'func f() res i32 {'
+func id<T type>(x T) -> T { res = x }
+                     ^

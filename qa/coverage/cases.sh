@@ -9139,3 +9139,7 @@ SRC=9040 && EXP=167 && RUN
 # the code of 'exit', an index and the count of a 'foo' and of a bulk operation
 # deduce the type parameter of a result 'res T' as the default type
 SRC=9041 && EXP=4 && RUN
+
+# a generic function whose result is written after an arrow gets the hint
+# of a non-generic one
+SRC=9042 && COMPERR

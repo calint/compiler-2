@@ -19,6 +19,20 @@
 // whether a block may be one statement without braces, a function body may not
 enum class block_braces : uint8_t { optional, required };
 
+// a function body without its '{', e.g. 'func f() -> int {' or
+// 'func f(): int {' is told how a result is named
+[[noreturn]] inline auto throw_no_body_brace(const tokenizer& tz) -> void {
+    const char next{tz.peek_char_after_whitespace()};
+
+    if (next == '-' or next == ':') {
+        throw compile_error{tz, "expected '{' to begin block, a result is "
+                                "named after the ')', e.g. 'func f() res "
+                                "i32 {'"};
+    }
+
+    throw compile_error{tz, "expected '{' to begin block"};
+}
+
 // a scope of statements, '{...}' or one statement without braces; its
 // declarations end with it, and each block is one level of the parse nesting
 // limit
@@ -38,19 +52,9 @@ class stmt_block final : public statement {
         // note: 'tok' is at the '{' or at the one statement
         const parse_toc::parse_nesting_scope nesting{tc, tok()};
 
+        // note: only the body of a function requires them
         if (is_one_statement() and braces == block_braces::required) {
-            const char next{tz.peek_char_after_whitespace()};
-
-            // note: only the body of a function requires them, e.g.
-            //       'func f() -> int {' or 'func f(): int {'
-
-            if (next == '-' or next == ':') {
-                throw compile_error{tz, "expected '{' to begin block, a "
-                                        "result is named after the ')', e.g. "
-                                        "'func f() res i32 {'"};
-            }
-
-            throw compile_error{tz, "expected '{' to begin block"};
+            throw_no_body_brace(tz);
         }
 
         const parse_toc::scope_entry block{tc, scope::block()};

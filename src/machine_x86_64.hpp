@@ -933,7 +933,10 @@ class machine_x86_64 final : public machine {
         assembler_.instruction(1, op::pop, "rdi");
         // here the file is open and only the system call is on the stack
         assembler_.label(0, "baz_sector_opened");
-        assembler_.comment(1, "the sector is its value modulo 2^32");
+
+        assembler_.comment(
+            1, "a sector from -2^31 to 2^32 - 1 is its value modulo 2^32");
+
         // a number from -2^31 to 2^32 - 1, which a 32 bit register holds,
         // shifted right by 31 and incremented is 0, 1 or 2; one outside panics
         assembler_.instruction(1, op::mov, "rax", "rdi");

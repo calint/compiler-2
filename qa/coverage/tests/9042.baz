@@ -1,0 +1,4 @@
+# a generic function whose result is written after an arrow gets the hint
+# of a non-generic one
+func id<T type>(x T) -> T { res = x }
+func main() {}

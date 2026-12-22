@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 671 (2026-12-22, bug hunt: index expressions and their
+    bounds checks; design: compile errors and their reporting; newcomer
+    walk of 'sector_write', 'sector_read' and a CRC-16 on x86_64 with
+    '--sdcard')
+    => bug hunt: no defect; a fuzzer with a model of every form of index
+       (constant, 'let', run-time, wrapping, nested, calls) into arrays,
+       record arrays and unsized parameters near the immediate limits,
+       about 21000 programs on x86_64, rv32i-fpga and rv32i or rv32i-qemu
+       in 6 option sets, 40% with one index out of range; hand-written
+       probes past 2 GiB on x86_64 and past 12-bit offsets on rv32i
+    => design: a function body without its '{' is reported by one helper,
+       'throw_no_body_brace', from 'stmt_block' and from the signature of
+       a generic function, which now gets the hint of a result written
+       after the ')' too (test 9042)
+    => kept: a missing '(' after a method or constructor name stays at
+       the name; at the next token four of the eight tests would point at
+       a '}' or a later line with a message that does not name the callee
+       (a built-in's message names it)
+    => newcomer walk: no defect; the listing comment of the x86_64 sector
+       routine names the range, "a sector from -2^31 to 2^32 - 1 is its
+       value modulo 2^32" (listings of the sector tests on x86_64)
 [x] easy: round 670 (2026-12-22, bug hunt: frames and stacks of
     'noinline' functions; design: the tokenizer and the parse layer;
     newcomer walk of a tic-tac-toe winner check over 'dat' boards with a

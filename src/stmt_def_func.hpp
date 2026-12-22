@@ -1777,7 +1777,7 @@ class stmt_def_func_generic final : public statement {
 
         // the body reads the '{'
         if (tz.peek_char_after_whitespace() != '{') {
-            throw compile_error{tz, "expected '{' to begin block"};
+            throw_no_body_brace(tz);
         }
 
         return signature;

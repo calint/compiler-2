@@ -533,8 +533,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
     tests named
     1. a type or 'mut' in the wrong place: 'func add(int a) res' and
        'func add(a, b) int' say "'int' is a built-in type" without "the
-       name comes first"; 'func main() -> int {' says "expected '{' to
-       begin block"; 'func fill(a[] mut, v)' and 'func add(a: int)' say
+       name comes first" ('func main() -> int {' names the result since
+       round 602, a generic one since round 671); 'func fill(a[] mut, v)' and 'func add(a: int)' say
        "expected ',' or ')' after parameter 'a'" (0172, 0437, 0446, 1512,
        1544, 1871, 1889); 'var small i8 = big' shows the example
        'var x = i32' where 'var x = i32(5)' is what is needed (13 tests)
