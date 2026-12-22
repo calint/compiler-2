@@ -286,9 +286,9 @@ The parse rejects a statement after a path that cannot continue: after
 'return', 'break', 'continue', 'exit', an 'if' that leaves on every path or
 a 'loop' without 'break' ('stmt_block::trace_assignment').
 
-The compile knows more, the constants of an inlined call: a branch whose
-condition folds to false is not emitted, nor the code after a statement that
-leaves on every path, e.g. after 'if n > 5 return' in an inlined 'count(6)'.
+The compile also knows the constant arguments of an inlined call: a branch
+whose condition folds to false is not emitted, nor the code after a
+statement that leaves on every path, e.g. after 'if n > 5 return' in an inlined 'count(6)'.
 The compile tracks reach with the same join rules as the parse
 ('assignment_flow'; 'compile_toc::is_reachable', 'compile_toc::path_merge',
 'compile_toc::join_loop').
