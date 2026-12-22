@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 676 (2026-12-23, bug hunt: record and array values;
+    design: declarations and initializers; newcomer walk of a string
+    builder with 'array_copy' and 'arrays_equal' on rv32i-qemu)
+    => bug hunt: no defect; a model fuzzer of whole copies, partial
+       literals reading their destination and results of calls after a
+       dirtied frame, 30000 programs; 'fuzz-data.py', 'fuzz-effects.py',
+       'fuzz-frames.py' and 'fuzz-calls.py' 10400 programs
+    => design: bug: the '{}' of a built-in type was left for the next
+       statement: 'dat d = i8{}' and 'var g = i8{}' failed at the '{',
+       inside a function the '{}' was an empty block and 'i8{} + 1'
+       reported "unexpected '+'"; 'expr_any::parse_type_as_zero' takes
+       the braces that touch the type, 'expr_zero' keeps them for its
+       source and its type ('is_typed_'), the checks after the braces of
+       both zero values are 'assert_zero_braces_end'; tests 9043, 9044;
+       dropped: 'stmt_def_const' through 'visit_operands', which would
+       show the names of a folded 'let' to 'visit_reads'
+    => newcomer walk: the contract of 'machine::copy_block' said the
+       blocks are the same or apart, a copy down with constant starts
+       ('array_copy(a[1], a, n)') reaches it with blocks that overlap;
+       it now says the copy goes up from the lowest address
 [x] easy: round 675 (2026-12-23, bug hunt: comparisons and conditions;
     design: the rv32i backend; newcomer walk of a letter histogram read
     from standard input with the registers report on x86_64)

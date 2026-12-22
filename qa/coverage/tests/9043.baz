@@ -1,0 +1,14 @@
+# a built-in type with '{}' is its typed zero value in a global and a local
+# declaration, the braces are part of the value
+dat d = i8{}
+var g = i16{}
+
+func main() {
+    let k = i8{}
+    var b = bool{}
+    var x = k + 100
+    if b {
+        exit(1)
+    }
+    exit(d + g + x + 7)
+}

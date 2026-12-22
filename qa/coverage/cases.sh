@@ -9143,3 +9143,9 @@ SRC=9041 && EXP=4 && RUN
 # a generic function whose result is written after an arrow gets the hint
 # of a non-generic one
 SRC=9042 && COMPERR
+
+# a built-in type with '{}' is its typed zero value in a declaration
+SRC=9043 && EXP=107 && RUN
+
+# an operator after the '{}' of a built-in type
+SRC=9044 && COMPERR

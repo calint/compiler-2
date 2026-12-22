@@ -1006,11 +1006,17 @@ class expr_any final : public statement {
                             string_overflows(size_bytes, *dst_count)};
     }
 
-    // e.g. the '.x' of 'i8{}.x', as of '1.x'; 'tz' is after the value
-    static auto assert_zero_not_reached_into(const tokenizer& tz) -> void {
+    // nothing continues the '{}' of a built-in, e.g. the '.x' of 'i8{}.x', as
+    // of '1.x', or the '+' of 'n = {} + 1'; 'tz' is after the '}'
+    static auto assert_zero_braces_end(const tokenizer& tz) -> void {
         if (is_reached_into(tz)) {
             throw compile_error{
                 tz, "a zero value is a constant, it has no field or element"};
+        }
+
+        if (continues_expression(tz)) {
+            throw compile_error{
+                tz, "'{}' is a whole value, an operator cannot follow it"};
         }
     }
 
@@ -1193,12 +1199,14 @@ class expr_any final : public statement {
                        const literal_typing typing, const token& tk)
         -> expr_variant {
 
-        // e.g. the '.x' of 'i8{}.x'; 'classify_term' left no '.' or '['
-        // after a bare type
-        if (is_zero_value(tz)) {
-            tokenizer after_value{tz};
-            std::ignore = after_value.skip_enclosed();
-            assert_zero_not_reached_into(after_value);
+        // e.g. 'var x = i8{}'; a '{' after a space is a block
+        std::optional<token> open_brace_tk;
+        std::optional<token> close_brace_tk;
+
+        if (tk.end_index() == tk.source_end_index() and is_zero_value(tz)) {
+            open_brace_tk = tz.accept_char_token('{');
+            close_brace_tk = tz.accept_char_token('}');
+            assert_zero_braces_end(tz);
         }
 
         // e.g. the 'i8' of 'f(i8)' for a 'mut i64' parameter, reported by
@@ -1209,7 +1217,9 @@ class expr_any final : public statement {
             throw_known_type(tk, tp.name(), "{}");
         }
 
-        return expr_arith{std::make_unique<expr_zero>(tp, tk)};
+        return expr_arith{
+            std::make_unique<expr_zero>(tp, tk, open_brace_tk, close_brace_tk),
+        };
     }
 
     // the value of a single value at the type 'tp': an instance, a zero value,
@@ -1267,13 +1277,7 @@ class expr_any final : public statement {
                 '}', "expected '}', the zero value of a built-in type is '{}'"),
         };
 
-        assert_zero_not_reached_into(tz);
-
-        // e.g. the '+' of 'n = {} + 1'
-        if (continues_expression(tz)) {
-            throw compile_error{
-                tz, "'{}' is a whole value, an operator cannot follow it"};
-        }
+        assert_zero_braces_end(tz);
 
         return expr_arith{
             std::make_unique<expr_zero>(tp, open_brace_tk, close_brace_tk),

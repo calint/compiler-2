@@ -1,0 +1,4 @@
+# an operator after the '{}' of a built-in type
+func main() {
+    var x = i8{} + 1
+}

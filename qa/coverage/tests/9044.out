@@ -1,0 +1,4 @@
+
+9044.baz:3:18: '{}' is a whole value, an operator cannot follow it
+    var x = i8{} + 1
+                 ^
