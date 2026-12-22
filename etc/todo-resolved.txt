@@ -1,6 +1,25 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 665 (2026-12-22, bug hunt: the reports and
+    '--reproduce-source'; design: control flow and its reachability;
+    newcomer walk of a word splitter reading the uart on rv32i-qemu)
+    => bug hunt: no defect; every case of 'cases.sh' on the four targets
+       in 7 option sets with '--report=registers --reproduce-source': no
+       crash, runs repeatable; the instruction counts against the
+       listings and 'llvm-mc', the removed counts against '--nopt' (on
+       rv32i a grown branch counts as inverted, the footer counts
+       rewrites), the register peaks, about 10 hand-written programs
+    => design: the two walks of reachability stay apart (round 575); the
+       scope-stack 'record_jump_to_end' renamed 'record_jump_to_loop_end'
+       like its 'compile_toc' wrapper
+    => newcomer walk: no defect; README 8 item 5 said the uart 'read'
+       never sees the end of input, it takes ctrl-d and reads a carriage
+       return as a newline; README 1.6.1 names the array lengths in the
+       labels of a noinline body; the comment of
+       'machine_rv32i_bare_metal::memory_size_bytes_'
+    => kept: "load stack pointer to 0x87e0:0000" (every bare-metal
+       listing would change for its looks)
 [x] easy: round 664 (2026-12-22, bug hunt: definite assignment; design:
     the 'statement' interface; newcomer walk of a generic ring buffer
     'ring<T type, capacity>' with 'mut' methods on x86_64 with

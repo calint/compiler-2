@@ -375,7 +375,9 @@ baz_NAME       a failure handler or an x86_64 routine, e.g.
 ```
 
 E.g. 'if.7.5.36.13' is the 'if' at 7:5 in a body inlined by the call at
-36:13. A location in an included file is 'fN.L.C'.
+36:13. In a noinline body for array lengths the lengths follow the
+location, e.g. 'loop.14.5.len.3.end'. A location in an included file is
+'fN.L.C'.
 
 The comment lines:
 
@@ -1540,8 +1542,9 @@ What depends on the target, and nothing else does:
    on rv32i (2198, 2200, 2201). Affects acceptance and result.
 5. The devices of the bare-metal targets: 'rv32i-qemu' has no sd card, so
    'sector_read' panics 'sd card'; on the uart a 'read' returns at most one
-   line and never sees the end of input; the memory of the device. Affects
-   the result.
+   line, reads a carriage return as a newline and takes ctrl-d as the end
+   of input without storing it; the memory of the device. Affects the
+   result.
 
 On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
 any other returns -9 without a system call (3470).

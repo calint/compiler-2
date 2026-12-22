@@ -1181,7 +1181,7 @@ class scope_stack final {
 
     // a jump to the end of the innermost 'loop' or 'foo' is compiled, see
     // 'loop_reach'
-    auto record_jump_to_end() -> void {
+    auto record_jump_to_loop_end() -> void {
         innermost_loop().reach_of_loop().is_end_jumped_to = true;
     }
 
@@ -3606,7 +3606,7 @@ class compile_toc final : public toc {
     // a 'break' leaves the innermost 'loop' or 'foo', whose end is then
     // reached, and the code after it unreached
     auto record_break() -> void {
-        tables().scopes.record_jump_to_end();
+        tables().scopes.record_jump_to_loop_end();
         end_path();
     }
 
@@ -3627,7 +3627,7 @@ class compile_toc final : public toc {
             return;
         }
 
-        tables().scopes.record_jump_to_end();
+        tables().scopes.record_jump_to_loop_end();
     }
 
     // a 'return' leaves the code after it unreached and reaches the end of an

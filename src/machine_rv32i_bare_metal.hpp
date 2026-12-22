@@ -11,10 +11,9 @@
 // runs the flat image without an operating system, the targets supply the
 // memory, the uart access, the sector routines and how the program ends
 class machine_rv32i_bare_metal : public machine_rv32i {
-    // the memory of the device, the image is loaded at its start, the stack
-    // grows down from its end, the stack limit plus the stack size; the code
-    // reaches its labels relative to the pc, so the start places only the
-    // stack
+    // the memory of the device, which the code, data, variables and stack
+    // must fit ('finish_target'); the image is loaded at its start, the stack
+    // grows down from its end
     size_t memory_size_bytes_{};
 
   public:
