@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 677 (2026-12-23, bug hunt: zero values and types as
+    values after round 676; design: 'array_copy' and 'arrays_equal' front
+    to back; newcomer walk of a generic stack with 'mut T' pops on x86_64)
+    => bug hunt: bug: a type as its zero value told no type to a generic
+       argument, 'id(i8{})', 'id(i8)' and 'same(point, p)' were rejected
+       with "'i8' is a type, not a value" while 'same(point{}, p)' was
+       accepted and README 2.10.2 says an argument whose text shows its
+       type tells it; 'generic_call::value_type' takes a type alone or a
+       built-in with a touching '{}' ('is_zero_at_builtin', shared with
+       'parse_type_as_zero'); README 2.10.2, test 9045; dropped: 'i16 {}'
+       with a space at global scope (the block after a declaration, left
+       by the user)
+    => design: nothing to change; dropped: 'runtime_walk' naming the
+       pointers and count of its 'bulk_operation' (the names read better
+       at the call), 'elements_request' carrying the element type
+    => newcomer walk: README 1.6 and 7.4 said the generics never
+       instantiated are listed, only the generic functions are
 [x] easy: round 676 (2026-12-23, bug hunt: record and array values;
     design: declarations and initializers; newcomer walk of a string
     builder with 'array_copy' and 'arrays_equal' on rv32i-qemu)

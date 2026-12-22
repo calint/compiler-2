@@ -148,6 +148,15 @@ inline auto assert_no_operator_after_array(const tokenizer& tz) -> void {
            probe.peek_char_after_whitespace() == '}';
 }
 
+// the '{}' of 'i8{}' touches the built-in type 'type_tk', 'tz' is after it;
+// a '{' after a space starts a block
+[[nodiscard]] inline auto is_zero_at_builtin(const token& type_tk,
+                                             const tokenizer& tz) -> bool {
+
+    return type_tk.end_index() == type_tk.source_end_index() and
+           is_zero_value(tz);
+}
+
 // what the token at the start of a value or a statement is, see
 // 'classify_term'
 enum class term_kind : uint8_t {

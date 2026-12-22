@@ -9149,3 +9149,6 @@ SRC=9043 && EXP=107 && RUN
 
 # an operator after the '{}' of a built-in type
 SRC=9044 && COMPERR
+
+# a type as its zero value tells the type of a generic argument
+SRC=9045 && EXP=9 && RUN

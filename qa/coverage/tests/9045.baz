@@ -1,0 +1,26 @@
+# a type as its zero value tells the type of a generic argument: alone or,
+# for a built-in, with '{}'
+type point {
+    x,
+    y,
+}
+
+func id<T type>(v T) res T {
+    res = v
+}
+
+func same<T type>(a T, b T) res T {
+    res = b
+}
+
+func main() {
+    var a = id(i8{})
+    var b = id(i16)
+    var c = id(bool{})
+    var p = point{2, 6}
+    var q = same(point, p)
+    if c {
+        exit(1)
+    }
+    exit(a + b + q.y + 3)
+}

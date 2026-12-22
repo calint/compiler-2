@@ -425,7 +425,7 @@ class generic_call {
 
     // the type of the argument at 'tz' when it is a variable, a field, an
     // element or a typed constant, or the value it makes names its type:
-    // 'point{1, 2}', 'point.at(1, 2)' or 'mk(1, 2)', otherwise null; an
+    // 'point{1, 2}', 'i8{}', 'point.at(1, 2)' or 'mk(1, 2)', otherwise null; an
     // argument that no operator continues, no '.' or '[' reaches into and no
     // '{' follows is whole, e.g. 'a' of 'f(a 2)', the parse of the call
     // reports what follows it; it also reports 'point.m()' of a method 'm'
@@ -495,10 +495,11 @@ class generic_call {
         return &tc.get_type_or_throw(tk);
     }
 
-    // the type of a 'bool' literal, an instance literal, a constructor call or
-    // a call of a built-in or of a function, 'tk' is its first token and 'tz'
-    // is after it; 'tz' ends after the value when it names a type
-    // note: an argument is parsed at the type of its parameter, so it is read
+    // the type of a 'bool' literal, an instance literal, a type as its zero
+    // value, a constructor call or a call of a built-in or of a function, 'tk'
+    // is its first token and 'tz' is after it; 'tz' ends after the value when
+    // it names a type note: an argument is parsed at the type of its parameter,
+    // so it is read
     //       here without a parse, unlike a 'var' initializer, see
     //       'initializer_declaration::deduce_from_initializer'
     [[nodiscard]] static auto value_type(parse_toc& tc, tokenizer& tz,
@@ -521,6 +522,18 @@ class generic_call {
 
         if (tm == term_kind::constructor_call) {
             return constructor_call_type(tc, tz, tk);
+        }
+
+        // e.g. 'i8', 'i8{}' or 'point', the zero value of the type; not
+        // 'i8{5}' or 'i8 {}', which the parse of the argument reports
+        if (tm == term_kind::builtin_type or tm == term_kind::user_type) {
+            if (is_zero_at_builtin(tk, tz)) {
+                std::ignore = tz.skip_enclosed();
+            } else if (tz.peek_char_after_whitespace() == '{') {
+                return nullptr;
+            }
+
+            return &tc.get_type_or_throw(tk);
         }
 
         // e.g. 'read(0, buf)', the value of a built-in

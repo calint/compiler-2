@@ -310,8 +310,8 @@ elements is accepted ('etc/todo.txt').
 
 ### 1.6 Reports
 
-After the code, as comments: the noinline functions, the generics never
-instantiated, the jump optimizations, the removed reloads, copies and tests,
+After the code, as comments: the noinline functions, the generic functions
+never instantiated, the jump optimizations, the removed reloads, copies and tests,
 and the usage ('report_renderer' in 'program.hpp'). '--report=registers'
 adds the use of registers at the busiest point ('register_report.hpp').
 
@@ -693,6 +693,7 @@ Deduced, each type parameter is looked for in order:
    same(k, t)              T = i8 for 'let k = i8(3)'
    same(true, b)           T = bool (1908)
    same(name{}, t)         T = name, likewise a constructor call
+   same(i8{}, t)           T = i8, likewise 'i8' or 'name' alone (9045)
    same(mk(), t)           T = the return type of a non-generic 'mk'
    same(i8(n), t)          T = i8
    sum(b)                  T = i8 for 'a T[]' and 'b i8[4]' (0810, 8660)
@@ -1361,7 +1362,8 @@ need a copy, and the parser could not tell 'T{' or 'T.at' apart without
 knowing what 'T' names.
 
 Cost: an error in a generic definition shows at its first instance; the
-generics never instantiated are listed in the report.
+generic functions never instantiated are listed in the report, a generic
+type without an alias is not.
 
 ### 7.5 Calls are inlined, parameters are bound to arguments
 

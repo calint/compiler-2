@@ -1199,11 +1199,11 @@ class expr_any final : public statement {
                        const literal_typing typing, const token& tk)
         -> expr_variant {
 
-        // e.g. 'var x = i8{}'; a '{' after a space is a block
+        // e.g. 'var x = i8{}'
         std::optional<token> open_brace_tk;
         std::optional<token> close_brace_tk;
 
-        if (tk.end_index() == tk.source_end_index() and is_zero_value(tz)) {
+        if (is_zero_at_builtin(tk, tz)) {
             open_brace_tk = tz.accept_char_token('{');
             close_brace_tk = tz.accept_char_token('}');
             assert_zero_braces_end(tz);
