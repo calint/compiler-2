@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 666, a walk of a fixed-point particle step on rv32i) the
+    listing comment of a 'let' known at compile time is 'const gravity =
+    16' ('compile_toc::add_const'), a word baz no longer has (round C,
+    'const' renamed 'let'); "constant gravity = 16" covers the 'foo'
+    length and generic parameters too; every listing with a constant and
+    README 1.6.1 change, 'README.md' regenerated
 [ ] easy: (round 660, hunt of the io built-ins) 'write(1, b.d)' with 'b'
     an 'i8' array says "array 'b' must be indexed, or use
     'array_length(b)'"; "'b' is an array, it has no field 'd'" is clearer

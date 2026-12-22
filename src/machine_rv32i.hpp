@@ -2277,7 +2277,7 @@ class machine_rv32i : public machine {
 
     // a sum or difference computed by 'emit_binary_instruction' must fit the
     // width of the destination, 'left' holds the first operand and receives
-    // the sign extended result
+    // the result, which the check proves fits the width
     //   32 bit: 'emit_checked_with_one_register', a second operand that is not
     //           in a register of its own or a small immediate is loaded into
     //           one first
