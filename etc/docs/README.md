@@ -159,8 +159,7 @@ Invariants the code relies on:
 3. Output ('machine::finish', 'report_renderer', 'write_assembly'). The
    jumps are optimized (not with '--nopt'). Then, also with '--nopt':
    1. a load right after a store of its register to the same address is
-      removed
-      ('assembler::remove_reloads')
+      removed ('assembler::remove_reloads')
    2. rv32i: a register copy whose reads can take its source is removed
       ('assembler::remove_copies')
    3. x86_64: the test of what a 'setcc' just stored is removed
@@ -347,7 +346,7 @@ calls of functions with   the most registers a call saves
 a body of their own
 ```
 
-An error that the registers ran out adds the first two tables
+An error for running out of registers adds the first two tables
 ('machine::register_error').
 
 #### 1.6.1 Reading a listing
