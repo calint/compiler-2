@@ -1057,10 +1057,11 @@ compiles twice whatever its depth, instead of doubling per level of nested
 choices. This costs 0.17% of the rv32i code of the tests.
 '--versions=nested' measures every choice, at that compile time cost.
 
-Two other places avoid work that grows with the input:
+Compile time grows with the input in two other places:
 
-1. the padding of an instance is zeroed gap by gap, or whole past a gap
-   count each backend measured ('machine::zero_padding')
+1. the padding of an instance: it is zeroed gap by gap, or as a whole past
+   a gap count each backend measured, so thousands of gaps stay cheap
+   ('machine::zero_padding')
 2. deducing a type argument from a path parses the path twice, so a generic
    call nested in such an index doubles per level, e.g.
    'id(a[id(a[id(a[i])])])'; a written type argument avoids it
@@ -1588,9 +1589,9 @@ By default no run-time check is on, for the size and speed of the code, so
 an accepted program can reach the run-time classes of the table. Then, on
 x86_64: a write past an array goes on silently, a division by zero stops
 with a signal, a shift by 65 shifts by 1 (the machine masks the count), a
-signed overflow wraps, and an overlapping 'array_copy' gives a result that
-depends on the target. Such a result can depend on the target, on inlining
-and on the version kept. With 'noub' each stops at a panic that names the
+signed overflow wraps, and an overlapping 'array_copy' copies in the blocks
+of the target. Such results can depend on the target, on inlining and on the
+version kept. With 'noub' each stops at a panic that names the
 check, e.g. 'panic: bounds'.
 
 A panic prints its message on a line of its own, on standard error or on
