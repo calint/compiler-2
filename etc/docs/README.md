@@ -158,7 +158,8 @@ Invariants the code relies on:
    data and the variables.
 3. Output ('machine::finish', 'report_renderer', 'write_assembly'). The
    jumps are optimized (not with '--nopt'). Then, also with '--nopt':
-   1. a load right after a store of the same register is removed
+   1. a load right after a store of its register to the same address is
+      removed
       ('assembler::remove_reloads')
    2. rv32i: a register copy whose reads can take its source is removed
       ('assembler::remove_copies')
