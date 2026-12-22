@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 674 (2026-12-22, bug hunt: globals and their
+    initializers; design: the x86_64 backend; newcomer walk of a stable
+    insertion sort of records with a 'noinline' comparison on
+    rv32i-fpga with '--versions=last')
+    => bug hunt: no defect; a generator with a value model of record,
+       array and scalar globals reading earlier ones, 45000 programs on
+       x86_64 and rv32i-fpga in 4 option sets; about 45 hand-written
+       probes
+    => design: 'machine_x86_64::emit_byte_multiply' no longer copies the
+       factor into a register of its own, 'emit_op' widens a factor that
+       is not an immediate; a byte multiply by a constant is one
+       instruction and one register shorter ('mov r14, 4; imul r15, r14'
+       is 'imul r15, 4'), 31 compiles of the tests on x86_64 shorter
+    => newcomer walk: no defect; README 5.2: '--versions=last' keeps the
+       second of every choice, nested ones too
+[x] easy: round 673 (2026-12-22, bug hunt: 'loop' and 'foo'; design:
+    function definitions; newcomer walk of a recursive 'noinline' decimal
+    printer of 'i32' through 'write' on rv32i)
+    => bug hunt: no defect; a model fuzzer of 'foo' nested 4 deep over
+       every kind of array and count with 'break', 'continue', 'return'
+       and 'exit', about 12700 programs in 4 builds each; about 34
+       hand-written probes
+    => design: nothing to change; an inlined body stays parsed in an
+       inlined scope (its kind matches what the call compiles)
+    => newcomer walk: no defect
+    => round clean: no change (clean count 1)
 [x] easy: round 672 (2026-12-22, bug hunt: methods and receivers;
     design: identifiers and access paths; newcomer walk of a program in
     three files with a record of 'i16' fields, its methods and a

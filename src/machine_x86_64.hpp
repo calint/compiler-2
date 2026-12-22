@@ -1146,13 +1146,16 @@ class machine_x86_64 final : public machine {
     }
 
     // 'wide_product' holds the product of two bytes at the default width,
-    // which fits a byte when its low byte sign extended equals it; that
-    // extension overwrites 'wide_factor', no longer needed
-    auto check_byte_product(const emit_site site, const operand& wide_product,
-                            const operand& wide_factor) -> void {
+    // which fits a byte when its low byte sign extended equals it
+    auto check_byte_product(const emit_site site, const operand& wide_product)
+        -> void {
 
-        mov(site, wide_factor, sized_operand(wide_product, size_byte_));
-        cmp(site, wide_factor, wide_product);
+        const operation_scope scope{*this};
+
+        const operand extended{alloc_scratch_register(site, default_type())};
+
+        mov(site, extended, sized_operand(wide_product, size_byte_));
+        cmp(site, extended, wide_product);
 
         branch_to_failure(site, condition::ne, overflow_failure_);
     }
@@ -1345,16 +1348,13 @@ class machine_x86_64 final : public machine {
                         : alloc_scratch_register(site, default_type()),
         };
 
-        const operand wide_factor{
-            alloc_scratch_register(site, default_type()),
-        };
+        // note: 'emit_op' widens a factor that is not an immediate
 
         mov(site, wide_product, product);
-        mov(site, wide_factor, factor);
-        emit_op(site, op::imul, wide_product, wide_factor);
+        emit_op(site, op::imul, wide_product, factor);
 
         if (check.enabled) {
-            check_byte_product(site, wide_product, wide_factor);
+            check_byte_product(site, wide_product);
         }
 
         if (not is_in_place) {
