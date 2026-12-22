@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 668 (2026-12-22, bug hunt: storage shared between
+    names; design: global storage and the data section; newcomer walk of
+    a ledger of 'dat' transactions applied by a 'mut' method on indexed
+    accounts on x86_64)
+    => bug hunt: no defect; a generator with a by-reference and a
+       copy-in/copy-out model, about 64600 programs (21500 accepted),
+       280000 builds inlined, noinline and mixed on x86_64 and
+       rv32i-fpga; about 40 hand-written probes
+    => design: a dat is placed by the offset that 'parse_toc::add_dat'
+       returns and 'stmt_def_dat' keeps, through 'compile_toc::add_dat';
+       'var_kind::dat', 'data_table::get_dat', the dats by name and
+       'placed_dat::offset_bytes' removed; listings unchanged
+    => newcomer walk: no defect; README 6.6 (the padding follows the
+       dats), 4.1 (aligned to the size of an address), 1.6.1 ('shorthand'
+       and ''and' inverted' in the comment of a condition)
+[x] easy: round 667 (2026-12-22, bug hunt: string and character
+    literals and text data; design: calls; newcomer walk of an Adler-32
+    checksum over a 'dat' of bytes on rv32i-fpga)
+    => bug hunt: no defect; every escape, all 256 bytes, strings in
+       'let', 'dat', records, generics and results on x86_64, rv32i and
+       rv32i-fpga with '--reproduce-source'; a fuzzer of about 3000
+       programs
+    => design: nothing to change; 'stmt_call::assert_result_type' stays
+       the anchor of three notes, 'shared_storage_check' keeps its callee
+    => newcomer walk: no defect, the result matches 'zlib.adler32'
+    => round clean: no change (clean count 1)
 [x] easy: round 666 (2026-12-22, bug hunt: code versions and dry runs;
     design: arithmetic expressions and their passes; newcomer walk of a
     fixed-point particle step through a 'mut' record on rv32i)

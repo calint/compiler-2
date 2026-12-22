@@ -247,7 +247,7 @@ struct const_info {
 
 // what a variable is declared by: 'var', 'dat' or the signature of a function,
 // a parameter or the result
-enum class var_kind : uint8_t { var, dat, param, result };
+enum class var_kind : uint8_t { var, param, result };
 
 // whether a jump to the end of a loop, e.g. a 'break', or a 'continue' was
 // compiled, so its end or its counter step is reached by it; read by
@@ -811,20 +811,18 @@ class function_table final {
     }
 };
 
-// a 'dat' at its place in the data section: 'padding_bytes' of zeros after the
-// dat before it align it at 'offset_bytes' past the label 'dat', which the
-// writable state of a target routine may precede in the section
+// a 'dat' in the data section: 'padding_bytes' of zeros after the dat before
+// it align it
 struct placed_dat {
     const stmt_def_dat* def{};
     size_t padding_bytes{};
-    size_t offset_bytes{};
 };
 
 // the 'dat' declarations and the read-only constants of the program; the dats
 // are placed here once, in declaration order, the storage and the data section
 // read their offsets
 class data_table final {
-    lut<placed_dat> dats_;
+    std::vector<placed_dat> dats_;
     std::vector<machine::read_only_constant> constants_;
     size_t total_size_bytes_{};
 
@@ -848,9 +846,11 @@ class data_table final {
         return constants_.back().label;
     }
 
-    // the size errors are located at the name of the dat
-    auto add_dat(const stmt_def_dat& dat, const token& name_tk,
-                 const size_t alignment, const size_t size_bytes) -> void {
+    // the offset of the dat past the start of the dats; the size errors are
+    // located at the name of the dat
+    [[nodiscard]] auto add_dat(const stmt_def_dat& dat, const token& name_tk,
+                               const size_t alignment, const size_t size_bytes)
+        -> size_t {
 
         const size_t padding_bytes{
             alignment_padding_bytes(total_size_bytes_, alignment),
@@ -862,12 +862,12 @@ class data_table final {
 
         total_size_bytes_ = add_storage_size(name_tk, offset_bytes, size_bytes);
 
-        dats_.put(std::string{name_tk.text()},
-                  {
-                      .def{&dat},
-                      .padding_bytes{padding_bytes},
-                      .offset_bytes{offset_bytes},
-                  });
+        dats_.push_back({
+            .def{&dat},
+            .padding_bytes{padding_bytes},
+        });
+
+        return offset_bytes;
     }
 
     // gives back the constants that 'take_constants_after' took out
@@ -894,14 +894,7 @@ class data_table final {
     }
 
     [[nodiscard]] auto dats() const -> std::span<const placed_dat> {
-        return dats_.values();
-    }
-
-    // the name is a dat
-    [[nodiscard]] auto get_dat(const std::string_view name) const
-        -> const placed_dat& {
-
-        return dats_.get_const_ref(name);
+        return dats_;
     }
 
     // drops the constants added after the first 'count'
@@ -1511,21 +1504,23 @@ class storage_layout final {
         };
     }
 
-    // the storage of the dat 'var' is where the data table placed it, before
-    // the variables; its storage is set, the scopes hold none of its bytes
-    auto place_dat(const token& src_loc_tk, var_info& var) const -> void {
+    // the storage of the dat 'var' is where the data table placed it,
+    // 'offset_bytes' past the start of the dats, before the variables; its
+    // storage is set, the scopes hold none of its bytes
+    auto place_dat(const token& src_loc_tk, var_info& var,
+                   const size_t offset_bytes) const -> void {
+
         const data_table& data{data_.get()};
-        const placed_dat& dat{data.get_dat(var.name)};
 
         const ::machine& x{machine_.get()};
 
         // note: 'parse_toc::add_dat' checked the dats against the target
-        assert(dat.offset_bytes + var_storage_size_bytes(src_loc_tk, var) <
+        assert(offset_bytes + var_storage_size_bytes(src_loc_tk, var) <
                x.address_space_bytes());
 
         // note: the dats end 'vars_start_bytes' before the label 'vars'
         const int64_t offset{
-            address_offset(dat.offset_bytes) -
+            address_offset(offset_bytes) -
                 address_offset(data.vars_start_bytes()),
         };
 
@@ -2650,14 +2645,16 @@ class parse_toc final : public toc {
     // class methods
     //
 
-    // the parse places the data of 'dat' after the dats before it and
-    // declares the variable 'var' that names it, the compile declares it again
-    // with 'compile_toc::add_var'
-    auto add_dat(const stmt_def_dat& dat, const var_info& var) -> void {
+    // the parse places the data of 'dat' after the dats before it, declares
+    // the variable 'var' that names it and gives the offset of the data, the
+    // compile declares it again with 'compile_toc::add_dat'
+    [[nodiscard]] auto add_dat(const stmt_def_dat& dat, const var_info& var)
+        -> size_t {
+
         // note: declared first, a name declared twice is reported before the
         //       size of the data
 
-        add_var(var, var_kind::dat);
+        add_var(var, var_kind::var);
 
         toc_tables& t{tables()};
 
@@ -2668,13 +2665,17 @@ class parse_toc final : public toc {
             t.storage.var_storage_size_bytes(var.src_loc_tk, var),
         };
 
-        t.data.add_dat(dat, var.src_loc_tk,
-                       t.storage.var_storage_alignment(var), size_bytes);
+        const size_t offset_bytes{
+            t.data.add_dat(dat, var.src_loc_tk,
+                           t.storage.var_storage_alignment(var), size_bytes),
+        };
 
         // the dats and the '--vars' capacity after them reach no further than
         // the target addresses, 'place_dat' and 'allocate_var' assert it at
         // the compile
         t.storage.assert_dats_and_vars_fit_target(var.src_loc_tk);
+
+        return offset_bytes;
     }
 
     auto add_func(std::string name, func_info info) -> void {
@@ -3091,7 +3092,7 @@ struct usage_statistics {
 //
 //   program        'emitted_bodies', 'checked_bodies', 'usage'
 //   tables         'data', 'layout'
-//   scopes         'scope_entry', 'add_binding'
+//   scopes         'scope_entry', 'add_binding', 'add_dat'
 //   code           'add_read_only_constant', 'add_noinline_body',
 //                  'dry_run', 'check_skipped',
 //                  'emit_most_efficient', 'unique_label',
@@ -3324,12 +3325,9 @@ class compile_toc final : public toc {
 
         var_info& declared{declare_var(var, kind)};
 
-        storage_layout& storage{tables().storage};
+        if (is_in_storage) {
+            storage_layout& storage{tables().storage};
 
-        // note: a 'dat' here is the compile half of 'parse_toc::add_dat'
-        if (kind == var_kind::dat) {
-            storage.place_dat(var.src_loc_tk, declared);
-        } else if (is_in_storage) {
             storage.allocate_var(var.src_loc_tk, declared);
         }
 
@@ -3342,6 +3340,18 @@ class compile_toc final : public toc {
 
     auto add_binding(const param_binding& binding) -> void {
         tables().scopes.back().add_binding(binding);
+    }
+
+    // the compile half of 'parse_toc::add_dat': the dat 'var' is declared
+    // again and placed at 'offset_bytes' that the parse gave
+    auto add_dat(const var_info& var, const size_t offset_bytes) -> void {
+        var_info& declared{declare_var(var, var_kind::var)};
+
+        const storage_layout& storage{tables().storage};
+
+        storage.place_dat(var.src_loc_tk, declared, offset_bytes);
+
+        comment_var(var.src_loc_tk, declared);
     }
 
     // a body is emitted once per array lengths, for a call that is

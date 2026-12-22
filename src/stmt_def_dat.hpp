@@ -76,6 +76,8 @@ class stmt_def_dat final : public statement {
     initializer_declaration declaration_;
     expr_any initializer_;
     elem root_elem_{};
+    // past the start of the dats, given by the parse
+    size_t offset_bytes_{};
 
   public:
     stmt_def_dat(parse_toc& tc, const token& src_loc_tk, tokenizer& tz)
@@ -88,7 +90,7 @@ class stmt_def_dat final : public statement {
         // placed and named at the parse, so the variables start at a fixed
         // point after every dat ('data_table::vars_start_bytes'), see
         // README 6.6
-        tc.add_dat(*this, declaration_.declared_var());
+        offset_bytes_ = tc.add_dat(*this, declaration_.declared_var());
     }
 
     // 'data_table' keeps the address of the definition
@@ -115,7 +117,7 @@ class stmt_def_dat final : public statement {
 
         comment_source(tc);
 
-        tc.add_var(declaration_.declared_var(), var_kind::dat);
+        tc.add_dat(declaration_.declared_var(), offset_bytes_);
 
         // note: the compile of a 'var' checks the elements of a condition
         //       after the one that decides it, so does this

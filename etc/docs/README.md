@@ -386,7 +386,9 @@ bind x -> 3            a name of an inlined body bound at the call;
                        '(address: r15 + r14)' the address computed (6.5)
 src: operand           an operand read as stored; 'with unary ops', 'negated
                        operand', 'folded constant', 'expression' how else
-? a < b                a condition, then each element at its 'cmp' label
+? a < b                a condition, then each element at its 'cmp' label;
+                       'shorthand' an operand alone, compared with 0,
+                       ''and' inverted' an element whose branch is inverted
 copy field 'x'         a part of an instance literal
 zero padding: 4 B      the bytes no field writes; 'zero remaining fields
                        and padding', 'zero remaining elements' likewise
@@ -998,8 +1000,8 @@ address    | result address         |    the callee's frame base
    ('r11' on x86_64, 's11' on rv32i). A value that is not a variable in
    memory goes through a temporary of the call. The arguments are computed
    in their order (1711).
-2. The frame starts after the caller's storage, aligned to an address, not
-   at the stack pointer. The frame base is 'rbx' or 's1'; 'main' uses the
+2. The frame starts after the caller's storage, aligned to the size of an
+   address, not at the stack pointer. The frame base is 'rbx' or 's1'; 'main' uses the
    variables base, 'rbp' or 's0'. A body's frame size is the peak of its
    storage, a constant named after the body ('frame_size_label').
 3. 'machine::call_function' saves the registers allocated at the call, sets
@@ -1249,8 +1251,9 @@ register, whichever is shorter (5.1).
 
 The parse places each 'dat' ('parse_toc::add_dat'), so the variables start
 at a fixed point after the dats ('data_table::vars_start_bytes'), whatever
-the order in the source. The dats are at negative offsets from 'vars', after
-an alignment padding, and 'baz.ld' asserts the order.
+the order in the source. The dats are at negative offsets from 'vars',
+followed by the padding that aligns the variables, and 'baz.ld' asserts the
+order.
 
 The variables base points a fixed distance past 'vars'
 ('variables_base_past_vars_bytes'):
