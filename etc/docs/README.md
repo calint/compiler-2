@@ -409,6 +409,10 @@ kept the second of two versions of 6 and 4 instructions
                        inside a version' a choice not measured (5.2)
 ```
 
+A comment with no instruction under it lost its code to an output pass
+(1.2), e.g. the load of a value just stored; the footer counts what each
+pass removed.
+
 The variables the compiler adds are named by the byte offset of the call:
 'call-arg-OFFSET-I' and 'call-result-OFFSET-0'. The '-' keeps them apart
 from source names.

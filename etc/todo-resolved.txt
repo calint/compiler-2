@@ -1,6 +1,18 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 663 (2026-12-22, bug hunt: conversions and mixed
+    widths; design: the rv32i target variants; newcomer walk of popcount,
+    bit reversal and parity over a 'dat' of 'i8' on rv32i-fpga)
+    => bug hunt: no defect; generators with a model, about 21000 programs
+       (edges of each width and of the immediates, nested mixed-width
+       trees, stores into packed records checked for clobbering, overflow
+       edges) on x86_64, rv32i-fpga, rv32i and rv32i-qemu in 6 option
+       sets; 'fuzz-ub.py' and 'fuzz-exprs.py': 0 mismatches
+    => design: nothing to change; every hook of the bare-metal base has
+       two users, no target test outside the variants, no dead option
+    => newcomer walk: no defect; README 1.6.1 says that a comment with no
+       instruction under it lost its code to an output pass
 [x] easy: round 662 (2026-12-22, sweep of every line of 'src/' in seven
     parts; fuzz-all.sh at scale 1)
     => no defect, no design change; 0 fuzz findings, 16 mutants caught
