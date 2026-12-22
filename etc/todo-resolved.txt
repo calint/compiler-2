@@ -1,6 +1,21 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 662 (2026-12-22, sweep of every line of 'src/' in seven
+    parts; fuzz-all.sh at scale 1)
+    => no defect, no design change; 0 fuzz findings, 16 mutants caught
+    => nits: 'machine& x' moved to its use in 'stmt_builtin_io'; an unused
+       '<cassert>' in 'compile_error.hpp'; 'register_use_report' a class;
+       the includes of 'stmt_def_func_param.hpp' and 'stmt_loop.hpp'; the
+       note of the 'emit_site' constructor (a temporary 'token{}' binds);
+       'count_inlined_body' in the header of 'compile_toc'; 'is_last' in the
+       constructor of 'stmt_identifier'; a comment moved onto 'x.label' in
+       'expr_bool::compile_element'
+    => the error after a type name or its parameters names '=' too, with
+       an example of each (tests 0193, 0835, 0868, 1916)
+    => kept: 'stmt_builtin_convert::wider' returns a pointer
+       ('bugprone-return-const-ref-from-parameter'); 'noinline_call'
+       stays private to 'register_call_log'
 [x] easy: round 661 (2026-12-18, bug hunt: named constants and constant
     expressions; design: the backend interface; newcomer walk of 'i64'
     Fibonacci numbers by a 'noinline' recursion with a memo array on

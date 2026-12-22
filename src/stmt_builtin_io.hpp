@@ -334,10 +334,10 @@ class stmt_builtin_io final : public statement {
 
         const expr_any& first_arg{args_.at(0)};
 
-        machine& x{tc.machine()};
-
         const type& first_type{first_arg.single().get_type()};
         const type& i32_type{tc.builtins().i32()};
+
+        machine& x{tc.machine()};
 
         // an argument whose type, which its first element decides, is not
         // wider than 'i32' is computed at 'i32', e.g. 'i32(-2)' is the

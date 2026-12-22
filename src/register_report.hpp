@@ -23,8 +23,7 @@
 
 // the registers each frame holds, as the text of the report of the use of
 // registers: who holds what and what a 'noinline' frame would give
-struct register_use_report final {
-  private:
+class register_use_report final {
     // a frame that the registers held above it make worth making 'noinline'
     struct candidate {
         std::string name;

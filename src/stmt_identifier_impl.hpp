@@ -90,7 +90,7 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
             break;
         }
 
-        if (field == nullptr) {
+        if (is_last) {
             break;
         }
 

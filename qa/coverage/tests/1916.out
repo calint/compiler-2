@@ -1,4 +1,4 @@
 
-1916.baz:4:8: expected '{' to begin declaration of type
+1916.baz:4:8: expected '{' or '=' after the type name, e.g. 'type point { x, y }' or 'type str = text<8>'
 type b == box<i8>
        ^

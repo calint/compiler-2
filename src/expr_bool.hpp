@@ -1254,9 +1254,9 @@ class expr_bool final : public statement {
         -> std::optional<bool> {
 
         if (const expr_bool* const nested_expr{std::get_if<expr_bool>(&e)}) {
-            // earlier elements jump to the label that begins a nested list
             machine& x{tc.machine()};
 
+            // earlier elements jump to the label that begins a nested list
             x.label(tc.indent(), element_label(tc, *nested_expr));
 
             return nested_expr->compile_list(tc, targets, inverted, dst);

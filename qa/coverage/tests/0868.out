@@ -1,4 +1,4 @@
 
-0868.baz:3:19: expected '{' to begin declaration of type
+0868.baz:3:19: expected '{' or '=' after the type parameters, e.g. 'type box<n> { a i8[n] }' or 'type text<n> = list<i8, n>'
 type list<T type> item { x }
                   ^

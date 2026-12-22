@@ -314,8 +314,11 @@ class stmt_def_type_generic final : public statement {
 
         // the fields follow the parameters
         if (tz.peek_char_after_whitespace() != '{') {
-            throw compile_error{tz,
-                                "expected '{' to begin declaration of type"};
+            throw compile_error{
+                tz,
+                "expected '{' or '=' after the type parameters, e.g. 'type "
+                "box<n> { a i8[n] }' or 'type text<n> = list<i8, n>'",
+            };
         }
 
         generic.fields_tk = tz.cur_position_token();
@@ -610,5 +613,9 @@ make_stmt_def_type(parse_toc& tc, const token& src_loc_tk, tokenizer& tz)
             generic_type_use::parse(tc, tz, "the alias that names it"));
     }
 
-    throw compile_error{tz, "expected '{' to begin declaration of type"};
+    throw compile_error{
+        tz,
+        "expected '{' or '=' after the type name, e.g. 'type point { x, y }' "
+        "or 'type str = text<8>'",
+    };
 }

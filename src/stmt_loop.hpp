@@ -4,9 +4,12 @@
 #include <string>
 
 #include "ident_info.hpp"
+#include "machine.hpp"
 #include "statement.hpp"
 #include "stmt_block.hpp"
+#include "toc.hpp"
 #include "token.hpp"
+#include "tokenizer.hpp"
 #include "ub_assigned.hpp"
 
 // 'loop' repeats its block until a 'break', a 'return' or an 'exit' leaves

@@ -62,7 +62,7 @@ struct check_options {
 //       the parsed program or of the caller, so a holder that outlives the
 //       caller copies the token instead ('register_pool::allocation')
 struct emit_site {
-    // note: a constructor keeps the call sites short: '{tok(), tc.indent()}'
+    // note: a constructor, so a temporary token binds, e.g. '{token{}, 0}'
     emit_site(const token& src_loc_tk_in, const size_t indent_in)
         : src_loc_tk{src_loc_tk_in}, indent{indent_in} {}
 

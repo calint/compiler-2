@@ -3095,7 +3095,7 @@ struct usage_statistics {
 //   code           'add_read_only_constant', 'add_noinline_body',
 //                  'dry_run', 'check_skipped',
 //                  'emit_most_efficient', 'unique_label',
-//                  'call_path_at',
+//                  'call_path_at', 'count_inlined_body',
 //                  'use_of', 'overflow_check' of a destination, the machine
 //   listing        'indent', 'indent_scope', 'end_label', 'continue_label'
 //   reachability   'is_reachable', 'end_path', 'record_break',

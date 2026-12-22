@@ -1,4 +1,4 @@
 
-0193.baz:4:1: expected '{' to begin declaration of type
+0193.baz:4:1: expected '{' or '=' after the type name, e.g. 'type point { x, y }' or 'type str = text<8>'
 func main() {}
 ^
