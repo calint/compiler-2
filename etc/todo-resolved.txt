@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 670 (2026-12-22, bug hunt: frames and stacks of
+    'noinline' functions; design: the tokenizer and the parse layer;
+    newcomer walk of a tic-tac-toe winner check over 'dat' boards with a
+    generic 'count_if' on x86_64 with '--versions=nested')
+    => bug hunt: no defect; a generator with an emulator that guards the
+       bytes between 'vars.end' and the stack limit, 2000 programs with
+       recursion, record results, 'mut' methods and generic recursion,
+       the smallest '--vars' and '--stack' searched on rv32i-fpga and
+       rv32i-qemu in 5 option sets; about 15 hand-written probes
+    => design: where a call of a function may stand is checked in one
+       place, 'placed_call' in 'parse_call_or_identifier', like
+       'assert_builtin_place' for the built-ins ('builtin_place' renamed
+       'call_place'); the checks of three callers go (+11 lines for the
+       helper); listings and errors unchanged
+    => newcomer walk: no defect
+[x] easy: round 669 (2026-12-22, bug hunt: names, scopes and shadowing;
+    design: generics; newcomer walk of a sieve of Eratosthenes over a
+    'bool[200]' and a 'noinline' integer square root on rv32i-qemu)
+    => bug hunt: no defect; about 75 programs on x86_64, 24 of them on
+       the rv32i targets with the three '--versions'; a message hint to
+       'etc/todo.txt'
+    => design: nothing to change; each step of an instance lives in one
+       place
+    => newcomer walk: no defect
+    => round clean: no change (clean count 1)
 [x] easy: round 668 (2026-12-22, bug hunt: storage shared between
     names; design: global storage and the data section; newcomer walk of
     a ledger of 'dat' transactions applied by a 'mut' method on indexed

@@ -53,22 +53,22 @@
         call_tk, std::format("the result of {} is discarded", in_quotes(name))};
 }
 
-// where a call of a built-in is parsed: in a value, or alone as a statement
-enum class builtin_place : uint8_t { value, statement };
+// where a call is parsed: in a value, or alone as a statement
+enum class call_place : uint8_t { value, statement };
 
 // the built-in function 'fn' may stand at 'at', e.g. 'exit' has no value and
 // 'arrays_equal' is no statement
 inline auto assert_builtin_place(const token& tk,
                                  const reserved_names::builtin_function& fn,
-                                 const builtin_place at) -> void {
+                                 const call_place at) -> void {
 
     const bool has_value{fn.value != reserved_names::builtin_value::none};
 
-    if (at == builtin_place::value and not has_value) {
+    if (at == call_place::value and not has_value) {
         throw_no_value(tk, tk.text());
     }
 
-    if (at == builtin_place::statement and has_value and
+    if (at == call_place::statement and has_value and
         not fn.is_value_discardable) {
 
         throw_discarded_result(tk, tk.text());
@@ -114,7 +114,7 @@ inline auto assert_builtin_place(const token& tk,
 // catalog says where a function may stand ('assert_builtin_place')
 [[nodiscard]] inline auto parse_builtin(parse_toc& tc, tokenizer& tz,
                                         const token& tk, const term_kind tm,
-                                        const builtin_place at)
+                                        const call_place at)
     -> std::unique_ptr<statement> {
 
     assert(is_builtin_term(tm));
@@ -124,7 +124,7 @@ inline auto assert_builtin_place(const token& tk,
     if (tm == term_kind::conversion) {
         const type& converted{conversion_type(tc, tk)};
 
-        if (at == builtin_place::statement) {
+        if (at == call_place::statement) {
             throw_discarded_result(tk, tk.text());
         }
 
@@ -306,24 +306,48 @@ inline auto assert_value_or_call(const parse_toc& tc, const tokenizer& tz,
     }
 }
 
+// 'call' may stand at 'at': a function without a result has no value, the
+// result of one with a result is not discarded
+[[nodiscard]] inline auto placed_call(std::unique_ptr<stmt_call> call,
+                                      const call_place at)
+    -> std::unique_ptr<stmt_call> {
+
+    const bool has_value{call->callee().has_result()};
+
+    if (at == call_place::value and not has_value) {
+        throw_no_value(call->callee_name_token(), call->callee().name());
+    }
+
+    if (at == call_place::statement and has_value) {
+        throw_discarded_result(call->callee_name_token(),
+                               call->callee().name());
+    }
+
+    return call;
+}
+
 // parses what follows the token 'tk', classified as 'tm', as a call of a
-// function, a generic function, a constructor or a method, otherwise as an
-// identifier; 'expected_type' is the type the call is assigned to or null
+// function, a generic function, a constructor or a method, which may stand at
+// 'at', otherwise as an identifier; 'expected_type' is the type the call is
+// assigned to or null
 [[nodiscard]] inline auto
 parse_call_or_identifier(parse_toc& tc, tokenizer& tz, const token& tk,
-                         const term_kind tm, const type* const expected_type)
-    -> call_or_identifier {
+                         const term_kind tm, const type* const expected_type,
+                         const call_place at) -> call_or_identifier {
 
     assert_value_or_call(tc, tz, tk, tm);
 
     // e.g. 'f(x)' or 'show<name>(x)', the call reads the type arguments
     if (tm == term_kind::call or tm == term_kind::generic_call) {
-        return std::make_unique<stmt_call>(tc, tk, tz, expected_type);
+        return placed_call(
+            std::make_unique<stmt_call>(tc, tk, tz, expected_type), at);
     }
 
     // e.g. 'point.at(1, 2)'
     if (tm == term_kind::constructor_call) {
-        return std::make_unique<stmt_call>(constructor_call_tag{}, tc, tk, tz);
+        return placed_call(
+            std::make_unique<stmt_call>(constructor_call_tag{}, tc, tk, tz),
+            at);
     }
 
     // e.g. 'x', 'p.x', 'a[i]' or the literal '0x80'
@@ -331,8 +355,9 @@ parse_call_or_identifier(parse_toc& tc, tokenizer& tz, const token& tk,
 
     // e.g. 'lst.size()'
     if (ident.is_method_receiver()) {
-        return std::make_unique<stmt_call>(tc, std::move(ident), tz,
-                                           expected_type);
+        return placed_call(std::make_unique<stmt_call>(tc, std::move(ident), tz,
+                                                       expected_type),
+                           at);
     }
 
     return std::make_unique<stmt_identifier>(std::move(ident));
@@ -388,20 +413,16 @@ inline auto assert_not_compound_assignment(const tokenizer& tz,
     -> std::unique_ptr<statement> {
 
     // no destination: no type argument is deduced from it, and a result
-    // would be discarded, rejected below like the result of a built-in; a
+    // would be discarded, rejected like the result of a built-in; a
     // statement starts at its name, no unary operator comes before it
     call_or_identifier parsed{
-        parse_call_or_identifier(tc, tz, tk, tm, nullptr),
+        parse_call_or_identifier(tc, tz, tk, tm, nullptr,
+                                 call_place::statement),
     };
 
     if (std::unique_ptr<stmt_call>* const call{
             std::get_if<std::unique_ptr<stmt_call>>(&parsed),
         }) {
-
-        if ((*call)->callee().has_result()) {
-            throw_discarded_result((*call)->callee_name_token(),
-                                   (*call)->callee().name());
-        }
 
         return std::move(*call);
     }
@@ -503,22 +524,17 @@ inline auto parse_operand(parse_toc& tc, tokenizer& tz,
     const term_kind tm{classify_operand(tc, tk, tz)};
 
     if (is_builtin_term(tm)) {
-        return parse_builtin(tc, tz, tk, tm, builtin_place::value);
+        return parse_builtin(tc, tz, tk, tm, call_place::value);
     }
 
     call_or_identifier parsed{
-        parse_call_or_identifier(tc, tz, tk, tm, destination_type),
+        parse_call_or_identifier(tc, tz, tk, tm, destination_type,
+                                 call_place::value),
     };
 
     if (std::unique_ptr<stmt_call>* const call{
             std::get_if<std::unique_ptr<stmt_call>>(&parsed),
         }) {
-
-        // a function without a result has no value
-        if (not(*call)->callee().has_result()) {
-            throw_no_value((*call)->callee_name_token(),
-                           (*call)->callee().name());
-        }
 
         return std::move(*call);
     }
@@ -544,7 +560,7 @@ inline auto parse_statement(parse_toc& tc, tokenizer& tz, const token& tk)
     // e.g. 'arrays_equal(a, b, 4)' or 'i8(x)' alone is rejected, its value is
     // all it does
     if (is_builtin_term(tm)) {
-        return parse_builtin(tc, tz, tk, tm, builtin_place::statement);
+        return parse_builtin(tc, tz, tk, tm, call_place::statement);
     }
 
     // e.g. 'lst.add(1)'

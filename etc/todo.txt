@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 669, hunt of names and scopes) a generic method hidden
+    by a field of the same name ('p.v<int>(7)' reads as a comparison,
+    design series 2 round 44 F1) whose 'T' cannot be deduced says
+    "cannot deduce 'T' of generic function 'w.v', write 'v<...>'", a
+    form that cannot work there; likewise a generic function hidden by
+    a value; the hint could name the field or value that hides it
 [ ] easy: (round 666, a walk of a fixed-point particle step on rv32i) the
     listing comment of a 'let' known at compile time is 'const gravity =
     16' ('compile_toc::add_const'), a word baz no longer has (round C,
