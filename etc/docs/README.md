@@ -401,7 +401,8 @@ address of argument 'a' to parameter 'p'
 allocate scratch register -> r15, free scratch register r15
                        the registers a step holds; 'named register rdi' one
                        an instruction requires, 'backend register rbx' one
-                       the backend holds
+                       the backend holds; a copy reads the registers freed
+                       just before it and may load into them
 x: i64 (8 B @ [rbp + 8])
                        a variable, its size and where it is stored
 kept the second of two versions of 6 and 4 instructions

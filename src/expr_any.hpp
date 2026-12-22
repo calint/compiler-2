@@ -1316,8 +1316,6 @@ inline stmt_array_size::stmt_array_size(parse_toc& tc, tokenizer& tz,
                                         const token& open_bracket_tk)
     : statement{tz.next_whitespace_token()}, open_bracket_tk_{open_bracket_tk} {
 
-    set_type(tc.builtins().default_type());
-
     if (tz.peek_char_after_whitespace() != ']') {
         parse_value(tc, tz);
     }

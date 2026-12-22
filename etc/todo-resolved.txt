@@ -1,6 +1,20 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 664 (2026-12-22, bug hunt: definite assignment; design:
+    the 'statement' interface; newcomer walk of a generic ring buffer
+    'ring<T type, capacity>' with 'mut' methods on x86_64 with
+    '--checks=noub')
+    => bug hunt: no defect; a generator of control flow with a model of
+       definite assignment, 27000 programs inlined and noinline, the 2300
+       accepted ones run on x86_64 and rv32i-fpga; a fuzzer of constant
+       conditions, 1700 programs; about 70 hand-written probes
+    => design: every virtual of 'statement' earns its place; the unused
+       'set_type' of 'stmt_array_size' removed
+    => newcomer walk: no defect; the comment of
+       'stmt_call::zero_result_padding' (a body may write the result field
+       by field); README 1.6.1: a copy reads the registers freed just
+       before it
 [x] easy: round 663 (2026-12-22, bug hunt: conversions and mixed
     widths; design: the rv32i target variants; newcomer walk of popcount,
     bit reversal and parity over a 'dat' of 'i8' on rv32i-fpga)

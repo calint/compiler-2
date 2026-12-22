@@ -682,7 +682,7 @@ struct call_site {
         };
     }
 
-    // the result is written field by field, so its padding is zeroed for
+    // a body may write the result field by field, so its padding is zeroed for
     // '==' to compare instances byte by byte; called after the arguments are
     // compiled, which may read the destination, e.g. 'p = f(p.a + 1)'
     auto zero_result_padding(compile_toc& tc, const destination& dst) const
