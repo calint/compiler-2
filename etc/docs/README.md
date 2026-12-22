@@ -5,7 +5,7 @@ on the ones before it. A source comment that says 'README 7.7' or 'README
 chapter 8' means this document, not the 'README.md' of the repository root.
 A four-digit number, e.g. (1711), is the test 'qa/coverage/tests/1711.baz'.
 
-For a reviewer:
+For a maintainer:
 
 1. the language: 'README.md', then 'etc/tutorial.baz'
 2. the code: the reading order in 1.1, the choices in chapter 7
@@ -69,8 +69,9 @@ The backend reaches the higher layers only through callbacks: the versions
 of 'machine::emit_most_efficient', the code of 'machine::dry_run' and the
 emitters of the bulk operations compile statements.
 
-Reading order, each step builds on the ones before it. 'read' marks what to read through, 'skim' what to read by its
-header comments and class maps. The whole takes more than a day.
+Reading order, each step builds on the ones before it. 'read' marks what to
+read through, 'skim' what to read by its header comments and class maps. The
+whole takes more than a day.
 
 ```text
 1. main.cpp, program.hpp, stmt_include.hpp
@@ -157,29 +158,36 @@ Invariants the code relies on:
    data and the variables.
 3. Output ('machine::finish', 'report_renderer', 'write_assembly'). The
    jumps are optimized (not with '--nopt'). Then, also with '--nopt':
-   reloads after a store are removed, on rv32i register copies, on x86_64
-   tests after a 'setcc', and on rv32i jumps that do not reach grow. The
-   report is added as comments and the assembly written; the rv32i targets
-   also write the image. An output that cannot be written whole leaves no
-   image ('machine_rv32i::remove_image').
+   1. a load right after a store of the same register is removed
+      ('assembler::remove_reloads')
+   2. rv32i: a register copy whose reads can take its source is removed
+      ('assembler::remove_copies')
+   3. x86_64: the test of what a 'setcc' just stored is removed
+      ('assembler::remove_retests')
+   4. rv32i: a jump that does not reach its target grows
+      ('assembler_rv32i::resolve_jumps')
+
+   The report is added as comments and the assembly written; the rv32i
+   targets also write the image. An output that cannot be written whole
+   leaves no image ('machine_rv32i::remove_image').
 
 ### 1.3 Names during compile: scopes and bindings
 
 'toc_tables' keeps a stack of scopes: blocks, loops, 'foo' loops and
-functions. One rule decides what a name means ('scope_stack::lookup'): the
-scopes of the innermost function from the inside out, then the globals; the
-first scope that declares the name wins. A scope may not declare a name
-twice. A local in a function body may not repeat a parameter or the result,
-a deeper block may (2263).
+functions. One rule decides what a name means ('scope_stack::lookup'): look
+in the scopes of the innermost function from the inside out, then in the
+globals; the first scope that declares the name wins. The resolver, the
+aliasing check and the parser's lookaheads all ask this one lookup.
 
-A generic parameter hides a global of its name, defined before or after it.
-Where a type is written, a constant parameter is no type, so a global type
-of that name is meant (8546, 'type_param_named').
-
-Every question about a name asks this one lookup: the resolver, the aliasing
-check and the parser's lookaheads. A value hides a type or a generic
-function of its name, e.g. after 'let point = 3', 'point + 1' is the
-constant. A name followed by '(' is a call.
+1. A scope may not declare a name twice.
+2. A local in a function body may not repeat a parameter or the result; a
+   deeper block may.
+3. A value hides a type or a generic function of its name: after 'let point
+   = 3', 'point + 1' is the constant.
+4. A generic parameter hides a global of its name, defined before or after
+   it. Where a type is written, a constant parameter is no type, so the
+   global type is meant ('type_param_named').
+5. A name followed by '(' is a call.
 
 An inlined call does not copy its arguments. Its function scope maps each
 parameter to what the argument resolved to in the caller ('param_binding'):
@@ -188,8 +196,6 @@ parameter to what the argument resolved to in the caller ('param_binding'):
 The result maps to the destination of the call. A narrower integer result
 widens into it ('inline_call::compile_widened'). A result passed to a 'mut'
 parameter always gets storage ('body_uses::is_result_passed_as_mut').
-
-A noinline function has a body of its own and a frame in memory (4.1).
 
 Resolution gives an 'ident_info': a constant, a register or a variable with
 its memory operand. A path resolves its root and steps each field.
@@ -235,13 +241,14 @@ So a statement can be compiled more than once. The class comment of
 
 '--checks' turns on run-time checks: a compare and a branch to a failure
 handler; 'line' adds the source line to the message. The compile-time rules
-always hold (8.1). The options are one record, held by the machine with the
-checks its target cannot honor turned off. A check that is an operation of
-its own emits nothing when off; an operation that can fail takes a
-'runtime_check' from its caller, which knows whether the value can fail.
+always hold (8.1).
 
-where: 'check_options', 'machine::checks', 'check_bounds', 'divide',
-'compile_toc::overflow_check', 'toc::checks'
+The options are one record, 'check_options', held by the machine with the
+checks its target cannot honor turned off ('machine::checks'). A check that
+is an operation of its own, e.g. 'check_bounds', emits nothing when off. An
+operation that can fail, e.g. 'divide', takes a 'runtime_check' from its
+caller, which knows whether the value can fail
+('compile_toc::overflow_check').
 
 The rule: whether a program is accepted does not depend on its calls, except
 for what needs their arguments. So it may depend on inlining: in 'res = 1 <<
@@ -259,12 +266,12 @@ time. The run-time result never depends on inlining.
    1. a rule that needs the length is left to the calls: 's[7]' is
       accepted, 's[-1]' is not; the 'n' of a 'foo' over such a parameter is
       a read-only variable, not a constant (2199 to 2201)
-   2. a recursive inlined call is compiled in a dry run, where a limit of
-      the compile ('compile_error::is_limit') ends the recursion, not the
-      check ('inline_call::check_recursion'). Only when every argument folds
-      ('nests_alike_at_every_call') are the levels compiled and the nesting
-      limit an error; otherwise only the arguments are compiled
-      ('inline_call::compile_arguments_without_body')
+   2. where an inlined recursion ends may depend on the arguments, so in
+      the check a limit of the compile ends the recursion instead of
+      rejecting the function ('inline_call::check_recursion'). A recursion
+      whose arguments all fold nests alike at every call
+      ('nests_alike_at_every_call'): its levels are compiled and the
+      nesting limit is an error. Otherwise only its arguments are compiled
 3. Outside such a recursion the check is judged like a noinline body, with
    its registers (1.8): running out of registers or storage rejects the
    function, also where every call would compile.
@@ -1423,7 +1430,11 @@ Cost: two range models, 'bulk_operands' and 'stmt_builtin_io', sharing
 
 ### 7.10 Two versions compiled and measured
 
-See chapter 5. Rejected: a cost model, which would duplicate each backend.
+Where the shorter of two forms depends on code not compiled yet, both are
+compiled and the shorter is kept (chapter 5).
+
+Rejected: a cost model, which would duplicate each backend.
+
 Cost: the code under a choice compiles twice, and every compile must be
 repeatable (1.4).
 
@@ -1500,25 +1511,37 @@ The exceptions:
 1. the goal holds under 'noub'; by default the run-time checks are off (8.2)
 2. the bytes that 'read' and 'sector_read' put into a buffer are not checked
    against their type (below)
-3. the target, in the table below
+3. the target, in the list below
 4. whether a program is accepted may depend on inlining (1.5, 8.3) and on the
    run-time checks, which take registers; its result does not
 
 What depends on the target, and nothing else does:
 
-| what | example | affects |
-|---|---|---|
-| 1. the default type, the width of a register (7.12): its arithmetic, constants, e.g. 'var k = 3000000000' is rejected on rv32i, and shift counts, and what is computed in it whatever is written: an index, the start and count of a bulk, io or 'foo', the code of 'exit', a list led by a literal | 'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and 'overflow' on rv32i; '1 << k < 0' with 'k' 31 is false on x86_64, true on rv32i | acceptance and result |
-| 2. the types a target has | 'i64' is rejected on rv32i | acceptance |
-| 3. the number of scratch registers and the registers an instruction fixes (7.11); a run-time check may take some | 'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where both need 'rdi' | acceptance |
-| 4. the limits: '--vars', the memory addressed, the frame size (8 B or 4 B per address), the stack, the linker's placement on rv32i linux, nasm's symbol length (test 2996) | a field 'i8[0x100000000]' is rejected on rv32i (2198, 2200, 2201) | acceptance and result |
-| 5. the devices of the bare-metal targets: no sd card on 'rv32i-qemu'; on the uart a 'read' returns at most one line and never sees the end of input; the memory of the device | 'sector_read' panics 'sd card' on 'rv32i-qemu' | result |
+1. The default type, the width of a register (7.12): its arithmetic, its
+   constants and its shift counts, e.g. 'var k = 3000000000' is rejected on
+   rv32i. Some values are computed in it whatever is written: an index, the
+   start and count of a bulk, io or 'foo', the code of 'exit', and a list
+   led by a literal. E.g. 'a[i + i]' with 'i' an 'i32' of 2000000000 panics
+   'bounds' on x86_64 and 'overflow' on rv32i. Affects acceptance and result.
+2. The types a target has: 'i64' is rejected on rv32i. Affects acceptance.
+3. The number of scratch registers and the registers an instruction fixes
+   (7.11); a run-time check may take some. E.g.
+   'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where both
+   need 'rdi'. Affects acceptance.
+4. The limits: '--vars', the memory addressed, the frame size (an address
+   is 8 B or 4 B), the stack, the linker's placement on rv32i linux and
+   nasm's symbol length (2996). E.g. a field 'i8[0x100000000]' is rejected
+   on rv32i (2198, 2200, 2201). Affects acceptance and result.
+5. The devices of the bare-metal targets: 'rv32i-qemu' has no sd card, so
+   'sector_read' panics 'sd card'; on the uart a 'read' returns at most one
+   line and never sees the end of input; the memory of the device. Affects
+   the result.
 
 On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
 any other returns -9 without a system call (3470).
 
 So under 'noub' the result of an accepted program does not depend on the
-target when it writes its types, stays within the limits and keeps what row
+target when it writes its types, stays within the limits and keeps what item
 1 computes in the default type within 32 bits.
 
 '==' compares bytes, so the compiler keeps them determined by the fields: a
