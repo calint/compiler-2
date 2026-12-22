@@ -1776,7 +1776,7 @@ class machine_rv32i : public machine {
         const operand limit{alloc_word_register(site)};
 
         const std::string top{
-            upper_bound_top(site, range, limit, lower_checked, tests),
+            upper_bound_top(site, range, lower_checked, tests),
         };
 
         // note: array lengths are limited by the variables that hold the
@@ -3356,11 +3356,9 @@ class machine_rv32i : public machine {
     }
 
     // the value compared with the limit, the index or the end 'index + count',
-    // whose wrap it tests when the lower checks did not run; 'limit' is a
-    // scratch here, 'check_upper_bound' loads it afterwards
+    // whose wrap it tests when the lower checks did not run
     [[nodiscard]] auto upper_bound_top(const emit_site site,
                                        const bounds_range& range,
-                                       const operand& limit,
                                        const bool lower_checked,
                                        failure_tests& tests) -> std::string {
 
@@ -3382,38 +3380,31 @@ class machine_rv32i : public machine {
             return top;
         }
 
-        // the sign and carry bits form the high word of the widened sum, the
-        // exact end is 'high * 2^32 + top' with 'top' unsigned: an end below
-        // the minimum of 32 bits fails, as the overflow check of x86_64 does,
-        // a negative end that fits passes and is left to the lower check, a
-        // high word of zero leaves the unsigned compare of 'top' with the
-        // limit, which may be 2^31 or more
-        const operand high{alloc_word_register(site)};
-
-        assembler_.srai(site.indent, high.register_name(), index, sign_shift_);
-
-        assembler_.srai(site.indent, limit.register_name(),
-                        reg_count.register_name(), sign_shift_);
-
-        assembler_.add(site.indent, high.register_name(), high.register_name(),
-                       limit.register_name());
+        // a negative end that fits 32 bits passes and is left to the lower
+        // check; one that wraps from two negative operands is below the
+        // minimum of 32 bits and fails, as the overflow check of x86_64 does;
+        // else 'top' is the end, compared unsigned with the limit, which may
+        // be 2^31 or more
+        const operand sign{alloc_word_register(site)};
 
         assembler_.add(site.indent, top, index, reg_count.register_name());
-        assembler_.sltu(site.indent, limit.register_name(), top, index);
 
-        assembler_.add(site.indent, high.register_name(), high.register_name(),
-                       limit.register_name());
+        // note: with a negative operand a negative 'top' is the exact end,
+        //       with two the sum wrapped when 'top' is not negative; two
+        //       operands that are not negative give an end below 2^32
 
-        // note: a carry needs a negative operand, so the high word is not
-        //       positive and the end below 2^32; below the minimum the high
-        //       word is less than the sign of 'top'
+        assembler_.or_op(site.indent, sign.register_name(), index,
+                         reg_count.register_name());
 
-        assembler_.srai(site.indent, limit.register_name(), top, sign_shift_);
+        assembler_.register_op(site.indent, op::and_op, sign.register_name(),
+                               sign.register_name(), top);
 
-        fail_if(site, tests, op::blt, high.register_name(),
-                limit.register_name());
+        pass_if(site.indent, tests, op::blt, sign.register_name(), "zero");
 
-        pass_if(site.indent, tests, op::blt, high.register_name(), "zero");
+        assembler_.register_op(site.indent, op::and_op, sign.register_name(),
+                               index, reg_count.register_name());
+
+        fail_if(site, tests, op::blt, sign.register_name(), "zero");
 
         return top;
     }

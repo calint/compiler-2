@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 675 (2026-12-23, bug hunt: comparisons and conditions;
+    design: the rv32i backend; newcomer walk of a letter histogram read
+    from standard input with the registers report on x86_64)
+    => bug hunt: no defect; generators with a model of every operator on
+       every width at the edges of the widths and immediates, expressions
+       with calls on both sides, memory operands far from their base,
+       nested lists with effects; 'fuzz-bools.py' 4300 programs on the
+       four targets; hand-written probes of record and array equality
+    => design: 'machine_rv32i::upper_bound_top' tests the end of a range
+       that the lower check did not see by two sign tests instead of
+       building the high word of the widened sum (3 instructions shorter,
+       'limit' no longer borrowed, its parameter gone); checked against
+       the 33-bit model on 96721 pairs; only rv32i compiles with
+       '--checks=upper' alone change (30 of the tests)
+    => newcomer walk: no defect; the tutorial said a bare-metal 'read'
+       waits for more input instead of returning 0, a ctrl-d at the start
+       of a read returns 0
 [x] easy: round 674 (2026-12-22, bug hunt: globals and their
     initializers; design: the x86_64 backend; newcomer walk of a stable
     insertion sort of records with a 'noinline' comparison on
