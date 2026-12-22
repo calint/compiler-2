@@ -288,10 +288,10 @@ a 'loop' without 'break' ('stmt_block::trace_assignment').
 
 The compile also knows the constant arguments of an inlined call: a branch
 whose condition folds to false is not emitted, nor the code after a
-statement that leaves on every path, e.g. after 'if n > 5 return' in an inlined 'count(6)'.
-The compile tracks reach with the same join rules as the parse
-('assignment_flow'; 'compile_toc::is_reachable', 'compile_toc::path_merge',
-'compile_toc::join_loop').
+statement that leaves on every path, e.g. after 'if n > 5 return' in an
+inlined 'count(6)'. The compile tracks reach with the same join rules as the
+parse ('assignment_flow'; 'compile_toc::is_reachable',
+'compile_toc::path_merge', 'compile_toc::join_loop').
 
 The parse is only the first validation; every rule of the compile holds in
 all code. Code that a compile skips is compiled for its checks in a dry run
@@ -802,10 +802,10 @@ list reads each operand at its place. The check is stricter than needed:
 Each node lists its operands in evaluation order in 'visit_operands', and
 the walks of the checks follow from it. Its default is
 'std::unreachable()', so a node that does not list its operands fails a
-test that reaches it instead of skipping the checks. An operand is a 'node_operand' ('ub_reads.hpp'). The
-class comment of 'statement' lists the walks, the header of 'ub_order.hpp'
-the order checks. The aliasing of call arguments is not an order: see 3.2
-to 3.7 and 4.2.
+test that reaches it instead of skipping the checks. An operand is a
+'node_operand' ('ub_reads.hpp'). The class comment of 'statement' lists the
+walks, the header of 'ub_order.hpp' the order checks. The aliasing of call
+arguments is not an order: see 3.2 to 3.7 and 4.2.
 
 ### 3.2 Aliasing: the problem
 
