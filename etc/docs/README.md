@@ -1555,7 +1555,7 @@ What depends on the target, and nothing else does:
 4. The limits: '--vars', the memory addressed, the frame size (an address
    is 8 B or 4 B), the stack, the linker's placement on rv32i linux and
    nasm's symbol length (2996). E.g. a field 'i8[0x100000000]' is rejected
-   on rv32i (2198, 2200, 2201). Affects acceptance and result.
+   on rv32i (1702, 1703; a count or index past 4 GiB: 2198, 2200, 2201). Affects acceptance and result.
 5. The devices of the bare-metal targets: 'rv32i-qemu' has no sd card, so
    'sector_read' panics 'sd card'; on the uart a 'read' returns at most one
    line, reads a carriage return as a newline and takes ctrl-d as the end
@@ -1563,7 +1563,7 @@ What depends on the target, and nothing else does:
    result.
 
 On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
-any other returns -9 without a system call (3470).
+any other returns -9 without a system call (2860, 2862, 6960).
 
 So under 'noub' the result of an accepted program does not depend on the
 target when it writes its types, stays within the limits and keeps what item
@@ -1578,7 +1578,8 @@ makes a 'bool'.
 The bytes that 'read' and 'sector_read' put into a buffer are assumed to be
 written from the same type: a 'bool' is 0 or 1 and padding is 0. Other bytes
 are not checked; a 'bool' read as 120 is true as a condition but equal to
-neither 'true' nor 'false' (7340).
+neither 'true' nor 'false', and such a byte converts alike on every target
+(7340).
 
 The checks run in three phases: the parse rejects unassigned reads and
 wrong kinds of value, the compile the order, the aliasing, shared storage,

@@ -1,6 +1,21 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 694 (2026-12-23, bug hunt: shifts and conversions;
+    design: the assembler output layer; a check of README chapters 4 to 9)
+    => bug hunt: no defect; 10000 generated programs against a model on
+       both targets and seven option sets, counts at every edge, shifts in
+       place, conversions of constants and calls
+    => design: x86_64 'write' decided again from the text that a comment
+       or a string names no symbol ('find_first_of(";`")'), which
+       'line::names_no_label' already says; it prints a flagged line as it
+       is and 'shorten_symbols' reads the whole line; both targets'
+       'string_data' set the flag through a base 'add_string', the twin of
+       'add_comment', and 'mark_names_no_label' is gone; the rv32i 'branch'
+       comment names the handler emitted right after; no listing changes
+    => README 8: three test citations named tests of other cases (3470 for
+       descriptors above 2, 2198-2201 for a 4 GiB field, 7340 for a 'bool'
+       read as 120)
 [x] easy: round 693 (2026-12-23, bug hunt: booleans and conditions;
     design: calls and argument binding; a check of README chapters 1 to 3)
     => bug hunt: no defect; 2080 generated programs against a model on 12

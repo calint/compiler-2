@@ -438,7 +438,7 @@ class assembler {
     // 'text' is the whole line, marker included
     auto add_comment(std::string text) -> void {
         add_text(std::move(text));
-        mark_names_no_label();
+        current_lines().back().names_no_label = true;
     }
 
     // a line of data, 'record' the target's form of it; the passes take a line
@@ -485,6 +485,15 @@ class assembler {
         });
     }
 
+    // a line of string data, whose text names no label, 'record' the
+    // target's form of it
+    auto add_string(std::string text,
+                    const std::optional<size_t> record = std::nullopt) -> void {
+
+        add_data(std::move(text), record);
+        current_lines().back().names_no_label = true;
+    }
+
     // a line that emits no code, e.g. a directive
     auto add_text(std::string text) -> void { add_line(std::move(text), 0); }
 
@@ -528,12 +537,6 @@ class assembler {
     // the line just added calls the label 'target'
     auto mark_call(const std::string_view target) -> void {
         current_lines().back().call_target = target;
-    }
-
-    // the line added last is text, e.g. a comment or a string, so a label
-    // it quotes keeps no reference
-    auto mark_names_no_label() -> void {
-        current_lines().back().names_no_label = true;
     }
 
     //

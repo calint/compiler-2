@@ -272,8 +272,7 @@ class assembler_x86_64 final : public assembler {
     auto string_data(const std::string_view bytes) -> void override {
         const std::string text{escaped_text(bytes, "\"`", "\\x{:02x}")};
 
-        add_data(std::format("db `{}`", text));
-        mark_names_no_label();
+        add_string(std::format("db `{}`", text));
     }
 
     auto zero_data(const size_t size_bytes) -> void override {
@@ -415,9 +414,19 @@ class assembler_x86_64 final : public assembler {
         std::unordered_map<std::string_view, std::string> short_names;
 
         for (const line& l : lines()) {
-            if (not l.removed) {
-                std::println(os, "{}", shorten_symbols(l.text, short_names));
+            if (l.removed) {
+                continue;
             }
+
+            // note: a comment or a string is a whole line, nasm reads no
+            //       symbol in it
+
+            if (l.names_no_label) {
+                std::println(os, "{}", l.text);
+                continue;
+            }
+
+            std::println(os, "{}", shorten_symbols(l.text, short_names));
         }
     }
 
@@ -834,42 +843,37 @@ class assembler_x86_64 final : public assembler {
         return found->second;
     }
 
-    // 'text' with each symbol over 'max_symbol_size_' characters in its code
-    // written as its first 'max_symbol_size_' characters, '$' and a number,
-    // the same for each use; no other symbol has a '$'; the code ends at a
-    // comment or a string, whose names nasm does not read as symbols
+    // 'text' with each symbol over 'max_symbol_size_' characters written as
+    // its first 'max_symbol_size_' characters, '$' and a number, the same for
+    // each use; no other symbol has a '$'
     [[nodiscard]] static auto shorten_symbols(
         const std::string_view text,
         std::unordered_map<std::string_view, std::string>& short_names)
         -> std::string {
 
-        const std::string_view code{text.substr(0, text.find_first_of(";`"))};
-
-        if (code.size() <= max_symbol_size_) {
+        if (text.size() <= max_symbol_size_) {
             return std::string{text};
         }
 
         std::string shortened;
         size_t begin{};
-        while (begin < code.size()) {
+        while (begin < text.size()) {
             size_t end{begin};
-            while (end < code.size() and is_symbol_char(code.at(end))) {
+            while (end < text.size() and is_symbol_char(text.at(end))) {
                 ++end;
             }
 
-            const std::string_view symbol{code.substr(begin, end - begin)};
+            const std::string_view symbol{text.substr(begin, end - begin)};
 
             shortened += short_name(symbol, short_names);
 
             // the character after the symbol, if any
-            if (end < code.size()) {
-                shortened += code.at(end);
+            if (end < text.size()) {
+                shortened += text.at(end);
             }
 
             begin = end + 1;
         }
-
-        shortened += text.substr(code.size());
 
         return shortened;
     }

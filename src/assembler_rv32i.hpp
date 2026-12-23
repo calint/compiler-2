@@ -338,13 +338,14 @@ class assembler_rv32i final : public assembler {
 
         const std::string text{escaped_text(bytes, "\"", "\\{:03o}")};
 
-        add_data_record(std::format(".ascii \"{}\"", text),
-                        data_values{
-                            .element_size_bytes{1},
-                            .values{std::move(values)},
-                        });
+        const size_t index{
+            records_.add(data_values{
+                .element_size_bytes{1},
+                .values{std::move(values)},
+            }),
+        };
 
-        mark_names_no_label();
+        add_string(std::format(".ascii \"{}\"", text), index);
     }
 
     auto zero_data(const size_t size_bytes) -> void override {
@@ -434,8 +435,8 @@ class assembler_rv32i final : public assembler {
         branch_zero(indent, op::bnez, rs, target);
     }
 
-    // a branch that is never grown, to a nearby numeric label such as '1f'; a
-    // branch to a handler is a 'resolved_branch'
+    // a branch that is never grown, to a nearby label, e.g. '1f' or a handler
+    // emitted right after; a branch that may be far is a 'resolved_branch'
     auto branch(const size_t indent, const op code, const std::string_view rs1,
                 const std::string_view rs2, const std::string_view target)
         -> void {
