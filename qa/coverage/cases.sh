@@ -9157,3 +9157,6 @@ SRC=9045 && EXP=9 && RUN
 # parameter and as a deducing generic argument
 SRC=9046 && COMPERR
 SRC=9047 && COMPERR
+
+# a comment quoting a label leaves the jumps to it optimized
+SRC=9048 && EXP=3 && DIFFNOPT

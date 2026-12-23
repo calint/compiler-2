@@ -230,12 +230,12 @@ class assembler_x86_64 final : public assembler {
         -> void override {
 
         if (text.empty()) {
-            add_text(std::string{comment_marker_});
+            add_comment(std::string{comment_marker_});
             return;
         }
 
         if (indent == 0) {
-            add_text(std::format("{} {}", comment_marker_, text));
+            add_comment(std::format("{} {}", comment_marker_, text));
             return;
         }
 
@@ -243,7 +243,7 @@ class assembler_x86_64 final : public assembler {
         line.replace(0, comment_marker_.size(), comment_marker_);
         line += text;
 
-        add_text(std::move(line));
+        add_comment(std::move(line));
     }
 
     auto data(const size_t element_size_bytes,

@@ -1,0 +1,12 @@
+39d38
+<         j if.7.9.code
+86d84
+<     j .Lbaz_exit
+114c112
+< #   removed jumps to next code: 0
+---
+> #   removed jumps to next code: 2
+126c124
+< #                 instructions: 39
+---
+> #                 instructions: 37

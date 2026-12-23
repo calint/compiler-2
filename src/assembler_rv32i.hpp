@@ -295,11 +295,11 @@ class assembler_rv32i final : public assembler {
         -> void override {
 
         if (text.empty()) {
-            add_text(indentation(indent) + std::string{comment_marker_});
+            add_comment(indentation(indent) + std::string{comment_marker_});
             return;
         }
 
-        add_text(
+        add_comment(
             std::format("{}{} {}", indentation(indent), comment_marker_, text));
     }
 

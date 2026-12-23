@@ -121,6 +121,8 @@ class assembler {
         // the section the line is in
         section which{};
         bool removed{};
+        // a comment names no label, whatever its text quotes
+        bool is_comment{};
         // index of the target's structured form of the line
         std::optional<size_t> record;
     };
@@ -433,6 +435,12 @@ class assembler {
     }
 
   protected:
+    // 'text' is the whole line, marker included
+    auto add_comment(std::string text) -> void {
+        add_text(std::move(text));
+        current_lines().back().is_comment = true;
+    }
+
     // a line of data, 'record' the target's form of it; the passes take a line
     // without code size as one that executes nothing
     auto add_data(std::string text,
@@ -472,11 +480,12 @@ class assembler {
             .code_size{code_size},
             .which{current_section_},
             .removed{},
+            .is_comment{},
             .record{record},
         });
     }
 
-    // a line that emits no code, e.g. a comment or a directive
+    // a line that emits no code, e.g. a directive
     auto add_text(std::string text) -> void { add_line(std::move(text), 0); }
 
     // the line index of each label
@@ -693,7 +702,7 @@ class assembler {
         std::unordered_set<std::string_view> named;
         for (const line& l : lines_) {
             // a label line names only its own label
-            if (l.jump or not l.label.empty()) {
+            if (l.jump or not l.label.empty() or l.is_comment) {
                 continue;
             }
 
@@ -943,7 +952,7 @@ class assembler {
     // statics
     //
 
-    // comments naming a label only keep it referenced, which is safe
+    // the labels in 'labels' that 'text' names
     static auto
     add_named_labels(const std::string_view text,
                      const std::unordered_map<std::string_view, size_t>& labels,

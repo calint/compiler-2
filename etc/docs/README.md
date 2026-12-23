@@ -1411,7 +1411,9 @@ classes; a node can reach every table its phase reads.
 
 ### 7.7 One translation unit
 
-'main.cpp' includes the headers; there is no build system. The include
+'main.cpp' includes the headers and './make.sh build' compiles it in one
+call ('CMakeLists.txt' serves only the profile build of 'scripts/perf.sh').
+The include
 cycles between the node classes are broken in 'decouple.hpp',
 'parse_statement.hpp', 'expr_type_impl.hpp' and 'stmt_identifier_impl.hpp'.
 For the same reason three headers define members of an earlier class:
@@ -1425,8 +1427,9 @@ Cost: every change rebuilds everything.
 
 ### 7.8 The first error ends the compile
 
-No code recovers from an error, so no error leads to a second, wrong one
-(1.9).
+No code recovers from an error of the program; the three places that read
+a limit of the compile drop it or report it as another (1.9 item 2), so no
+error leads to a second, wrong one.
 
 Rejected: several errors per run, each statement would need a recovery
 point and later errors could be caused by earlier ones.

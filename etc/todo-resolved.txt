@@ -1,6 +1,21 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 682 (2026-12-23, bug hunt: shared storage at calls and
+    evaluation order; design: the listing and the reports; a check of
+    README chapters 5 to 7 against the code)
+    => bug hunt: no defect; two models (by reference and by value) of
+       globals, 'mut' parameters and methods, 6500 programs in 3 builds on
+       x86_64 and rv32i; about 100 hand-written probes
+    => design: a comment that quoted a label kept the label referenced and
+       blocked the jump optimizations, the code depended on the text of a
+       listing comment (a string "if.7.9.code" left a 'jmp'); a 'line' of
+       the assembler has 'is_comment', set by 'add_comment', which both
+       targets' 'comment' call, 'labels_named_outside_jumps' skips it; no
+       listing of the tests changes; test 9048 (DIFFNOPT)
+    => README check: 7.7 said there is no build system, 'CMakeLists.txt'
+       serves the profile build; 7.8 said no code recovers from an error,
+       the three places of 1.9 item 2 read a limit and go on
 [x] easy: round 681 (2026-12-23, bug hunt: definite assignment; design:
     storage layout and frames; newcomer walk of a recursive 'noinline'
     evaluator of an expression tree in a global array of records)

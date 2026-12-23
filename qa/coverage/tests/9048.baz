@@ -1,0 +1,15 @@
+# a comment quoting a label leaves the jumps to it optimized: the source
+# comment of the string names the label of the 'if', its 'break' is still an
+# inverted branch
+func main() {
+    var i = 0
+    loop {
+        if i == 3 {
+            break
+        }
+        i = i + 1
+    }
+    var s = i8[16]
+    s = "if.7.9.code"
+    exit(i)
+}
