@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[p] easy: (round 690, walk of the tutorial) user decision: 'AGENTS.md' says
+    an assigned zero value is '{}' ('res = {}'), 'etc/tutorial.baz' writes
+    'res = 0' for an integer six times (427, 462, 471, 649, 752, 898) before
+    it introduces '{}' at 542, and the tests use 'res = 0' in 106 files
+    against 41; proposed: the rule says "of a user type or array", the
+    tutorial is kept
 [ ] easy: (round 689, hunt of constant folding) without the overflow
     check, 'r = -K0' with 'let K0 = -32768' and 'r = - -32768' are rejected
     ("constant '-K0' does not fit 'i16'") while 'r = -(-32768)' is accepted

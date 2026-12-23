@@ -1,6 +1,20 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 690 (2026-12-23, bug hunt: user types and methods;
+    design: control-flow statements; a walk of the tutorial, 'prog.baz'
+    and the readme examples)
+    => bug hunt: no defect; aliasing of receiver, arguments, result and
+       globals rejected in every form tried, evaluation order, padding and
+       record comparison, generic types with methods, 14 inline and
+       noinline mixes of 17 programs on five builds
+    => design: 'foo' asked whether the limit is constant in 'compile' and
+       again in 'skip_empty_loop', tied by a note; 'compile' alone asks and
+       calls it for a run-time limit; the continue label is named once
+    => walk: 'prog.baz' said the default type is 'i32' on rv32i, it is
+       'int', which 'i32(...)' converts; it called the result "return";
+       'README.md' regenerated; the rule on an assigned zero against the
+       tutorial's 'res = 0' is in 'etc/todo.txt' for the user
 [x] easy: round 689 (2026-12-23, bug hunt: constant folding; design:
     the driver and its options; a check of roome and the fpga emulator
     against their comments and docs)

@@ -63,6 +63,10 @@ class stmt_builtin_foo final : public statement {
         const std::string loop_label{tc.unique_label(tok(), "foo")};
         const std::string end_label{compile_toc::end_label(loop_label)};
 
+        const std::string continue_label{
+            compile_toc::continue_label(loop_label),
+        };
+
         // the array and the count are resolved before 'e', 'i' and 'n' can
         // hide names they use
         const ident_info array_info{make_ident_info(tc, ident_)};
@@ -86,7 +90,7 @@ class stmt_builtin_foo final : public statement {
 
         const compile_toc::scope_entry foo{
             tc,
-            scope::loop(end_label, compile_toc::continue_label(loop_label)),
+            scope::loop(end_label, continue_label),
         };
 
         const operand counter{
@@ -105,12 +109,17 @@ class stmt_builtin_foo final : public statement {
             tc.check_skipped([&] -> void { code_.compile(tc, destination{}); });
             tc.record_jump_to_loop_end();
         } else {
-            skip_empty_loop(tc, limit, end_label);
+            // note: a constant limit is the length or a constant count, which
+            //       is not negative, see 'compile_limit'
+
+            if (not limit.is_immediate()) {
+                skip_empty_loop(tc, limit, end_label);
+            }
 
             x.label(tc.indent(), loop_label);
             code_.compile(tc, destination{});
             tc.join_continue();
-            x.label(tc.indent() + 1, compile_toc::continue_label(loop_label));
+            x.label(tc.indent() + 1, continue_label);
 
             advance_iteration(tc, reg_iter, counter,
                               array_info.type_ref().size_bytes(), limit,
@@ -365,17 +374,10 @@ class stmt_builtin_foo final : public statement {
         return {tc, tz};
     }
 
-    // the loop is tested at the end, so a count of zero or less skips it
+    // the loop is tested at the end, so a run-time count of zero or less
+    // skips it
     auto skip_empty_loop(compile_toc& tc, const operand& limit,
                          const std::string_view end_label) const -> void {
-
-        // note: a constant limit is the length or a constant count, which is
-        //       not negative, see 'compile_limit', and one of 0 skips the body
-        //       in 'compile'
-
-        if (limit.is_immediate()) {
-            return;
-        }
 
         // note: a limit in a register is a run-time count
         assert(count_);

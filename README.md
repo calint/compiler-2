@@ -286,10 +286,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9512           8410          27173
+C/C++ Header                    64           9512           8414          27171
 C++                              1            231            144            878
 -------------------------------------------------------------------------------
-SUM:                            65           9743           8554          28051
+SUM:                            65           9743           8558          28049
 -------------------------------------------------------------------------------
 ```
 
@@ -305,7 +305,8 @@ Some thoughts about the transition to AI-assisted development:
 
 # built-in types are `i64`, `i32`, `i16`, `i8` and `bool`, `i64` only on x86_64
 
-# default type is used if omitted (`i64` on x86_64 and `i32` on rv32i)
+# default type `int` is used if omitted: `i64` on x86_64, on rv32i a 32 bit
+# type that `i32(...)` converts to `i32`
 
 type point { x, y }
 
@@ -363,13 +364,13 @@ func bar(arg mut) {
     if arg == 0 return
     arg = 0xff
 }
-# default function argument type is `i64` on x86_64 and `i32` on rv32i
+# default function argument type is `int`
 # function arguments are read-only references, `mut` allows writing them
 
 func baz(arg) res {
     res = arg * 2
 }
-# return is a reference to the target with optional type
+# the result is a reference to the destination, with an optional type
 # it is accessed as a variable, in this case `res`
 
 func inv(i i32) res i32 {
