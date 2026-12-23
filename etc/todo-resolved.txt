@@ -1,6 +1,20 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 681 (2026-12-23, bug hunt: definite assignment; design:
+    storage layout and frames; newcomer walk of a recursive 'noinline'
+    evaluator of an expression tree in a global array of records)
+    => bug hunt: no defect; a model fuzzer of 'res' as a nested record set
+       by element and subtree through branches, loops, 'foo', 'return'
+       and 'exit', with reads through inlined and noinline calls, 44000
+       programs run on x86_64 and rv32i-fpga after a dirtied frame; about
+       60 hand-written probes
+    => design: nothing to change; each offset, size and peak has one owner
+    => newcomer walk: README 1.5 said a recursion whose arguments all fold
+       nests alike, a 'mut' or instance argument does not count; README
+       1.6.1 named 'overflow' among the checks with begin and end
+       comments, x86_64 writes a 'jo' alone; 'README.md' said 'noinline'
+       allows recursion of any depth, '--vars' and '--stack' bound it
 [x] easy: round 680 (2026-12-23, bug hunt: 'read', 'write' and 'exit'
     on the four targets; design: calls; newcomer walk of a bit set and a
     sieve with 'foo' and run-time shifts on rv32i-qemu and x86_64)

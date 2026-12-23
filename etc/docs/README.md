@@ -272,7 +272,8 @@ time. The run-time result never depends on inlining.
    2. where an inlined recursion ends may depend on the arguments, so in
       the check a limit of the compile ends the recursion instead of
       rejecting the function ('inline_call::check_recursion'). A recursion
-      whose arguments all fold nests alike at every call
+      whose value arguments all fold and whose array arguments have their
+      lengths nests alike at every call
       ('nests_alike_at_every_call'): its levels are compiled and the
       nesting limit is an error. Otherwise only its arguments are compiled
 3. Outside such a recursion the check is judged like a noinline body, with
@@ -398,7 +399,8 @@ zero padding: 4 B      the bytes no field writes; 'zero remaining fields
 set array index        an index computed into a register
 const n = 8            a 'let' known at compile time, no storage
 bounds check begin     a run-time check up to 'bounds check end'; likewise
-                       'shift', 'overflow', 'division' and 'overlap'
+                       'shift', 'division', 'overlap' and, on rv32i,
+                       'overflow' (x86_64: a 'jo' alone)
 2 parts, use mov       x86_64: a block copied or zeroed by moves
 zero loop of 4-byte accesses
                        rv32i: a block handled in a loop of its widest access

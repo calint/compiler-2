@@ -27,7 +27,8 @@ the binary image itself.
 * numbers in decimal, `0x` hex and `0b` binary; a leading zero is decimal,
   `010` is 10, not octal as in C
 * functions inlined at every call (the default) and `noinline` functions,
-  emitted once and called, which allows recursion of any depth
+  emitted once and called, which allows recursion whose depth is known only
+  at run time, bounded by `--vars` (and `--stack` on bare metal)
 * checks against undefined behavior, selected with `--checks=LIST`
   * `noub` turns on all of them, `line` adds the line number to the report of
     a failed bounds, division, shift, overlap or overflow check, `-NAME` turns
