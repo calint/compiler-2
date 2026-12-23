@@ -397,7 +397,7 @@ struct func_head {
 };
 
 // what follows the result name has no type arguments, 'mut' or '['
-inline auto assert_plain_result_type(const parse_toc& tc, tokenizer& tz,
+inline auto assert_plain_result_type(const parse_toc& tc, const tokenizer& tz,
                                      const token& type_tk) -> void {
 
     if (type_tk.is_word()) {

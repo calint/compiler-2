@@ -1834,7 +1834,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     quote inside a word gives "unterminated string" for a literal that is
     terminated: 'var s = x"}"' (also 'x'}'' and a generic type field
     'a"}" i8[n]'), where a plain function says "'x"' is not a valid name";
-    the body skip ('tokenizer::skip_to_unnested') ends the word at the '}'
+    the body skip ('tokenizer::skip_enclosed') ends the word at the '}'
     inside the quotes
     => not done (2026-11-09, round 207): the skip is in 'tokenizer', below
        'toc', so it cannot throw the "not a valid name" error of the parse

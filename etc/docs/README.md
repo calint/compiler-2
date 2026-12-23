@@ -1045,7 +1045,7 @@ callee uses, two may not reach the same bytes where one writes them:
 3. 'g = f()' is rejected where 'f' reads 'g'
 
 A value without storage, a constant or '{1, 2}', shares nothing
-('call_site::is_argument_temporary').
+(it has no place, 'stmt_call::argument_places').
 
 ## 5. Versions of the same code: compiled, measured, the shorter kept
 
@@ -1497,7 +1497,8 @@ The parse checks the kind of a value at its destination: a 'bool' or an
 instance where a number is needed, a number where a 'bool' is, a whole array
 where any of them is ('expr_any::assert_number_kind',
 'expr_bool_op::assert_boolean_operands', 'assert_not_whole_array'). The
-compile checks the width ('statement::assert_not_narrowed').
+compile checks the width ('statement::assert_not_narrowed'), that of a call
+argument the parse too ('stmt_call::assert_argument_type').
 
 Why: every value passes one point at the parse, the constructor of
 'expr_any', while the compile reaches a value in about seven ways; a check
@@ -1507,8 +1508,8 @@ compiled (1.5.1), the phase changes no verdict.
 Rejected: the compile as the one owner; each path that was covered showed
 the next one.
 
-Cost: one rule split by phase, the kind at the parse and the width at the
-compile.
+Cost: one rule split by phase, the kind at the parse and the width mostly at
+the compile.
 
 ### 7.14 The range of a bulk operation is checked after its count
 
@@ -1557,14 +1558,15 @@ What depends on the target, and nothing else does:
    'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where both
    need 'rdi'. Affects acceptance.
 4. The limits: '--vars', the memory addressed, the frame size (an address
-   is 8 B or 4 B), the stack, the linker's placement on rv32i linux and
-   nasm's symbol length (2996). E.g. a field 'i8[0x100000000]' is rejected
-   on rv32i (1702, 1703; a count or index past 4 GiB: 2198, 2200, 2201). Affects acceptance and result.
+   is 8 B or 4 B), the stack and the linker's placement on rv32i linux.
+   E.g. a field 'i8[0x100000000]' is rejected on rv32i (1702, 1703; a count
+   or index past 4 GiB: 2198, 2200, 2201). Affects acceptance and result.
 5. The devices of the bare-metal targets: 'rv32i-qemu' has no sd card, so
-   'sector_read' panics 'sd card'; on the uart a 'read' returns at most one
-   line, reads a carriage return as a newline and takes ctrl-d as the end
-   of input without storing it; the memory of the device. Affects the
-   result.
+   'sector_read' panics 'sd card'; 'rv32i-fpga' does not detect a sector
+   past the end of the card, which panics on x86_64 and rv32i; on the uart a
+   'read' returns at most one line, reads a carriage return as a newline and
+   takes ctrl-d as the end of input without storing it; the memory of the
+   device. Affects the result.
 
 On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
 any other returns -9 without a system call (2860, 2862, 6960).
@@ -1585,9 +1587,10 @@ are not checked; a 'bool' read as 120 is true as a condition but equal to
 neither 'true' nor 'false', and such a byte converts alike on every target
 (7340).
 
-The checks run in three phases: the parse rejects unassigned reads and
-wrong kinds of value, the compile the order, the aliasing, shared storage,
-narrowing and constants out of range, and the code the run-time checks.
+The checks run in three phases: the parse rejects unassigned reads, wrong
+kinds of value, narrowed arguments and constant indexes out of bounds, the
+compile the order, the aliasing, shared storage and the other narrowing and
+constants out of range, and the code the run-time checks.
 
 ### 8.1 The catalog
 
@@ -1674,9 +1677,9 @@ outside 'src' included:
 1. A target:
    1. a subclass of 'machine_rv32i' (as 'machine_rv32i_linux': the exit and
       sector routines and the transfers) or of 'machine_rv32i_bare_metal'
-      (the uart hooks); another instruction set is a 'machine' and an
-      'assembler' subclass, as 'machine_x86_64' and 'assembler_x86_64', with
-      a 'target_description'
+      (the exit and sector routines and the uart hooks); another instruction
+      set is a 'machine' and an 'assembler' subclass, as 'machine_x86_64'
+      and 'assembler_x86_64', with a 'target_description'
    2. 'main.cpp': the include, its row in 'target_names' and its line in
       'usage_format' (also the lines of the options it reads)
    3. docs: chapter 8, the targets in 'etc/readme/README.1.md'
@@ -1698,7 +1701,8 @@ outside 'src' included:
       its caller in the front end, e.g. 'expr_arith::emit_operation'
    4. tests in 'qa/coverage/cases.sh'
    5. docs: 8.1, 8.2, the checks and exit codes in
-      'etc/readme/README.1.md', the checks in 'etc/tutorial.baz'
+      'etc/readme/README.1.md' (a program per panic in 'PROBES' of
+      'qa/lint/check-doc-examples.py'), the checks in 'etc/tutorial.baz'
    6. outside: 'qa/fuzz/fuzzlib.py' (the exit codes),
       'qa/fuzz/fuzz-options.py', 'qa/fuzz/fuzz-combos.py',
       'qa/coverage/test-cli.sh' (each check must change the code of its

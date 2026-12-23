@@ -889,10 +889,11 @@ auto print_source_line(const std::string_view src, const size_t start_index,
 
     const size_t mark_end{std::min(end_index, line_bgn + line.size())};
 
+    // note: no token and no position starts in a line end
+    assert(start_index <= mark_end);
+
     std::string mark{
-        mark_end > start_index
-            ? aligned_fill(src.substr(start_index, mark_end - start_index), '~')
-            : "",
+        aligned_fill(src.substr(start_index, mark_end - start_index), '~'),
     };
 
     // a position without a token still has the caret

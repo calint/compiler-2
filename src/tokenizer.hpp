@@ -292,26 +292,43 @@ class tokenizer final {
 
     // skips from the '(', '[' or '{' that is next to the closer that ends it,
     // past nested brackets and literals, e.g. all of '{ a = { 1 } b = "}" }';
-    // false when nothing closes it, see 'skip_to_unnested'
+    // false at what ends the skip early, which is not read: the end of the
+    // source, a closer that does not close the last open bracket, e.g. the '}'
+    // of 'a[1 }', or a keyword that starts a definition, which no skipped text
+    // has
     [[nodiscard]] auto skip_enclosed() -> bool {
-        const char open{peek_char_after_whitespace()};
-        const size_t bracket_ix{openers_.find(open)};
-
         // note: every caller has seen the opener
+        assert(openers_.contains(peek_char_after_whitespace()));
 
-        assert(bracket_ix != std::string_view::npos);
+        // the closers of the open brackets, the innermost last
+        std::string expected_closers;
 
-        std::ignore = seen_char_token(open);
+        while (not is_eos() and not definition_keyword_next()) {
+            const char next{peek_char_after_whitespace()};
+            const bool is_closer{closers_.contains(next)};
 
-        const char close{closers_.at(bracket_ix)};
+            if (is_closer and not expected_closers.ends_with(next)) {
+                return false;
+            }
 
-        if (not skip_to_unnested(close)) {
-            return false;
+            if (is_closer) {
+                expected_closers.pop_back();
+            }
+
+            const size_t opener_ix{openers_.find(next)};
+
+            if (opener_ix != std::string_view::npos) {
+                expected_closers.push_back(closers_.at(opener_ix));
+            }
+
+            skip_token();
+
+            if (expected_closers.empty()) {
+                return true;
+            }
         }
 
-        std::ignore = seen_char_token(close);
-
-        return true;
+        return false;
     }
 
     // the source text from the end of 'tk' to the current position
@@ -373,13 +390,7 @@ class tokenizer final {
     [[nodiscard]] auto finish_quoted_token(const std::string_view ws_before,
                                            const size_t bgn_ix) -> token {
 
-        const char quote{src_.at(bgn_ix)};
-        const bool is_string{quote == '"'};
-
-        // points at the opening quote, where the literal starts
-        const token open_quote_tk{token::position(file_ix_, bgn_ix)};
-
-        skip_past_closing_quote(quote, open_quote_tk);
+        skip_past_closing_quote(bgn_ix);
 
         const token literal_tk{finish_token(ws_before, bgn_ix)};
 
@@ -389,7 +400,7 @@ class tokenizer final {
 
         // checked where it is read like a string, also in a generic body that
         // no instance parses
-        if (not is_string) {
+        if (not literal_tk.is_string()) {
             std::ignore = constant_parser::parse_character(literal_tk);
         }
 
@@ -504,11 +515,10 @@ class tokenizer final {
     // reads a character the caller has no use for
     auto skip_char() -> void { std::ignore = next_char(); }
 
-    // skips the text of a literal opened by 'quote' up to and with its
-    // closing quote, which an escaped quote does not close
-    auto skip_past_closing_quote(const char quote, const token& open_quote_tk)
-        -> void {
-
+    // skips the text of the literal whose opening quote is at 'open_quote_ix'
+    // up to and with its closing quote, which an escaped quote does not close
+    auto skip_past_closing_quote(const size_t open_quote_ix) -> void {
+        const char quote{src_.at(open_quote_ix)};
         const bool is_string{quote == '"'};
 
         const std::string_view unterminated{
@@ -520,7 +530,8 @@ class tokenizer final {
             // a literal is unterminated at a line end, the source is echoed in
             // comments; a backslash before it continues a string, see below
             if (is_eos() or peek_char() == '\n') {
-                throw compile_error{open_quote_tk, std::string{unterminated}};
+                throw compile_error{token::position(file_ix_, open_quote_ix),
+                                    std::string{unterminated}};
             }
 
             const char ch{next_char()};
@@ -562,56 +573,14 @@ class tokenizer final {
         char_ix_ = newline == std::string_view::npos ? src_.size() : newline;
     }
 
-    // skips tokens up to the 'close' that is outside of brackets opened by
-    // the skipped tokens, 'close' is not read; false when the source ends, a
-    // closer that does not close the last open bracket ends the skip, e.g.
-    // the '}' of 'a[1 }', or a keyword that starts a definition is next,
-    // which no skipped text has
-    [[nodiscard]] auto skip_to_unnested(const char close) -> bool {
-        // the closers of the open brackets, the innermost last
-        std::string expected_closers;
-
-        while (not is_eos()) {
-            if (definition_keyword_next()) {
-                return false;
-            }
-
-            const char next{peek_char_after_whitespace()};
-
-            if (expected_closers.empty() and next == close) {
-                return true;
-            }
-
-            const bool is_closer{closers_.contains(next)};
-
-            if (is_closer and not expected_closers.ends_with(next)) {
-                return false;
-            }
-
-            if (is_closer) {
-                expected_closers.pop_back();
-            }
-
-            const size_t opener_ix{openers_.find(next)};
-
-            if (opener_ix != std::string_view::npos) {
-                expected_closers.push_back(closers_.at(opener_ix));
-            }
-
-            skip_token();
-        }
-
-        return false;
-    }
-
     // skips a token, or the character of a delimiter, which has an empty token
-    // text
+    // text, with the whitespace around it
     // e.g. 'ab+c' skips 'ab', then '+', then 'c'
     auto skip_token() -> void {
         const token tk{next_token()};
 
         if (tk.is_none() and not is_eos()) {
-            skip_char();
+            std::ignore = next_delimiter_token(1);
         }
     }
 

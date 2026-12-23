@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 707 (2026-12-23, bug hunt: the output passes, the versions
+    and far code; design: the parse layer and the control-flow statements;
+    a check of chapters 4, 6, 7, 8 and 9 of the manual)
+    => manual: six texts: nasm's symbol length is no limit since symbols are
+       shortened; rv32i-fpga does not detect a sector past the end of the
+       card; the width of an argument and a constant index are checked at
+       the parse; a new panic needs a program in 'PROBES'; the hooks a
+       bare-metal target defines; why a constant shares no storage (4.2)
+    => design: 'tokenizer::skip_enclosed' and 'skip_to_unnested' were two
+       functions for one bracket matcher, the outer bracket is on the same
+       stack now; "a call without a value is no value, a value is not
+       discarded" was written for built-ins, conversions and functions
+       apart, now 'assert_call_place'; also: 'skip_past_closing_quote'
+       takes the index of the quote, three look-aheads take a 'const
+       tokenizer&', an unreachable case of 'print_source_line' is an
+       assert; no listing or message changes
+    => bug hunt: no defect; 1180 generated control-flow programs against a
+       model, 23800 runs over '--nopt' and the versions, sweeps over the
+       4 KiB and 1 MiB branch limits, every rv32i image against llvm
+    round not clean (clean count 0)
 [x] easy: round 706 (2026-12-23, bug hunt: generics in depth against hand
     expanded programs; design: arithmetic, constants, conditions and access
     paths; a check of chapters 1, 2, 3 and 5 of the manual)

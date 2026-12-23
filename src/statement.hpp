@@ -171,7 +171,7 @@ class stmt_identifier;
 // node, not a statement
 //
 // the whitespace before a value is held by a wrapper ('expr_any',
-// 'expr_bool', 'expr_bool_op', a branch of 'stmt_if') in a whitespace-only
+// 'expr_bool', 'expr_bool_op', 'stmt_array_size') in a whitespace-only
 // token, while a list ('expr_arith') is a position and its first element
 // holds it; a parse step named 'parse_' makes a node or a part that holds one,
 // e.g. 'parse_condition', one named 'read_' takes tokens only, e.g.
@@ -402,7 +402,8 @@ class statement {
 
     // rejects type arguments in the type of a field, a parameter or a result,
     // e.g. 'box<i8>': there an alias names the instance of a generic type
-    static auto assert_no_type_arguments(const parse_toc& tc, tokenizer& tz,
+    static auto assert_no_type_arguments(const parse_toc& tc,
+                                         const tokenizer& tz,
                                          const token& type_tk) -> void {
 
         if (tz.peek_char_after_whitespace() != '<') {

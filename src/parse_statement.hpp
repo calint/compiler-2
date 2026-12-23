@@ -44,34 +44,24 @@
 #include "token.hpp"
 #include "tokenizer.hpp"
 
-// a call with a result as a statement of its own, e.g. 'f(x)'
-[[noreturn]] inline auto throw_discarded_result(const token& call_tk,
-                                                const std::string_view name)
-    -> void {
-
-    throw compile_error{
-        call_tk, std::format("the result of {} is discarded", in_quotes(name))};
-}
-
 // where a call is parsed: in a value, or alone as a statement
 enum class call_place : uint8_t { value, statement };
 
-// the built-in function 'fn' may stand at 'at', e.g. 'exit' has no value and
-// 'arrays_equal' is no statement
-inline auto assert_builtin_place(const token& tk,
-                                 const reserved_names::builtin_function& fn,
-                                 const call_place at) -> void {
-
-    const bool has_value{fn.value != reserved_names::builtin_value::none};
+// a call of 'name' may stand at 'at': one without a value is no value, e.g.
+// 'x = exit(0)', and the value of one that has it is not discarded, e.g. the
+// result of a lone 'f(x)'
+inline auto assert_call_place(const token& call_tk, const std::string_view name,
+                              const bool has_value, const call_place at)
+    -> void {
 
     if (at == call_place::value and not has_value) {
-        throw_no_value(tk, tk.text());
+        throw_no_value(call_tk, name);
     }
 
-    if (at == call_place::statement and has_value and
-        not fn.is_value_discardable) {
-
-        throw_discarded_result(tk, tk.text());
+    if (at == call_place::statement and has_value) {
+        throw compile_error{
+            call_tk,
+            std::format("the result of {} is discarded", in_quotes(name))};
     }
 }
 
@@ -111,7 +101,7 @@ inline auto assert_builtin_place(const token& tk,
 }
 
 // a call of the built-in at 'tk', classified as 'tm' ('is_builtin_term'); the
-// catalog says where a function may stand ('assert_builtin_place')
+// catalog says whether a function has a value and whether it may be dropped
 [[nodiscard]] inline auto parse_builtin(parse_toc& tc, tokenizer& tz,
                                         const token& tk, const term_kind tm,
                                         const call_place at)
@@ -124,9 +114,7 @@ inline auto assert_builtin_place(const token& tk,
     if (tm == term_kind::conversion) {
         const type& converted{conversion_type(tc, tk)};
 
-        if (at == call_place::statement) {
-            throw_discarded_result(tk, tk.text());
-        }
+        assert_call_place(tk, tk.text(), true, at);
 
         return std::make_unique<stmt_builtin_convert>(tc, converted, tk, tz);
     }
@@ -150,7 +138,15 @@ inline auto assert_builtin_place(const token& tk,
             tz, std::format("expected '(' after {}", in_quotes(tk.text()))};
     }
 
-    assert_builtin_place(tk, *fn, at);
+    // e.g. the count of a lone 'write(1, buf, 4)'
+    const bool drops_value{
+        at == call_place::statement and fn->is_value_discardable,
+    };
+
+    if (not drops_value) {
+        assert_call_place(tk, tk.text(),
+                          fn->value != reserved_names::builtin_value::none, at);
+    }
 
     return make_builtin_function(tc, tz, tk);
 }
@@ -307,22 +303,13 @@ inline auto assert_value_or_call(const parse_toc& tc, const tokenizer& tz,
     }
 }
 
-// 'call' may stand at 'at': a function without a result has no value, the
-// result of one with a result is not discarded
+// 'call', which may stand at 'at' ('assert_call_place')
 [[nodiscard]] inline auto placed_call(std::unique_ptr<stmt_call> call,
                                       const call_place at)
     -> std::unique_ptr<stmt_call> {
 
-    const bool has_value{call->callee().has_result()};
-
-    if (at == call_place::value and not has_value) {
-        throw_no_value(call->callee_name_token(), call->callee().name());
-    }
-
-    if (at == call_place::statement and has_value) {
-        throw_discarded_result(call->callee_name_token(),
-                               call->callee().name());
-    }
+    assert_call_place(call->callee_name_token(), call->callee().name(),
+                      call->callee().has_result(), at);
 
     return call;
 }
