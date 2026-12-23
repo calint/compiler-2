@@ -1,0 +1,21 @@
+# an assignment to a path and a call of a method on the line of a 'return' are
+# the statements after its 'if'
+
+type point { x i8 }
+
+func mut point.set(v i8) {
+    self.x = v
+}
+
+func f(ps mut point[], n) {
+    if n == 0 return ps[0].x = 5
+    if n == 1 return ps[0].set(7)
+}
+
+func main() {
+    var ps = point[2]
+    f(ps, 0)
+    if ps[0].x != 0 exit(1)
+    f(ps, 2)
+    exit(ps[0].x)
+}

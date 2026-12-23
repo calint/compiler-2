@@ -9165,3 +9165,9 @@ if [[ $MACHINE == x86_64 ]]; then SRC=9050 && EXP=67 && OPTS="--vars=0x100000000
 # reported
 SRC=9051 && COMPERR
 SRC=9052 && COMPERR
+
+# an element or a field after 'return' is a value; an assignment to one or a
+# method call there is the statement after the 'if'
+SRC=9053 && COMPERR
+SRC=9054 && COMPERR
+SRC=9055 && EXP=7 && RUN

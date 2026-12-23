@@ -75,6 +75,8 @@ the binary image itself.
   * an assignment that narrows without a conversion, e.g. `b = w` with `b`
     an `i8` and `w` an `i16`, or a constant that does not fit its
     destination; `b = i8(w)` wraps on purpose
+  * a comparison whose right side is wider than its left, e.g. `b < w`, which
+    is written `w > b`
   * a `bool` used as an integer or an integer used as a condition
   * a constant index or count outside the array, a constant zero divisor, a
     constant shift count outside the type width and a constant `exit` code
@@ -107,8 +109,8 @@ the binary image itself.
   message starts with `FILE:LINE:COLUMN`, the column counts bytes from 1
 * built-in functions: `array_copy`, `array_length`, `arrays_equal`, `read`,
   `write`, `sector_read`, `sector_write`, `exit`, `int`, `i8`, `i16`, `i32`,
-  `i64`; `read` serves the descriptor 0 and `write` 1 and 2, any other
-  returns -9
+  `i64`; `array_length`, `read` and `write` give an `int`; `read` serves the
+  descriptor 0 and `write` 1 and 2, any other returns -9
 * read and write sectors from and to file on `x86_64` and `rv32i`, the file
   (`--sdcard`) must exist, be writable and hold the sector, e.g. made with
   `truncate -s 8M sdcard.img`; a sector is its value modulo 2^32 on every

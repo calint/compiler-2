@@ -1,6 +1,22 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 700 (2026-12-23, bug hunt: '--checks', each check alone
+    and in subsets; design: the undefined-behavior analysis ('ub_*.hpp',
+    'access_path.hpp', 'decouple.hpp'); newcomer walk of an LZ77
+    decompressor with overlapping back references on x86_64 and rv32i)
+    => bug hunt: no defect; 235000 runs of random check subsets against
+       'noub', bulk built-ins and arithmetic against models, 160 hand
+       programs on four targets
+    => design: nothing to change
+    => walk: 'return a[i]' and 'return p.x' passed as the statement after a
+       'return', so the error stood on the next line, "expected '=' for
+       assignment ..."; 'assert_return_without_value' skips the fields and
+       indexes of the path ('skip_path_rest') before it looks at what
+       follows; tests 9053, 9054, and 9055 for what stays accepted;
+       README.md: a comparison whose right side is wider is rejected, and
+       'array_length', 'read' and 'write' give an 'int'
+    round not clean (clean count 0)
 [x] easy: round 699 (2026-12-23, bug hunt: evaluation order and partial
     overlap; design: the 'machine' interface; a walk of the built-in
     statements and 'bulk_operands.hpp')

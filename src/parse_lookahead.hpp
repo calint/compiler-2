@@ -17,6 +17,7 @@
 #include <format>
 #include <optional>
 #include <string_view>
+#include <tuple>
 
 #include "compile_error.hpp"
 #include "constant_parser.hpp"
@@ -421,6 +422,20 @@ builtin_value_type(const parse_toc& tc, const token& tk, const term_kind tm)
     }
 
     return probe.peek_char_after_whitespace() != '{' or probe.skip_enclosed();
+}
+
+// skips the fields and indexes after the first name of a path, e.g. the '[i].x'
+// of 'a[i].x'; false when an index does not end
+[[nodiscard]] inline auto skip_path_rest(tokenizer& probe) -> bool {
+    while (true) {
+        if (probe.accept_char_token('.')) {
+            std::ignore = probe.next_token();
+        } else if (probe.peek_char_after_whitespace() != '[') {
+            return true;
+        } else if (not probe.skip_enclosed()) {
+            return false;
+        }
+    }
 }
 
 // the literal at 'tz', see 'skip_literal', is not an operand of a condition,

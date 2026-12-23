@@ -1,0 +1,8 @@
+# a field of an element after 'return' is a value, rejected at its name
+
+type point { x, y }
+
+func main() {
+    var ps = point[2]
+    return ps[1].x + 1
+}

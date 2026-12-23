@@ -171,14 +171,15 @@ inline auto assert_return_without_value(const tokenizer& tz,
 
     const bool is_literal{tk.is_string() or constant_parser::is_literal(tk)};
 
-    // note: a name that is not followed by what a statement continues with,
-    //       e.g. the 'a' of 'a + b' but not of 'a = b', 'f(a)' or 'p.x = 1'
+    // note: a path that is not followed by what a statement continues with,
+    //       e.g. the 'a' of 'a + b' or 'p.x' but not of 'a = b', 'f(a)' or
+    //       'p.x = 1'
 
-    const bool is_lone_name{
+    const bool is_lone_path{
         is_identifier(tk.text()) and
             not reserved_names::is_keyword(tk.text()) and
-            not probe.is_lone_equals_next() and
-            not std::string_view{"(.[<"}.contains(
+            skip_path_rest(probe) and not probe.is_lone_equals_next() and
+            not std::string_view{"(<"}.contains(
                 probe.peek_char_after_whitespace()),
     };
 
@@ -190,7 +191,7 @@ inline auto assert_return_without_value(const tokenizer& tz,
                                   probe.peek_char_after_whitespace())),
     };
 
-    if (is_literal or is_lone_name or is_operator_first) {
+    if (is_literal or is_lone_path or is_operator_first) {
         throw compile_error{tk, "'return' takes no value, a result is "
                                 "assigned, e.g. 'res = a', and a program "
                                 "ends with 'exit'"};
