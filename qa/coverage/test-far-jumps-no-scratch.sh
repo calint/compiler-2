@@ -122,7 +122,9 @@ EOF
 for optimize in "" "--nopt"; do
     echo -n "far jumps sharing a landing rv32i $optimize: "
     "$BIN" and.baz --target=rv32i --bin=and.bin $optimize >and.s
-    [[ $(grep -c "jump \.Lbaz_landing\.if\.[0-9.]*\.end, t0" and.s) -ge 3 ]]
+    # note: the jumps counted per landing, the 'or' body jumps to another
+    [[ $(grep -o "jump \.Lbaz_landing\.if\.[0-9.]*\.end, t0" and.s |
+        sort | uniq -c | sort -rn | awk 'NR == 1 { print $1 }') -ge 3 ]]
     run_rv32i and
     # note: 43 is the low byte of 'x + z + a[0] * 10 + a[1]',
     #       100 + 270000 + 16384 + 23

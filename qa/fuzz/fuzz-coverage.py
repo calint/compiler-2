@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FUZZERS = ("fuzz-exprs", "fuzz-data", "fuzz-flow", "fuzz-bools",
            "fuzz-calls", "fuzz-methods", "fuzz-generics", "fuzz-reject",
            "fuzz-io", "fuzz-programs", "fuzz-whole", "fuzz-versions",
-           "fuzz-frames")
+           "fuzz-frames", "fuzz-effects", "fuzz-combos")
 
 
 def load(name):

@@ -4,6 +4,7 @@
 # overhead to 'perf-report.txt'; 'qa/perf/perf.sh' profiles the whole test
 # suite
 # usage: scripts/perf.sh [options of baz] [NAME.baz]
+# 'NAME.baz' is relative to the repository root, the script changes to it
 set -eu
 cd "$(dirname "$0")"
 # the build directory is not tracked

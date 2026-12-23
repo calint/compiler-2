@@ -3,7 +3,8 @@
 # lists the findings that are new
 # usage: fuzz-night.sh [hours] [first seed]
 # 'hours' defaults to 8, a round starts only before the stop time and takes
-# 15 to 45 minutes. the log is 'findings/night.log'
+# 15 to 45 minutes. the log is 'night.log' in the findings directory,
+# 'findings' or 'FUZZ_FINDINGS'
 set -eu
 cd "$(dirname "$0")"
 
@@ -11,9 +12,10 @@ hours=${1:-8}
 seed=${2:-$(date +%s)}
 stop=$(($(date +%s) + hours * 3600))
 
-mkdir -p findings
-log=findings/night.log
-stamp=findings/.night-start
+dir=${FUZZ_FINDINGS:-findings}
+mkdir -p "$dir"
+log=$dir/night.log
+stamp=$dir/.night-start
 : >"$stamp"
 
 echo "night run: $hours hours from $(date), first seed $seed" | tee -a "$log"
@@ -27,6 +29,6 @@ done
 
 echo "=== done after $round rounds, $(date)" | tee -a "$log"
 echo "=== new findings" | tee -a "$log"
-find findings -name '*.txt' -newer "$stamp" | sort | while read -r f; do
+find "$dir" -name '*.txt' -newer "$stamp" | sort | while read -r f; do
     echo "$f: $(sed -n 2p "$f" | cut -c1-120)" | tee -a "$log"
 done

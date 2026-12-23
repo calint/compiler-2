@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 688 (2026-12-23, bug hunt: x86_64 under register
+    pressure and fixed registers; design: identifiers and access paths;
+    a check of the fuzz, perf and other scripts against their headers)
+    => bug hunt: no defect; 4400 generated expressions and statements with
+       a value model, immediate edges, byte multiplies after round 674,
+       chains to the register limit, on x86_64 and rv32i
+    => design: nothing to change; the comments of 'access_path' said
+       'run_time_end' and 'has_run_time_index' mean a run-time index, a
+       range of an unsized array parameter reaches 'run_time_end' too
+    => scripts: 'fuzz-whole.py --one' printed the inlined or noinline
+       variant, never the 'mixed' one a finding comes from, it takes the
+       variant as 'fuzz-combos.py --one' does; 'fuzz-coverage.py' left out
+       the generators 'fuzz-effects' and 'fuzz-combos'; the far jumps
+       sharing a landing counted the 'or' body too, now per landing;
+       'fuzz-night.sh' ignored 'FUZZ_FINDINGS'; 'fuzz-reduce.py' said it
+       keeps the same exit code, it keeps a crash, and took misspelled
+       options silently; 'fuzz-reject.py' said every target, it is
+       'fuzzlib.TARGETS'; 'scripts/perf.sh' reads 'NAME.baz' from the root
 [x] easy: round 687 (2026-12-23, bug hunt: rv32i under register
     pressure and at immediate edges; design: conditions; a check of the
     test and QA scripts against their headers and 'AGENTS.md')

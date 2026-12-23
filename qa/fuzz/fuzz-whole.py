@@ -25,8 +25,9 @@
 #                   see fuzz-compiler.py
 #
 # usage: fuzz-whole.py [count] [seed] [jobs]
-#        fuzz-whole.py --one SEED INDEX [--noinline]
-# '--one' prints the program 'INDEX' of 'SEED' and what the model gives
+#        fuzz-whole.py --one SEED INDEX [mixed|inline|noinline]
+# '--one' prints the program 'INDEX' of 'SEED' in a variant, by default the
+# 'mixed' one that is tried first, and what the model gives
 import random
 import shutil
 import sys
@@ -2641,7 +2642,9 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--one":
         rnd = random.Random(int(sys.argv[2]) * 1000003 + int(sys.argv[3]))
         program = Gen(rnd).generate()
-        print(program_text(program, "--noinline" in sys.argv))
+        variant = sys.argv[4] if len(sys.argv) > 4 else "mixed"
+        noinline = {"mixed": "mixed", "inline": False, "noinline": True}
+        print(program_text(program, noinline[variant]))
         print("input", program.stdin, file=sys.stderr)
         for intw in (64, 32):
             try:

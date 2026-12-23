@@ -38,12 +38,13 @@ struct access_step {
 // different fields or different constant elements of the same object
 class access_path final {
     std::vector<access_step> steps_;
-    // some step is a run-time index; kept as steps are added, asking after
+    // some step reaches 'run_time_end'; kept as steps are added, asking after
     // each step of a long path would walk it again
     bool has_run_time_index_{};
 
   public:
-    // the end of the range of a run-time index, past every element
+    // the end of the range of a run-time index, or of a range of an unsized
+    // array parameter, past every element
     static constexpr size_t run_time_end{std::numeric_limits<size_t>::max()};
 
     auto add_field(const size_t offset) -> void {
@@ -85,7 +86,9 @@ class access_path final {
         }
     }
 
-    // the element is not known at compile time, e.g. 'ps[i].x'
+    // the element is not known at compile time, e.g. 'ps[i].x', or a range
+    // reaches the end of an unsized array parameter, e.g. 'a[2]' of
+    // 'array_copy(a[2], b, n)'
     [[nodiscard]] auto has_run_time_index() const -> bool {
         return has_run_time_index_;
     }

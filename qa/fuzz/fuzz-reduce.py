@@ -2,7 +2,8 @@
 # reduces a source that makes the compiler misbehave to a small one
 #
 # keeps removing lines, then tokens, while the compiler still prints the text
-# that is looked for, or ends with the same exit code when no text is given
+# that is looked for, or ends with '--exit=CODE', else with a nonzero exit
+# without 'error' on stderr (a crash)
 #
 # usage: fuzz-reduce.py FILE.baz [--match=REGEX] [--exit=CODE]
 #                       [--options="--target=rv32i-fpga --checks=noub"]
@@ -36,6 +37,8 @@ def parse():
     for arg in sys.argv[1:]:
         if arg.startswith("--") and "=" in arg:
             key, value = arg[2:].split("=", 1)
+            if key not in options:
+                sys.exit(USAGE)
             options[key] = value
         else:
             files.append(arg)

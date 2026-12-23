@@ -12,7 +12,8 @@
 # of a function that repeats a parameter
 #
 # every rule makes a program that breaks it and a twin that does not. the
-# program must be rejected on every target with a position (file:line:column)
+# program must be rejected on x86_64 and rv32i-fpga ('fuzzlib.TARGETS') with a
+# position (file:line:column)
 # on the line of the mistake, the twin must be accepted
 #
 #   reject-accepted   the program with the mistake is accepted
