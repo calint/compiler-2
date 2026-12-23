@@ -1,6 +1,22 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 702 (2026-12-23, bug hunt: programs that mix all widths,
+    generics, methods, input and files; design: the x86_64 backend and its
+    output; a maintainer's walk adding a built-in 'min' to a copy)
+    => design: 'emit_op' had a case of its own for equal widths, which is
+       the narrowing case with nothing to narrow, and an assert implied by
+       the returns above it; both are gone; no listing changes;
+       'sized_register_name' with its one caller is kept, a named step
+    => walk: the 'statement::compile' comment did not say that a value node
+       fills a wider 'dst' and applies its own unary ops (without them
+       '-min(a, b)' lost its '-' silently); README 7.13 named an override
+       in place of 'statement::assert_not_narrowed';
+       'builtin_function_type' asserts that what is left has no value
+    => bug hunt: no defect; 2725 generated programs of all types, generics,
+       methods, 'dat' tables and included files against a model, 21000 runs
+       on four targets, every rv32i image against llvm
+    round not clean (clean count 0)
 [x] easy: round 701 (2026-12-23, bug hunt: how functions become code;
     design: the rv32i backend and its output; newcomer walk of a
     recursive-descent calculator on x86_64 and rv32i-qemu)

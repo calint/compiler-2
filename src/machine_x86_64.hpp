@@ -1435,19 +1435,11 @@ class machine_x86_64 final : public machine {
         }
 
         const size_t dst_size_bytes{dst_op.type_ref().size_bytes()};
-        const size_t src_size_bytes{src_op.type_ref().size_bytes()};
 
-        if (dst_size_bytes == src_size_bytes) {
-            emit(site.indent, code, dst_op, src_op);
-            return;
-        }
-
-        if (dst_size_bytes > src_size_bytes) {
+        if (dst_size_bytes > src_op.type_ref().size_bytes()) {
             emit_widening_op(site, code, dst_op, src_op);
             return;
         }
-
-        assert(dst_op.is_register() or src_op.is_register());
 
         // the low part of the source is used, so a narrower destination needs
         // no extension

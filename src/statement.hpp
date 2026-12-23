@@ -236,9 +236,11 @@ class statement {
         throw_narrowed(tok(), trimmed_source(*this), get_type(), dst_type);
     }
 
-    // emits the code of the node through 'tc', a value written to 'dst'; may
-    // run more than once, what it adds to 'compile_toc' is the same each time
-    // or put back, see the class comment of 'compile_toc'
+    // emits the code of the node through 'tc', a value written to 'dst' at the
+    // width of 'dst', which can be wider than its type, with its own unary ops
+    // applied: no caller does either; may run more than once, what it adds to
+    // 'compile_toc' is the same each time or put back, see the class comment
+    // of 'compile_toc'
     virtual auto compile([[maybe_unused]] compile_toc& tc,
                          [[maybe_unused]] const destination& dst) const
         -> void {

@@ -1494,7 +1494,7 @@ The parse checks the kind of a value at its destination: a 'bool' or an
 instance where a number is needed, a number where a 'bool' is, a whole array
 where any of them is ('expr_any::assert_number_kind',
 'expr_bool_op::assert_boolean_operands', 'assert_not_whole_array'). The
-compile checks the width ('stmt_identifier::assert_not_narrowed').
+compile checks the width ('statement::assert_not_narrowed').
 
 Why: every value passes one point at the parse, the constructor of
 'expr_any', while the compile reaches a value in about seven ways; a check

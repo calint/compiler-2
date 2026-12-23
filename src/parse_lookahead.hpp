@@ -374,6 +374,8 @@ enum class term_kind : uint8_t {
         return tc.builtins().boolean();
     }
 
+    assert(fn->value == reserved_names::builtin_value::none);
+
     return tc.builtins().void_type();
 }
 
