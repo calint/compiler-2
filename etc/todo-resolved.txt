@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 699 (2026-12-23, bug hunt: evaluation order and partial
+    overlap; design: the 'machine' interface; a walk of the built-in
+    statements and 'bulk_operands.hpp')
+    => bug hunt: no defect; 120 hand programs and 7200 generated ones on
+       two targets, inline and noinline, two version modes
+    => design: nothing to change; 'equality_request', the parameter of the
+       public 'memory_equal', was still 'protected' though round 357 lists
+       it as moved; it is public beside 'elements_request' (access only)
+    => walk: nothing to change; the trailing comma of braced constructor
+       calls in member initializers is in 'etc/todo.txt'
+    round clean: no change (clean count 2); the loop ends
+[x] easy: round 698 (2026-12-23, bug hunt: loops and 'foo'; design: the
+    symbol tables; a walk of 'stmt_if.hpp', 'stmt_def_var.hpp' and
+    'stmt_def_dat.hpp')
+    => bug hunt: no defect; 12000 generated programs against a model on
+       two targets and five builds, counts at every edge, name hiding,
+       definite assignment through loops
+    => design: nothing to change; the 'parse_toc' header lists
+       'assert_name_before_type' (a comment)
+    => walk: nothing to change
+    round clean: no change (clean count 1)
 [x] easy: round 697 (2026-12-23, bug hunt: '--versions' and noinline
     frames; design: expression parsing; a walk of the rv32i target files)
     => bug hunt: no defect; four targets, four version modes and '--nopt',

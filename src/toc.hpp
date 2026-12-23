@@ -2448,6 +2448,7 @@ class toc {
 //                  'mark_generic_func_instantiated',
 //                  'generic_scope', 'current_definition'
 //   names          'assert_foo_names_not_type_params',
+//                  'assert_name_before_type',
 //                  'assert_valid_unqualified_name', 'assert_valid_name',
 //                  'constant_value_of', 'get_func_or_throw',
 //                  'get_type_or_throw', 'is_func', 'type_param_named'

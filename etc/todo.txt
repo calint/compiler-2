@@ -10,6 +10,14 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 699, walk of the built-ins) consistency topic: a
+    multiline braced constructor call in a member initializer has no
+    trailing comma, e.g. 'operands_{tc, ...}' in
+    'stmt_builtin_array_copy.hpp' (one argument per line) and
+    'stmt_builtin_arrays_equal.hpp' (three per line), 'args_{...}' in
+    'bulk_operands.hpp' and 'stmt_builtin_io.hpp'; either the AGENTS.md
+    trailing comma rule covers them (a pass over all sources) or it names
+    them as an exception
 [ ] easy: (round 695, hunt of global storage) two small outputs:
     1. a field initialized with '""' ('rec{1, "", {}}') emits an empty
        'db ``' or '.ascii ""' line; it assembles and runs
