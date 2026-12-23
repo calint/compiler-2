@@ -955,7 +955,9 @@ class machine {
     // 'size_bytes' is not 0, 'alignment' is the alignment known for both
     // addresses; the copy goes up from the lowest address, so the blocks may
     // be the same, apart or overlap with 'dst' below 'src', e.g.
-    // 'array_copy(a[1], a, n)'
+    // 'array_copy(a[1], a, n)'; without the 'overlap' check 'dst' may start
+    // inside 'src', e.g. 'array_copy(a, a[1], n)', and the result follows the
+    // part widths of the target (README chapter 8)
     virtual auto copy_block(const emit_site site, const operand& dst,
                             const operand& src, const size_t size_bytes,
                             const size_t alignment) -> void = 0;

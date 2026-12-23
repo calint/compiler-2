@@ -1,6 +1,19 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 685 (2026-12-23, bug hunt: array indexing and bounds
+    checks; design: types and generic instantiation; a check of the
+    contracts of 'machine' against both backends and their callers)
+    => bug hunt: no defect; indexes of every width at their edges, folded
+       addends, nested indexes, element sizes up to 2^31, far offsets,
+       2500 generated programs in 6 check settings on x86_64 and rv32i
+    => design: nothing to change; dropped: four element offsets written
+       as a product instead of 'product_storage_size' (each in its bound,
+       a consistency sweep of every product would be needed)
+    => contracts: 'machine::copy_block' still said 'dst' is never inside
+       'src', without the 'overlap' check 'array_copy(a, a[1], n)' reaches
+       it and the result follows the part widths of the target (README
+       chapter 8)
 [x] easy: round 684 (2026-12-23, bug hunt: code that depends on more
     than the program's meaning, the output passes and the rv32i image;
     design: control-flow statements; a check of the tutorial and
