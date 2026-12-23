@@ -308,9 +308,8 @@ class type final {
 
     [[nodiscard]] auto alignment() const -> size_t { return alignment_; }
 
-    [[nodiscard]] auto field(const token& src_loc_tk,
-                             const std::string_view name) const
-        -> const type_field& {
+    [[nodiscard]] auto field(const token& name_tk) const -> const type_field& {
+        const std::string_view name{name_tk.text()};
 
         if (fields_.has(name)) {
             return fields_.get_const_ref(name);
@@ -318,11 +317,11 @@ class type final {
 
         // e.g. the 'x' of 'b.x' with 'b' a 'bool'
         if (is_builtin()) {
-            throw compile_error{src_loc_tk, std::format("type {} has no fields",
-                                                        in_quotes(name_))};
+            throw compile_error{name_tk, std::format("type {} has no fields",
+                                                     in_quotes(name_))};
         }
 
-        throw compile_error{src_loc_tk,
+        throw compile_error{name_tk,
                             std::format("field {} not found in type {}",
                                         in_quotes(name), in_quotes(name_))};
     }

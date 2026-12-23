@@ -614,6 +614,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     10. (round 701) 'f(&p)' says "expected '{' to begin a value of type
        'point'" and 'a = &a' "expected a constant, a name or a call"; '!',
        '&&' and '||' name the baz form, '&' does not
+    11. (round 710) a call with a result left of a '=', 'bump(k) = 3' or
+       'd.first() = f', says "the result of 'bump' is discarded"; the
+       mistake is assigning to a call, one without a result gets
+       "unexpected '='"; needs a look at the next token in
+       'assert_call_place'
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;

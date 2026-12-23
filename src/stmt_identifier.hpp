@@ -1234,7 +1234,7 @@ class stmt_identifier final : public statement {
         -> const type_field& {
 
         if (not prefix.is_const()) {
-            return prefix.type_ref().field(name_tk, name_tk.text());
+            return prefix.type_ref().field(name_tk);
         }
 
         // e.g. '1.5'

@@ -399,6 +399,11 @@ func sectors() {
     # 'sector_read' and 'sector_write' transfer one 512 byte sector of the sd
     # card, the optional start index says where in the array the sector is
     # the array holds at least a sector and its element size divides 512
+    # a user type serves too: a field starts at a multiple of the size of its
+    # built-in type, a nested instance at one of its largest built-in type,
+    # which also rounds up the size of the whole, e.g. '{ a i8, b i32 }' is 8
+    # bytes; 'int' is 8 bytes on x86_64 and 4 on rv32i, so a record kept on
+    # the card writes its types
     # the fpga reads its card, x86_64 and rv32i the file 'sdcard.img', see
     # '--sdcard'; rv32i-qemu has no card
     # the sector is an unsigned 32 bit number; a value of 32 bits or less is

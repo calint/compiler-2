@@ -2186,9 +2186,8 @@ class stmt_call final : public statement {
 
         assert_no_shared_storage(tc, dst, places);
 
-        // note: the parse rejected a discarded result
-        //       ('parse_name_statement') and a call without one as a value
-        //       ('parse_operand')
+        // note: the parse rejected a discarded result and a call without one
+        //       as a value ('assert_call_place')
 
         assert(callee().has_result() != dst.is_empty());
 
