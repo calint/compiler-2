@@ -10,6 +10,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 691, walk of the error messages) an argument of a record
+    or 'bool' type that mismatches its parameter says "expected type 'point',
+    got 'other'" without the parameter, an integer one says "expected type
+    'i8' for parameter 'a', got 'i64', use 'i8(...)'": the argument is parsed
+    with the parameter type ('stmt_call.hpp'), so 'throw_type_mismatch'
+    fires before 'throw_param_type_mismatch'; route a mismatch raised during
+    the argument parse through the second (expected files change)
 [p] easy: (round 690, walk of the tutorial) user decision: 'AGENTS.md' says
     an assigned zero value is '{}' ('res = {}'), 'etc/tutorial.baz' writes
     'res = 0' for an integer six times (427, 462, 471, 649, 752, 898) before

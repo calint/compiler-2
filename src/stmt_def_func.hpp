@@ -470,6 +470,7 @@ inline auto assert_plain_result_type(const parse_toc& tc, tokenizer& tz,
     if (not name_tk.is_text(reserved_names::self) and
         tz.peek_char_after_whitespace() == '{') {
 
+        tc.assert_name_before_type(name_tk);
         tc.assert_valid_unqualified_name(name_tk);
     }
 

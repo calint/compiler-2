@@ -2733,6 +2733,32 @@ class parse_toc final : public toc {
         }
     }
 
+    // a parameter or result name written as a built-in type, e.g. 'func
+    // f(i8 a)', is told that the name comes first; checked before
+    // 'assert_valid_unqualified_name', which names no form
+    auto assert_name_before_type(const token& name_tk) const -> void {
+        if (not types().is_builtin(name_tk.text())) {
+            return;
+        }
+
+        const type& tp{types().get(name_tk.text())};
+
+        // the example is a declaration 'get_type_or_throw' accepts
+        const bool is_value_type{
+            not tp.is_same(builtins().void_type()) and
+                not is_wider_than_target(tp),
+        };
+
+        const std::string_view example{
+            is_value_type ? name_tk.text() : "int",
+        };
+
+        throw compile_error{
+            name_tk, std::format("{} is a built-in type, a name comes before "
+                                 "its type, e.g. 'a {}'",
+                                 in_quotes(name_tk.text()), example)};
+    }
+
     // a name of a type, function, variable, constant, data or parameter, which
     // is used without a qualifier
     auto assert_valid_unqualified_name(const token& name_tk) const -> void {
@@ -2747,23 +2773,9 @@ class parse_toc final : public toc {
         // a value would hide the type only in some places, e.g. 'i8(300)'
         // still converts after 'var i8 = 3'
         if (types().is_builtin(name_tk.text())) {
-            const type& tp{types().get(name_tk.text())};
-
-            // the example is a declaration 'get_type_or_throw' accepts
-            const bool is_value_type{
-                not tp.is_same(builtins().void_type()) and
-                    not is_wider_than_target(tp),
-            };
-
-            const std::string_view example{
-                is_value_type ? name_tk.text() : "int",
-            };
-
             throw compile_error{
-                name_tk, std::format("{} is a built-in type, a name "
-                                     "comes before its type, e.g. "
-                                     "'a {}'",
-                                     in_quotes(name_tk.text()), example)};
+                name_tk, std::format("{} is a built-in type, use another name",
+                                     in_quotes(name_tk.text()))};
         }
 
         // a value would hide a type parameter only in some places, e.g.

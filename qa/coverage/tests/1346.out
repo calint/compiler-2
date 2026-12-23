@@ -1,4 +1,4 @@
 
-1346.baz:3:8: 'i8' is a built-in type, a name comes before its type, e.g. 'a i8'
+1346.baz:3:8: 'i8' is a built-in type, use another name
 func f<i8 type>(x i8) res {
        ^~

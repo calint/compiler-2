@@ -1470,11 +1470,15 @@ class machine_x86_64 final : public machine {
 
         const operation_scope scope{*this};
 
-        const operand count{reserve_rep_registers(site, named)};
+        // note: each reserved just before its write, so an earlier lowering
+        //       can borrow the later ones
 
+        reserve_named_register(site, named.front());
         load_source(qword_register(named.front()));
+        reserve_named_register(site, "rdi");
         lea(site, qword_register("rdi"), dst);
-        mov(site, count, immediate(size_bytes));
+        reserve_named_register(site, "rcx");
+        mov(site, qword_register("rcx"), immediate(size_bytes));
 
         assembler_.instruction(site.indent, code);
     }
@@ -1596,9 +1600,13 @@ class machine_x86_64 final : public machine {
     auto load_bulk_registers(const emit_site site,
                              const elements_request& request) -> void {
 
-        const operand count{
-            reserve_rep_registers(site, bulk_registers_),
-        };
+        // note: reserved before the walks, which hold their registers until
+        //       the request ends, so a later reservation would be freed out of
+        //       order
+
+        for (const std::string_view name : bulk_registers_) {
+            reserve_named_register(site, name);
+        }
 
         request.first(std::nullopt, [&](const operand& address) -> void {
             lea(site, qword_register("rsi"), address);
@@ -1607,6 +1615,8 @@ class machine_x86_64 final : public machine {
         request.second(std::nullopt, [&](const operand& address) -> void {
             lea(site, qword_register("rdi"), address);
         });
+
+        const operand count{qword_register("rcx")};
 
         request.emit_count(count);
 
@@ -1663,20 +1673,6 @@ class machine_x86_64 final : public machine {
         -> operand {
 
         return make_register_operand(name, builtins().i64);
-    }
-
-    // reserves the 'named' registers of a rep form, freed by the
-    // 'operation_scope' of the caller, and returns its count register 'rcx'
-    [[nodiscard]] auto
-    reserve_rep_registers(const emit_site site,
-                          const std::span<const std::string_view> named)
-        -> operand {
-
-        for (const std::string_view name : named) {
-            reserve_named_register(site, name);
-        }
-
-        return qword_register("rcx");
     }
 
     // a register as its part of the width, a memory operand as an access

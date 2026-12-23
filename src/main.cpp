@@ -547,7 +547,7 @@ static_assert([] -> bool {
     if (found == check_names.end()) {
         throw option_error{
             std::format("invalid --checks: {}, supported checks are: {}, "
-                        "noub, each with a '+' or '-' prefix",
+                        "noub, each optionally with a '+' or '-' prefix",
                         in_quotes(written), joined_texts(check_names))};
     }
 

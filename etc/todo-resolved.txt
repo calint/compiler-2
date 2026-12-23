@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 691 (2026-12-23, bug hunt: built-ins other than the
+    arithmetic; design: register allocation and holding; a walk of the
+    compile error messages)
+    => bug hunt: no defect; counts and starts at their edges on four
+       targets, 2000 generated copies and comparisons, overlap, sectors,
+       600 random programs
+    => design: 'emit_rep_form' reserved 'rdi' and 'rcx' before loading the
+       source and the destination, so a far address could not borrow them;
+       each is reserved just before its write as 'divide' and
+       'memory_equal' do, 'reserve_rep_registers' is gone; listings move
+       the "allocate named register" comments only; test 9050 (a record
+       copy past 2 GiB with 11 live values, rejected before); kept for
+       'load_bulk_registers': the walks of a request hold their registers
+       until it ends, a reservation after them is freed out of order
+       (test 0511 aborted), noted there
+    => messages: "a name comes before its type, e.g. 'a i8'" was given for
+       'let i8 n', 'type i8' and 'func int f()', where the fix is rejected;
+       'assert_name_before_type' gives it for parameters and results only,
+       the others say "use another name"; '--checks' says the prefix is
+       optional; the wording of a record argument mismatch is in
+       'etc/todo.txt'
 [x] easy: round 690 (2026-12-23, bug hunt: user types and methods;
     design: control-flow statements; a walk of the tutorial, 'prog.baz'
     and the readme examples)

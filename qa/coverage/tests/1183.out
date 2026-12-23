@@ -1,4 +1,4 @@
 
-1183.baz:3:5: 'int' is a built-in type, a name comes before its type, e.g. 'a int'
+1183.baz:3:5: 'int' is a built-in type, use another name
 dat int = int(5)
     ^~~

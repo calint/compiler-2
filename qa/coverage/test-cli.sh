@@ -1194,7 +1194,7 @@ CLI_OPTION_MESSAGES() {
     # each names what it lists
     expect_exit_1 "$BIN" --checks=x 0015.baz >/dev/null 2>err
     grep -Fq "supported checks are: " err
-    grep -Fq ", noub, each with a '+' or '-' prefix" err
+    grep -Fq ", noub, each optionally with a '+' or '-' prefix" err
     expect_exit_1 "$BIN" --target=x 0015.baz >/dev/null 2>err
     grep -Fq "', supported targets are: x86_64, rv32i" err
     expect_exit_1 "$BIN" --report=x 0015.baz >/dev/null 2>err

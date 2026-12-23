@@ -9156,3 +9156,7 @@ SRC=9048 && EXP=3 && DIFFNOPT
 
 # a string constant quoting a label leaves the jumps to it optimized
 SRC=9049 && EXP=3 && DIFFNOPT
+
+# x86_64: a record copy past 2 GiB lowers its address with the registers of
+# 'rep movsb' not yet reserved
+if [[ $MACHINE == x86_64 ]]; then SRC=9050 && EXP=67 && OPTS="--vars=0x100000000" RUN; fi

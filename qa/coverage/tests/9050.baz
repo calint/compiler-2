@@ -1,0 +1,26 @@
+type pt {x i64, y i64, z i64, w i64, v i64, u i64}
+
+func cp(v pt) res {
+    var t = pt
+    t = v
+    res = t.u
+}
+
+func main() {
+    var pad = i8[0x80000000]
+    var q = pt
+    var a = 1
+    var b = 2
+    var c = 3
+    var d = 4
+    var e = 5
+    var f = 6
+    var g = 7
+    var h = 8
+    var i = 9
+    var j = 10
+    var k = 11
+    q.u = 1
+    var r = a + (b + (c + (d + (e + (f + (g + (h + (i + (j + (k + cp(q)))))))))))
+    exit(r)
+}
