@@ -129,8 +129,9 @@
   the fuzzers (in a bug hunt round: asan and fuzzers once, at the end of the
   round).
 - Run each check once per round; do not edit sources while a check runs.
-- `UPDATE=1` with `test-coverage.sh` writes expected `.out` files; run it for
-  every target whose run differs and review the diff.
+- `UPDATE=1` with `test-coverage.sh` writes the expected files (`.out`,
+  `.diff`, listing kinds); run it for every target whose run differs and
+  review the diff.
 - After a change to `roome/src/main.baz`, run `roome/qa/test.sh`.
 
 ## Process

@@ -5,7 +5,7 @@
 # documentation, which need the built '../../baz'; then 'fix-source.py'
 # without '--apply' and 'shfmt' over the shell scripts
 # usage: qa/lint/check-all.sh
-# exits 1 after the first check that fails
+# exits non-zero after the first check that fails
 set -eu
 cd "$(dirname "$0")"
 

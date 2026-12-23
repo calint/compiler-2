@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 686, hunt of malformed programs) 'exit(1 . 5)' or a
+    '1.' and '5' on two lines says "'1.5' has a fraction" at the '5', a
+    text not in the source ('stmt_identifier::field_of' joins the two
+    tokens without checking that they touch); "a fraction" fits only
+    when the digits touch the dot, otherwise "'1' is a constant, it has
+    no field '5'"
 [ ] easy: (round 669, hunt of names and scopes) a generic method hidden
     by a field of the same name ('p.v<int>(7)' reads as a comparison,
     design series 2 round 44 F1) whose 'T' cannot be deduced says

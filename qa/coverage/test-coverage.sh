@@ -533,7 +533,7 @@ trap '[[ $? -eq 0 ]] || echo "FAILED. case $SRC on target $MACHINE"' EXIT
 CASE_COUNT=0
 SKIPPED_COUNT=0
 if [[ -n ${ONLY:-} ]]; then
-    # the lines of one case, also under a guard of the target
+    # the lines of one case with their guard of the target, on the same line
     source <(grep -E "SRC=$ONLY( |$)" "$SCRIPT_DIR/cases.sh")
     if [[ $CASE_COUNT -eq 0 ]]; then
         echo "FAILED. no case 'SRC=$ONLY' in 'cases.sh' for $MACHINE"

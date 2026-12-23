@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 687 (2026-12-23, bug hunt: rv32i under register
+    pressure and at immediate edges; design: conditions; a check of the
+    test and QA scripts against their headers and 'AGENTS.md')
+    => bug hunt: no defect; immediate edges, arithmetic and comparison
+       tables, 2823 overflow boundary programs, chains to the last scratch
+       register with calls and helpers, far memory, 200 generated programs
+       on the three rv32i targets
+    => design: 'expr_bool::compile_branches' took a 'dst' that its two
+       callers passed empty, only the private 'compile_value' stores; it
+       calls 'compile_list' with 'dst', 'compile_branches' only branches
+    => scripts: 'ONLY' of 'test-coverage.sh' lost the guard of the four
+       cases whose 'if [[ $MACHINE ... ]]' spanned lines (0959 ran on
+       rv32i, 1115 ran both forms); the guards are on the line of the case
+       as the others, the header of 'cases.sh' says so; 'check-all.sh'
+       exits non-zero (123 from 'xargs shfmt'), not 1; a 'LISTING' has no
+       'NNN.KIND' to fall back to; 'AGENTS.md': 'UPDATE=1' also writes
+       '.diff' and listing kinds
+[x] easy: round 686 (2026-12-23, bug hunt: malformed programs and error
+    messages; design: the built-in functions as a family; a check of the
+    class and pass header comments of the front end)
+    => bug hunt: no defect; 250000 compiles of token mutants, prefixes,
+       odd bytes and limit numbers, every exit code 0 or 1, locations in
+       the source; "'1.5' has a fraction" for '1 . 5' noted in todo.txt
+    => design: nothing to change; each shared concern has one path
+    => header comments: nothing wrong; every quoted name exists
+    => round clean: no change (clean count 1)
 [x] easy: round 685 (2026-12-23, bug hunt: array indexing and bounds
     checks; design: types and generic instantiation; a check of the
     contracts of 'machine' against both backends and their callers)

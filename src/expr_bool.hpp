@@ -1132,12 +1132,10 @@ class expr_bool final : public statement {
             const std::string true_label{tc.unique_label(tok(), "bool")};
             const std::string false_label{compile_toc::end_label(true_label)};
 
-            std::ignore = compile_branches(tc,
-                                           {
-                                               .if_false{false_label},
-                                               .if_true{true_label},
-                                           },
-                                           {});
+            std::ignore = compile_branches(tc, {
+                                                   .if_false{false_label},
+                                                   .if_true{true_label},
+                                               });
 
             machine& x{tc.machine()};
 
@@ -1146,16 +1144,14 @@ class expr_bool final : public statement {
         });
     }
 
-    // branches to 'targets' and stores the value in 'dst', which is empty when
-    // only branching, e.g. the condition of an 'if'; returns what the compile
-    // found out about the value without running it, empty when the run
-    // decides it
+    // branches to 'targets' without storing the value, e.g. the condition of
+    // an 'if'; returns what the compile found out about the value without
+    // running it, empty when the run decides it
     [[nodiscard]] auto compile_branches(compile_toc& tc,
-                                        const branch_targets& targets,
-                                        const operand& dst) const
+                                        const branch_targets& targets) const
         -> std::optional<bool> {
 
-        return compile_list(tc, targets, false, dst);
+        return compile_list(tc, targets, false, {});
     }
 
     // the value the parse can tell, the part of what 'compile' finds that
@@ -1421,12 +1417,12 @@ class expr_bool final : public statement {
         };
 
         // note: every element stores its value, a known result included
-        std::ignore = compile_branches(tc,
-                                       {
-                                           .if_false{end_label},
-                                           .if_true{end_label},
-                                       },
-                                       dst);
+        std::ignore = compile_list(tc,
+                                   {
+                                       .if_false{end_label},
+                                       .if_true{end_label},
+                                   },
+                                   false, dst);
 
         machine& x{tc.machine()};
 

@@ -282,8 +282,7 @@ class stmt_if final : public statement {
                                          {
                                              .if_false{false_label},
                                              .if_true{code_label},
-                                         },
-                                         {}),
+                                         }),
         };
 
         const branch_condition condition{

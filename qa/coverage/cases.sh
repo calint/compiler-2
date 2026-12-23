@@ -31,15 +31,17 @@
 #
 # A case expects 'NNN.TARGET.out' instead of 'NNN.out' when that file exists.
 # For the output of a compile (COMPERR, LISTING) TARGET is the target of the
-# compiler, rv32i also for rv32i-qemu and rv32i-fpga; for the output of a run
-# it is the target of the run, else that of the compiler. A 'DIFFNOPT' case
+# compiler, rv32i also for rv32i-qemu and rv32i-fpga, and a 'LISTING' has no
+# 'NNN.KIND' to fall back to; for the output of a run it is the target of the
+# run, else that of the compiler. A 'DIFFNOPT' case
 # has one 'NNN.TARGET.diff' for each target of a run, e.g.
 # '0006.rv32i-qemu.diff'. A program judged by its output (DIFF, DIFFINP,
 # DIFFLINES, DIFFPY) must exit 0.
 #
-# A case inside 'if [[ $MACHINE ... ]]' runs only for those targets (x86_64,
-# rv32i, rv32i-qemu, rv32i-fpga), e.g. a 'RUN' whose exit code differs by
-# target. A commented case is disabled on purpose.
+# A case inside 'if [[ $MACHINE ... ]]; then ...; fi' runs only for those
+# targets (x86_64, rv32i, rv32i-qemu, rv32i-fpga), e.g. a 'RUN' whose exit
+# code differs by target; the guard is on the line of the case, so 'ONLY' of
+# 'test-coverage.sh' keeps it. A commented case is disabled on purpose.
 #
 # A case is written 'SRC=NNN && EXP=N && OPTS="..." SDCARD=SIZE HELPER', in
 # that order, all but 'SRC' and the helper optional; 'test-coverage.sh'
@@ -3085,10 +3087,8 @@ SRC=0957 && EXP=253 && OPTS="--checks=division" RUN_ERR
 # --checks=division: minimum of 'i8' divided by -1
 SRC=0958 && EXP=253 && OPTS="--checks=division" RUN_ERR
 
-if [[ $MACHINE == x86_64 ]]; then
-    # --checks=division: minimum of 'i64' divided by -1, a trap of the hardware
-    SRC=0959 && EXP=253 && OPTS="--checks=division" RUN_ERR
-fi
+# --checks=division: minimum of 'i64' divided by -1, a trap of the hardware
+if [[ $MACHINE == x86_64 ]]; then SRC=0959 && EXP=253 && OPTS="--checks=division" RUN_ERR; fi
 
 # --checks=division,line: zero divisor with the line
 SRC=0960 && EXP=253 && OPTS="--checks=division,line" RUN_ERR
@@ -3598,11 +3598,8 @@ SRC=1114 && COMPERR
 # a count from a call that copies within an array from a run-time start, with
 # the overlap check the copy is a loop at run time; x86: the inner copy needs
 # 'rsi', which the outer copy holds
-if [[ $MACHINE == x86_64 ]]; then
-    SRC=1115 && OPTS="--checks=noub" COMPERR
-else
-    SRC=1115 && EXP=0 && OPTS="--vars=0x40000 --checks=noub" RUN
-fi
+if [[ $MACHINE == x86_64 ]]; then SRC=1115 && OPTS="--checks=noub" COMPERR; fi
+if [[ $MACHINE != x86_64 ]]; then SRC=1115 && EXP=0 && OPTS="--vars=0x40000 --checks=noub" RUN; fi
 
 # a keyword is not a variable name, 'else = 7' after an 'if' would be read as
 # its 'else'
@@ -3630,9 +3627,7 @@ SRC=1122 && EXP=6 && OPTS="--vars=0x40000 --checks=noub,line" RUN
 
 # the checked multiply on rv32i changes 'a4', which the deep sum holds; x86_64
 # has too few registers for the sum
-if [[ $MACHINE != x86_64 ]]; then
-    SRC=1123 && EXP=11 && OPTS="--vars=0x40000 --checks=overflow" RUN
-fi
+if [[ $MACHINE != x86_64 ]]; then SRC=1123 && EXP=11 && OPTS="--vars=0x40000 --checks=overflow" RUN; fi
 
 # a token made only of utf-8 continuation bytes is reported with a caret
 SRC=1124 && COMPERR
@@ -4831,9 +4826,7 @@ SRC=1507 && EXP=236 && RUN
 
 # a far frame address of a noinline call is lowered through a scratch
 # register that is not the register of the receiver address
-if [[ $MACHINE == x86_64 ]]; then
-    SRC=1508 && EXP=6 && OPTS="--vars=0x100000000" RUN
-fi
+if [[ $MACHINE == x86_64 ]]; then SRC=1508 && EXP=6 && OPTS="--vars=0x100000000" RUN; fi
 
 # unary operators without a value are not an array size
 SRC=1509 && COMPERR
