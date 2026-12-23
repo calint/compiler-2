@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 709 (2026-12-23, bug hunt: registers near exhaustion;
+    design: the target-independent backend and the driver; a check of every
+    script against its header)
+    => design: 'machine::zero_padding' took the type that its operand has;
+       'parse_checks' kept the enabled checks in a list though only the
+       disabled ones wait for the end; no listing changes
+    => bug hunt: no wrong result and no leak; 1190 generated programs with 0
+       to 26 registers held, 75000 compiles, 14900 runs on three targets; a
+       register taken for an index that the destination could hold is in
+       'etc/todo.txt' (section 2)
+    => scripts: 'run.sh --help' compiled the help into the tracked 'prog.s',
+       it prints it now; 'fuzz-night.sh' repeated a round that could not
+       start (a missing tool, a failed build) until its stop time and ended
+       with 0, it stops with the reason; 'fuzz-ub.sh --mutants' counted a
+       compiler that always fails as caught, only a program that had to
+       panic and ran on counts; README.md said that 'test-all.sh' runs every
+       test
+    round not clean (clean count 0)
 [x] easy: round 708 (2026-12-23, bug hunt: storage shared under two names;
     design: calls; newcomer walk of a round-robin scheduler on x86_64 and
     rv32i-qemu and of the comments of 'machine.hpp' and 'assembler.hpp')

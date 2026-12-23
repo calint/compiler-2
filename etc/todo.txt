@@ -2060,6 +2060,18 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 2. machine operations: fewer instructions, largest gain first
 --------------------------------------------------------------------------------
+[ ] medium: (round 709, hunt of register pressure) a value loaded into a
+    register takes a second register for its run-time index, though the
+    destination holds nothing yet: nested indexes take one register a level,
+    so 'p = a[ix[k]]' inside ten 'foo' loops on x86_64 is rejected ("out of
+    scratch registers") where 'p = a[k]' is accepted; rv32i loses one of 28
+    levels. 'stmt_identifier::compile' calls 'operand_of' without 'dst', so
+    'path_address::indexed_element' always allocates. proposed: pass a
+    scratch 'dst' down through 'lea_request' as the index register
+    => not done: one more meaning of a register in the path walk (a fold may
+       not take it as the base while it holds the index) and new register
+       names in many listings for programs with ten nested loops; it probably
+       saves no instruction; not measured
 [ ] easy: (round 630, a walk of initializer lists) rv32i 'copy_constant'
     loads the label and copies it before the loop ('la t0, str.N' then
     'mv t2, t0'); the loop could step the register of 'la'; 32 instructions

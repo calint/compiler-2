@@ -12,6 +12,8 @@ SRC=prog.baz
 IMAGE=
 for arg in "$@"; do
     case "$arg" in
+    # these print to the terminal, there is nothing to run
+    -h | --help | --version) exec ./baz "$arg" ;;
     --target=*) TARGET="${arg#--target=}" ;;
     --bin=*) IMAGE="${arg#--bin=}" ;;
     -*) ;;

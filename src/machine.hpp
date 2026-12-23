@@ -1688,12 +1688,11 @@ class machine {
         return target_.variables_base_register;
     }
 
-    // the padding of the instance 'dst' of 'dst_type', zeroed gap by gap or,
-    // above the count of gaps of the target, as the whole instance; the
-    // fields are written over the zeroes after
-    auto zero_padding(const emit_site site, const operand& dst,
-                      const type& dst_type) -> void {
-
+    // the padding of the instance 'dst', zeroed gap by gap or, above the count
+    // of gaps of the target, as the whole instance; the fields are written
+    // over the zeroes after
+    auto zero_padding(const emit_site site, const operand& dst) -> void {
+        const type& dst_type{dst.type_ref()};
         const size_t max_gap_count{target_.max_padding_gaps_zeroed_one_by_one};
 
         const std::vector<padding_gap> gaps{

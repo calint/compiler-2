@@ -31,10 +31,12 @@ trap 'rm -rf -- "$FUZZ_FINDINGS"' EXIT
 trap 'exit 130' INT TERM HUP
 # check turned off, scenario that must catch it, number of programs
 while read -r checks scenario count; do
-    # caught only by a mismatch, a fuzzer that fails otherwise caught nothing
+    # caught only by a program that had to panic and ran on, a compiler or a
+    # fuzzer that fails otherwise caught nothing
     output=$(FUZZ_CHECKS="noub,$checks" ./fuzz-ub.py "$count" 1 "$scenario" \
         2>&1) || true
-    if printf '%s\n' "$output" | grep -q '^MISMATCH '; then
+    if printf '%s\n' "$output" |
+        grep -qE "^MISMATCH .*: expected \('panic', .*, got (exit|panic|signal|cpu-error|timeout) "; then
         echo "caught: $checks ($scenario)"
     else
         echo "not caught: $checks ($scenario)"

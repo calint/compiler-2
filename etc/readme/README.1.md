@@ -175,8 +175,9 @@ the binary image itself.
   [`qa/coverage/cases.sh`](qa/coverage/cases.sh) on one target (also `rv32i`,
   `rv32i-qemu`, `rv32i-fpga`; one run at a time, they share files) and
   `qa/coverage/test-cli.sh` the command line;
-  [`qa/coverage/test-all.sh`](qa/coverage/test-all.sh) runs every test on
-  every target with a coverage and sanitizer build that replaces `./baz` and
+  [`qa/coverage/test-all.sh`](qa/coverage/test-all.sh) runs the cases on
+  every target and the other suites, except the long far jumps (see its
+  header), with a coverage and sanitizer build that replaces `./baz` and
   is many times slower, coverage report in `qa/coverage/report/`
 * neovim (lazyvim, see [`etc/nvim/tree-sitter-baz/`](etc/nvim/tree-sitter-baz/))
   with syntax highlighting and lsp (symbols, go to definition, rename,

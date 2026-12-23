@@ -707,7 +707,7 @@ struct call_site {
 
         machine& x{tc.machine()};
 
-        x.zero_padding({tk, tc.indent()}, dst.operand(), dst.type_ref());
+        x.zero_padding({tk, tc.indent()}, dst.operand());
     }
 
     //
