@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 704 (2026-12-23, bug hunt: input, output and 'exit' in the
+    middle of computation, the compiler under the sanitizers; design: whole
+    values and the built-ins on memory; newcomer walk of a JSON validator in
+    two files on x86_64 and rv32i)
+    => walk: the tutorial did not say that 'break' and 'continue' act on a
+       'foo'; the example of the 'compile_toc' comment on the capacity check
+       named 'self', which has no storage in a noinline body
+    => design: 'expr_any::plan_writes' chose between a given count and the
+       length of its own shape, every caller now gives the length of the
+       destination ('dst_count'); a conversion of a 'bool' had a case of its
+       own, which is the widening case with "not wider than the target";
+       only the listing of test 7100 changes, '-i8(b)' is computed in the
+       register, 4 instructions fewer on rv32i
+    => bug hunt: no defect; 7500 generated programs with input, output,
+       sectors and 'exit' inside expressions against a model on four
+       targets, 31000 compiles of the tests and 100000 mutants under the
+       sanitizers
+    round not clean (clean count 0)
 [x] easy: round 703 (2026-12-23, bug hunt: literals, zero filling and whole
     values; design: definitions and includes; newcomer walk of a generic
     hash map counting words on x86_64 and rv32i-fpga)

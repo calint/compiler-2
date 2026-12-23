@@ -225,24 +225,11 @@ class stmt_builtin_convert final : public statement {
 
         argument().compile(tc, destination::of_register(wide).as_wrapping());
 
-        // a 'bool' is not negated, e.g. the '-' of '-i8(b)' applies
-        // to the copy
-        if (scratch_type.is_bool()) {
-            x.copy_value({tok(), tc.indent()}, target.operand(), wide);
-
-            // the ops apply to the copy with the register free
-            held.free();
-
-            uops.compile(x, tc.indent(), target.operand(), uops_check);
-
-            return;
-        }
-
-        // a narrower register widens in place first, so the ops apply
-        // at the width of the target, e.g. the '-' of '-i16(g(v))' of
-        // an 'i8' -128 gives 128
+        // a register no wider than the target gets the type of the target
+        // first, so the ops apply at its width, e.g. the '-' of '-i16(g(v))'
+        // of an 'i8' -128 gives 128, and never to a 'bool'
         if (not uops.is_empty() and
-            scratch_type.is_narrower_than(target.type_ref())) {
+            not scratch_type.is_wider_than(target.type_ref())) {
 
             const operand widened{
                 x.register_view(wide, target.type_ref()),

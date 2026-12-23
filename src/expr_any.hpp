@@ -452,19 +452,14 @@ class expr_any final : public statement {
         return is_array() and std::holds_alternative<single_value>(form_);
     }
 
-    // appends the steps that write the value at 'at'; 'unsized_count' is the
-    // size of an unsized destination, e.g. a parameter 's[]', empty when it
-    // is not known, only where the code is discarded ('discarded_array_len'),
-    // then the elements after the literal are not written
+    // appends the steps that write the value at 'at'; 'dst_count' is the
+    // length of an array destination, e.g. the one a call gave a parameter
+    // 's[]', empty when it is not known, only where the code is discarded
+    // ('discarded_array_len'), then the elements after the literal are not
+    // written
     auto plan_writes(const toc& tc, const part_location& at,
-                     const std::optional<size_t> unsized_count,
+                     const std::optional<size_t> dst_count,
                      write_plan& plan) const -> void {
-
-        // empty when the size is not known
-        const std::optional<size_t> dst_count{
-            dst_shape_.is_length_unknown() ? unsized_count
-                                           : dst_shape_.length(),
-        };
 
         // the parse checked that the source of an array copy is an array,
         // its length is checked here
@@ -780,7 +775,7 @@ class expr_any final : public statement {
             });
 
             // at the element, not at the array start, e.g. for a call
-            // element; no unsized count since an element is not an array
+            // element; no length since an element is not an array
             listed.plan_writes(tc, at.element(i), std::nullopt, plan);
         }
     }

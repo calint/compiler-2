@@ -3088,9 +3088,9 @@ struct usage_statistics {
 
 // the context of the compile, made after the parse: the declarations are
 // placed, a comment tells where each is stored, and the storage capacity is
-// checked, e.g. a parameter 'self' of a type larger than the vars section
-// holds an address once the body is compiled; it holds what only the compile
-// has:
+// checked; not at the parse, where a parameter has no placement yet: one of a
+// type larger than the vars section takes only an address in a noinline body;
+// it holds what only the compile has:
 //
 //   program        'emitted_bodies', 'checked_bodies', 'usage'
 //   tables         'data', 'layout'

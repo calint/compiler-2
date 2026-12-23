@@ -312,7 +312,9 @@ func arrays() {
     #   'e': the current element
     #   'i': the index starting at 0
     #   'n': the constant size of the array
-    # in the body they hide a variable of the same name defined outside it
+    # in the body they hide a variable of the same name defined outside it;
+    # 'continue' goes to the next element and 'break' leaves the 'foo', which
+    # is the innermost loop for them
 
     foo primes {
         e = i + n
