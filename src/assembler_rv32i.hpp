@@ -76,7 +76,6 @@ class assembler_rv32i final : public assembler {
         bnez,
         bltz,
         bgez,
-        bgtz,
         ecall,
         ebreak,
         li,
@@ -105,11 +104,6 @@ class assembler_rv32i final : public assembler {
         std::string symbol;
         // a symbol subtracted from 'symbol', e.g. a frame size from 'vars.end'
         std::string subtracted;
-
-        [[nodiscard]] auto is_same(const immediate& other) const -> bool {
-            return number == other.number and symbol == other.symbol and
-                   subtracted == other.subtracted;
-        }
     };
 
     // starts the comment of a line, the text before it is code
@@ -153,8 +147,6 @@ class assembler_rv32i final : public assembler {
         // opcode and function bits, the base instruction's for pseudos; zero
         // for 'li', 'la', 'j' and 'call', which expand to other instructions
         uint32_t encoding{};
-        // pseudo branches such as 'bgtz' swap the base branch's operands
-        bool swapped{};
     };
 
     static constexpr size_t op_count_{std::to_underlying(op::ret) + 1};
@@ -401,12 +393,6 @@ class assembler_rv32i final : public assembler {
               const std::string_view target) -> void {
 
         branch_zero(indent, op::bgez, rs, target);
-    }
-
-    auto bgtz(const size_t indent, const std::string_view rs,
-              const std::string_view target) -> void {
-
-        branch_zero(indent, op::bgtz, rs, target);
     }
 
     auto bltu(const size_t indent, const std::string_view rs1,
@@ -1016,7 +1002,7 @@ class assembler_rv32i final : public assembler {
         return stored->code == op::sw and loaded->code == op::lw and
                stored->rs1 != zero_register_ and stored->rs1 == loaded->rs1 and
                stored->rs2 == loaded->rd and
-               stored->value.is_same(loaded->value);
+               stored->value.number == loaded->value.number;
     }
 
     // a set instruction leaves no flags
@@ -1201,8 +1187,8 @@ class assembler_rv32i final : public assembler {
 
         if (reach_form == jump_reach::branch) {
             return {
-                branch_word(taken->code, taken->rs1, taken->rs2,
-                            target - address),
+                encode_branch(info(taken->code).encoding, taken->rs1,
+                              taken->rs2, target - address),
             };
         }
 
@@ -1210,8 +1196,8 @@ class assembler_rv32i final : public assembler {
 
         // the inverted branch skips the jump that follows it
         std::vector<uint32_t> words{
-            branch_word(inverted, taken->rs1, taken->rs2,
-                        static_cast<int64_t>(l.code_size)),
+            encode_branch(info(inverted).encoding, taken->rs1, taken->rs2,
+                          static_cast<int64_t>(l.code_size)),
         };
 
         const int64_t jump_address{
@@ -1544,20 +1530,6 @@ class assembler_rv32i final : public assembler {
         });
     }
 
-    // 'first' and 'second' as written, pseudos such as 'bgtz' swap them
-    [[nodiscard]] static auto branch_word(const op code, const uint8_t first,
-                                          const uint8_t second,
-                                          const int64_t offset) -> uint32_t {
-
-        const op_info& details{info(code)};
-
-        if (details.swapped) {
-            return encode_branch(details.encoding, second, first, offset);
-        }
-
-        return encode_branch(details.encoding, first, second, offset);
-    }
-
     // the forms whose only effect is writing register 'rd', e.g. a load or
     // an 'add'
     [[nodiscard]] static auto computes(const form operands) -> bool {
@@ -1671,19 +1643,18 @@ class assembler_rv32i final : public assembler {
         };
 
         if (operands == form::jump) {
-            return {encode_jal(zero_register_, distance)};
+            return {encode_jal(distance)};
         }
 
         if (operands == form::call) {
             return pc_relative(jalr_encoding_, ins.rd, ins.rd, distance);
         }
 
-        return {branch_word(ins.code, ins.rs1, ins.rs2, distance)};
+        return {encode_branch(details.encoding, ins.rs1, ins.rs2, distance)};
     }
 
-    [[nodiscard]] static auto encode_jal(const uint8_t rd, const int64_t offset)
-        -> uint32_t {
-
+    // a jump that keeps no return address, its link register is 'zero'
+    [[nodiscard]] static auto encode_jal(const int64_t offset) -> uint32_t {
         assert(fits(offset, jal_min_, jal_max_) and offset % 2 == 0);
 
         const uint32_t bits{static_cast<uint32_t>(offset)};
@@ -1692,8 +1663,7 @@ class assembler_rv32i final : public assembler {
         const uint32_t imm_11{((bits >> 11U) & 1U) << 20U};
         const uint32_t imm_19_12{((bits >> 12U) & 0xffU) << 12U};
 
-        return jal_encoding_ | imm_20 | imm_10_1 | imm_11 | imm_19_12 |
-               register_fields(rd, zero_register_, zero_register_);
+        return jal_encoding_ | imm_20 | imm_10_1 | imm_11 | imm_19_12;
     }
 
     [[nodiscard]] static auto encode_store(const uint32_t encoding,
@@ -1848,12 +1818,11 @@ class assembler_rv32i final : public assembler {
         // one row of the table
         constexpr auto row{
             [](const std::string_view mnemonic, const form operands,
-               const uint32_t encoding, const bool swapped = false) -> op_info {
+               const uint32_t encoding) -> op_info {
                 return {
                     .mnemonic{mnemonic},
                     .operands{operands},
                     .encoding{encoding},
-                    .swapped{swapped},
                 };
             },
         };
@@ -1898,7 +1867,6 @@ class assembler_rv32i final : public assembler {
                 row("bnez", form::branch_zero, 0x1063),
                 row("bltz", form::branch_zero, 0x4063),
                 row("bgez", form::branch_zero, 0x5063),
-                row("bgtz", form::branch_zero, 0x4063, true),
                 row("ecall", form::none, 0x73),
                 row("ebreak", form::none, 0x100073),
                 row("li", form::load_immediate, 0),
@@ -2007,7 +1975,7 @@ class assembler_rv32i final : public assembler {
     // a 'j' to the label right after the landing, then the restore
     [[nodiscard]] static auto landing_words() -> std::vector<uint32_t> {
         return {
-            encode_jal(zero_register_, landing_size_bytes_),
+            encode_jal(landing_size_bytes_),
             encode_immediate(info(op::lw).encoding, borrowed_register_,
                              stack_pointer_register_, borrowed_slot_offset_),
         };
@@ -2083,7 +2051,7 @@ class assembler_rv32i final : public assembler {
             return borrowed_jump(distance);
         }
 
-        return {encode_jal(zero_register_, distance)};
+        return {encode_jal(distance)};
     }
 
     [[nodiscard]] static auto number_of(const std::string_view name)

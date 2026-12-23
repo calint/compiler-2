@@ -1,6 +1,25 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 701 (2026-12-23, bug hunt: how functions become code;
+    design: the rv32i backend and its output; newcomer walk of a
+    recursive-descent calculator on x86_64 and rv32i-qemu)
+    => design: 'bgtz' was the only branch that swaps its operands; its one
+       use is 'blt zero, x' (the same machine code), so 'op::bgtz',
+       'op_info::swapped' and 'branch_word' are gone; also removed:
+       'immediate::is_same' (its caller compares numbers), the register
+       parameter of 'encode_jal' (always 'zero'), the second access start
+       of the estimate in 'store_bytes' (implied by the first), the word
+       size test in 'register_needs_extension' (implied) and a second
+       'operation_scope' in 'store_constant_result'; the listings differ
+       only in 'bgtz x' being 'blt zero, x', the images are equal
+    => walk: a comment on how a 'bool' is loaded and the meaning of
+       ''and' inverted' in the README of 'etc/docs'; two messages are in
+       'etc/todo.txt' (round 597 item, 9 and 10)
+    => bug hunt: no defect; 2000 generated call graphs of up to 9
+       functions against a model by reference and by copy, 106000 compiles
+       inlined, 'noinline' and mixed on two targets, 78 hand programs
+    round not clean (clean count 0)
 [x] easy: round 700 (2026-12-23, bug hunt: '--checks', each check alone
     and in subsets; design: the undefined-behavior analysis ('ub_*.hpp',
     'access_path.hpp', 'decouple.hpp'); newcomer walk of an LZ77

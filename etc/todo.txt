@@ -608,6 +608,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
     7. '[]{a, b}' of two 'point' says "expected type 'i64', got 'point'"
        without naming 'point[]{...}'
     8. '2.' at the end of a line reads the next line as a field
+    9. (round 701) 'if a => x' and 'if a =< x' say "expected '=='" at the
+       '=', which gives 'a == > x'; "'=>' is not an operator, use '>='" would
+       name the fix ('expr_bool::assert_no_lone_operator_char')
+    10. (round 701) 'f(&p)' says "expected '{' to begin a value of type
+       'point'" and 'a = &a' "expected a constant, a name or a call"; '!',
+       '&&' and '||' name the baz form, '&' does not
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;

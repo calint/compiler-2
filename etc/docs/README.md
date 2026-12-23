@@ -393,7 +393,8 @@ src: operand           an operand read as stored; 'with unary ops', 'negated
                        operand', 'folded constant', 'expression' how else
 ? a < b                a condition, then each element at its 'cmp' label;
                        'shorthand' an operand alone, compared with 0,
-                       ''and' inverted' an element whose branch is inverted
+                       ''and' inverted' an element of an 'or' list under a
+                       'not', an 'and' of the negated elements
 copy field 'x'         a part of an instance literal
 zero padding: 4 B      the bytes no field writes; 'zero remaining fields
                        and padding', 'zero remaining elements' likewise

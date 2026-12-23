@@ -837,12 +837,9 @@ class machine_rv32i : public machine {
 
         // the copy is estimated with the alignment 'width', so its parts can
         // be narrower than the stored immediates
-        const std::array<access_start, 2> estimated_starts{
-            access_start{
-                .alignment{width},
-                .phase{},
-            },
-            dst_start,
+        const access_start estimated_start{
+            .alignment{width},
+            .phase{},
         };
 
         // note: estimated with the word parts of the copy below, a copy inside
@@ -851,7 +848,7 @@ class machine_rv32i : public machine {
         //       and an unrolled copy)
 
         const size_t copy_part_count{
-            aligned_parts(bytes.size(), estimated_starts).size(),
+            aligned_parts(bytes.size(), std::span{&estimated_start, 1}).size(),
         };
 
         if (are_immediates_smaller(parts, bytes.size(), copy_part_count)) {
@@ -2383,7 +2380,8 @@ class machine_rv32i : public machine {
         if (is_add) {
             assembler_.bltz(site.indent, src.register_name(), below.reference);
         } else {
-            assembler_.bgtz(site.indent, src.register_name(), below.reference);
+            assembler_.branch(site.indent, op::blt, "zero", src.register_name(),
+                              below.reference);
         }
 
         assembler_.branch(site.indent, op::bge, left.register_name(),
@@ -2688,7 +2686,7 @@ class machine_rv32i : public machine {
                          const operand& value) -> void {
 
         // note: no conversion makes a 'bool', a 'bool' register is only
-        //       loaded from a 'bool' with 'lbu'
+        //       filled from a 'bool', which has its width
 
         assert(not dst_type.is_bool());
 
@@ -3289,8 +3287,6 @@ class machine_rv32i : public machine {
     // 'constant' is already truncated and extended to the type of 'dst'
     auto store_constant_result(const emit_site site, const operand& dst,
                                const int32_t constant) -> void {
-
-        const operation_scope scope{*this, dst};
 
         const operand address{
             dst.is_memory() ? lower_address(site, dst) : operand{},
@@ -4357,8 +4353,7 @@ class machine_rv32i : public machine {
         const size_t dst_size_bytes{dst_type.size_bytes()};
         const size_t src_size_bytes{src.type_ref().size_bytes()};
 
-        return dst_size_bytes < word_size_bytes_ and
-               src_size_bytes > dst_size_bytes;
+        return src_size_bytes > dst_size_bytes;
     }
 
     // the aligned stack area 'save_call_registers' allocates for 'count'
