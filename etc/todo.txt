@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 689, hunt of constant folding) without the overflow
+    check, 'r = -K0' with 'let K0 = -32768' and 'r = - -32768' are rejected
+    ("constant '-K0' does not fit 'i16'") while 'r = -(-32768)' is accepted
+    and wraps: a unary minus folds into an untyped constant, a parenthesized
+    list is an operation at the width of 'r'; under 'noub' all three are
+    rejected, so no result differs, only acceptance
 [ ] easy: (round 686, hunt of malformed programs) 'exit(1 . 5)' or a
     '1.' and '5' on two lines says "'1.5' has a fraction" at the '5', a
     text not in the source ('stmt_identifier::field_of' joins the two

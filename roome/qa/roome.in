@@ -45,6 +45,7 @@ on gem
 s y
 s z
 g gem w
+rn lobby
 rn 999999999999999999999999999999999 back
 help
 sdw 1000 hello from roome

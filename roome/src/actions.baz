@@ -21,7 +21,6 @@ dat str_go_where = "go where\n"
 dat str_no_such_exit = "cannot go there\n"
 dat str_home = "home"
 dat str_arrived_from = "arrived from "
-dat str_room_full = "that place is full\n"
 
 func action_go(eid, tz mut tokenizer) {
     if not tz.next_or_say(str_go_where) return
@@ -39,11 +38,6 @@ func action_go(eid, tz mut tokenizer) {
     # move entity
     let link = rooms.array[cur_room_id].links.array[found_ix]
     let to_room_id = link.to
-
-    if rooms.array[to_room_id].entities.is_full() {
-        out.print_all(str_room_full)
-        return
-    }
 
     entities.array[eid].room_id = to_room_id
 
@@ -75,12 +69,6 @@ func action_go(eid, tz mut tokenizer) {
     )
 
     notify_room(to_room_id, eid, message_event, arrived_text)
-}
-
-func find_or_add_link_name(tz tokenizer) res {
-    let link_name = tz.token<name>()
-
-    res = link_names.find_or_add(link_name)
 }
 
 dat str_what_name = "what name\n"
@@ -119,11 +107,15 @@ func action_new_room(eid, tz mut tokenizer) {
         return
     }
 
-    let link_name_id = find_or_add_link_name(tz)
+    # note: both names are read before either is added, a missing name adds
+    #       none
+    let link_name = tz.token<name>()
 
     if not tz.next_name_or_say(str_what_exit_name_back) return
 
-    let link_name_back_id = find_or_add_link_name(tz)
+    let link_name_back = tz.token<name>()
+    let link_name_id = link_names.find_or_add(link_name)
+    let link_name_back_id = link_names.find_or_add(link_name_back)
 
     let new_room_id = rooms.reserve()
 
@@ -172,7 +164,8 @@ func action_new_entity(eid, tz mut tokenizer) {
 
     let room_id = entities.array[eid].room_id
 
-    if entities.is_full() or rooms.array[room_id].entities.is_full() {
+    # note: a room lists at most every entity, its list holds more
+    if entities.is_full() {
         out.print_all(str_no_room_for_entity)
         return
     }

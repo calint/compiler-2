@@ -455,15 +455,24 @@ u r in roome
 u c me, key
 exits: none, office
 todo: find an exit
-w > rn 999999999999999999999999999999999 back
+w > rn lobby
 
-name too long
+what is exit name back to this room
 --
 
 u r in study
 a pleasant location
 exits: roome
-u > help
+u > rn 999999999999999999999999999999999 back
+
+name too long
+--
+
+u r in roome
+u c w, key
+exits: none, office
+todo: find an exit
+me > help
 
   help: this message
   go to: go <exit>
@@ -484,62 +493,53 @@ u > help
 --
 
 u r in roome
-u c w, key
+u c me, key
 exits: none, office
 todo: find an exit
-me > sdw 1000 hello from roome
+w > sdw 1000 hello from roome
 
 sector written
 --
 
-u r in roome
-u c me, key
-exits: none, office
-todo: find an exit
-w > sdr 1000
+u r in study
+a pleasant location
+exits: roome
+u > sdr 1000
 
 hello from roome
 --
 
-u r in study
-a pleasant location
-exits: roome
-u > sdw 1001
+u r in roome
+u c w, key
+exits: none, office
+todo: find an exit
+me > sdw 1001
 
 sector written
 --
 
 u r in roome
-u c w, key
-exits: none, office
-todo: find an exit
-me > sdr 1001
-
-
---
-
-u r in roome
 u c me, key
 exits: none, office
 todo: find an exit
-w > sdw
+w > sdr 1001
 
-which sector
+
 --
 
 u r in study
 a pleasant location
 exits: roome
-u > sdr x1
+u > sdw
 
-not an integer
+which sector
 --
 
 u r in roome
 u c w, key
 exits: none, office
 todo: find an exit
-me > sdr 1234567890
+me > sdr x1
 
 not an integer
 --
@@ -548,5 +548,13 @@ u r in roome
 u c me, key
 exits: none, office
 todo: find an exit
-w > go home
+w > sdr 1234567890
+
+not an integer
+--
+
+u r in study
+a pleasant location
+exits: roome
+u > go home
 

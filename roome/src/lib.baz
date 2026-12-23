@@ -328,7 +328,6 @@ func tokenizer.token<T type>() res T {
 # the token becomes the rest of the line without leading spaces
 func mut tokenizer.to_end() {
     self.skip_whitespace()
-    self.start = self.end
     self.end = self.string.len
 }
 

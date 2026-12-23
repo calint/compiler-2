@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 689 (2026-12-23, bug hunt: constant folding; design:
+    the driver and its options; a check of roome and the fpga emulator
+    against their comments and docs)
+    => bug hunt: no defect; 400 hand-written programs against twins with
+       variables and '--nopt', 48000 programs of 'fuzz-exprs.py', 61000
+       runs of a twin fuzzer of typed and untyped 'let', inlined calls with
+       constant arguments; an acceptance difference of a unary minus on an
+       untyped constant is in 'etc/todo.txt'
+    => design: nothing to change; each option is checked once, each build
+       step has one owner, the help matches the code
+    => roome: 'rn NAME' without the name back added 'NAME' to 'link_names'
+       before failing, 125 such lines filled it for the session; both names
+       are now read before either is added and 'find_or_add_link_name' is
+       inlined; the room full checks of 'go' and 'ne' could not be true (a
+       room lists at most the 32 entities, its list holds 128) and were
+       removed with 'str_room_full'; 'tokenizer.to_end' set 'start' that
+       'skip_whitespace' had set; 'roome.in' has an 'rn' without the name
+       back
 [x] easy: round 688 (2026-12-23, bug hunt: x86_64 under register
     pressure and fixed registers; design: identifiers and access paths;
     a check of the fuzz, perf and other scripts against their headers)
