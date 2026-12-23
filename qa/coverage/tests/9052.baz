@@ -1,0 +1,7 @@
+# a value in the braces of a built-in type is reported, not that the
+# destination gives the type
+func main() {
+    var x = i8(1)
+    x = i8{5}
+    exit(x)
+}

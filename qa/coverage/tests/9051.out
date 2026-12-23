@@ -1,0 +1,4 @@
+
+9051.baz:5:14: '{}' is a whole value, an operator cannot follow it
+    x = i8{} + 1
+             ^

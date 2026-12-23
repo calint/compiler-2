@@ -1838,6 +1838,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        or roome puts it on the next line; rejected: an error for the
        ambiguity (forbids a block after a declaration), '{}' required before
        a block (against the omitted '{}' style), no bare blocks (a feature)
+    => round 697: rounds 676-678 made a built-in type take a '{}' only when
+       it touches the type ('is_brace_at_type'), so 'var p = i8 {}' is a
+       declaration and a block while 'var p = point {1, 2}' is a literal and
+       'var p = i8' before a block on the next line compiles; the fix above
+       would give user types and arrays the same rule (need approval)
 [p] easy: low priority: 'source_files::contains' compares a path with every
     loaded file by 'std::filesystem::equivalent' (two stats each), so 2000
     included files take 2.8 s against 0.15 s before round 116 (round 117

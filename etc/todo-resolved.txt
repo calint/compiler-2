@@ -1,6 +1,20 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 697 (2026-12-23, bug hunt: '--versions' and noinline
+    frames; design: expression parsing; a walk of the rv32i target files)
+    => bug hunt: no defect; four targets, four version modes and '--nopt',
+       images against llvm on all 2817 tests in 16 builds, frame and stack
+       limits by bisection, register reports against the listings, the
+       versions and frames fuzzers
+    => design: 'parse_type_as_zero' reported "the type 'i8' is known here,
+       write '{}'" before reading the braces, so 'x = i8{} + 1' was told to
+       write '{} + 1', which is rejected too; the braces are read and
+       checked first, as 'throw_known_literal_type' does for instances
+       and arrays; tests 9051, 9052; the touching rule of a built-in
+       type's '{}' against the next-line rule of user types is noted on
+       the item of a block after a declaration (need approval)
+    => walk: nothing to change
 [x] easy: round 696 (2026-12-23, bug hunt: malformed programs; design:
     the type system; a walk of 'expr_arith.hpp' and 'constant_arith.hpp')
     => bug hunt: no defect; 200 hand cases of files, characters,

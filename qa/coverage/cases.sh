@@ -9160,3 +9160,8 @@ SRC=9049 && EXP=3 && DIFFNOPT
 # x86_64: a record copy past 2 GiB lowers its address with the registers of
 # 'rep movsb' not yet reserved
 if [[ $MACHINE == x86_64 ]]; then SRC=9050 && EXP=67 && OPTS="--vars=0x100000000" RUN; fi
+
+# the zero braces of a built-in type are read before the destination type is
+# reported
+SRC=9051 && COMPERR
+SRC=9052 && COMPERR

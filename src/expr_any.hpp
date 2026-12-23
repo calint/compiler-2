@@ -1203,10 +1203,6 @@ class expr_any final : public statement {
         // its type like any other value
         assert_names_type(tc, tk, tp);
 
-        if (typing == literal_typing::from_destination) {
-            throw_known_type(tk, tp.name(), "{}");
-        }
-
         // e.g. 'var x = i8{}'
         std::optional<token> open_brace_tk;
         std::optional<token> close_brace_tk;
@@ -1221,6 +1217,13 @@ class expr_any final : public statement {
                                  tk.text()));
 
             assert_zero_braces_end(tz);
+        }
+
+        // note: after the braces, so an operator after them is reported
+        //       instead, as by 'throw_known_literal_type'
+
+        if (typing == literal_typing::from_destination) {
+            throw_known_type(tk, tp.name(), "{}");
         }
 
         return expr_arith{
