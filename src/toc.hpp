@@ -2302,10 +2302,10 @@ struct toc_tables final {
 // 'compile_toc' and what both phases run, e.g. 'fold' or the declarations of
 // a function body, takes this base, which holds what both phases do
 //
-//   both           'add_var' and 'add_const' (placed and commented only by
-//                  'compile_toc'), 'add_generic_const', 'resolve_declared',
-//                  'storage_of', 'use_at', 'overflow_check' without a
-//                  destination
+//   both           'add_var' and 'add_const' (the name checked only by
+//                  'parse_toc', placed and commented only by 'compile_toc'),
+//                  'add_generic_const', 'resolve_declared', 'storage_of',
+//                  'use_at', 'overflow_check' without a destination
 //   tables         'builtins', 'checks', 'funcs', 'machine', 'scopes'
 //
 // the tables are read through these const accessors, a change goes through a
@@ -2404,13 +2404,12 @@ class toc {
     explicit toc(toc_tables& tables_in) : tables_{tables_in} {}
 
     // the declaration that both phases make, the declared constant is in the
-    // innermost scope
+    // innermost scope; the parse checked the name, the compile declares the
+    // same names
     auto declare_const(const token& src_loc_tk, const std::string_view name,
                        const folded_value& constant) -> void {
 
         toc_tables& t{tables()};
-
-        t.definitions.assert_name_free(src_loc_tk, "constant", name);
 
         t.scopes.back().add_const(name, {
                                             .src_loc_tk{src_loc_tk},
@@ -2419,24 +2418,12 @@ class toc {
     }
 
     // the declaration that both phases make, the declared variable is in the
-    // innermost scope
+    // innermost scope; the parse checked the name, the compile declares the
+    // same names
     [[nodiscard]] auto declare_var(const var_info& var, const var_kind kind)
         -> var_info& {
 
         toc_tables& t{tables()};
-
-        // note: the names of a signature are told apart where it is read
-        //       ('syntax_list::read', 'assert_result_not_named_like_param'), a
-        //       parameter may hide a constant of the generic instance in its
-        //       function scope
-
-        if (kind == var_kind::param or kind == var_kind::result) {
-            assert(t.scopes.back().find_var(var.name) == nullptr);
-        } else {
-            t.definitions.assert_name_free(var.src_loc_tk, "variable",
-                                           var.name);
-        }
-
         return t.scopes.back().add_var(var, kind);
     }
 
@@ -2613,17 +2600,35 @@ class parse_toc final : public toc {
     auto add_const(const token& src_loc_tk, const std::string_view name,
                    const folded_value& constant) -> void final {
 
+        toc_tables& t{tables()};
+
+        t.definitions.assert_name_free(src_loc_tk, "constant", name);
+
         declare_const(src_loc_tk, name, constant);
 
-        tables().scopes.record_if_global(name);
+        t.scopes.record_if_global(name);
     }
 
     // the name only; a variable in storage is placed by the compile; a
     // global is seen after its definition, see 'definition_order'
     auto add_var(const var_info& var, const var_kind kind) -> void final {
+        toc_tables& t{tables()};
+
+        // note: the names of a signature are told apart where it is read
+        //       ('syntax_list::read', 'assert_result_not_named_like_param'), a
+        //       parameter may hide a constant of the generic instance in its
+        //       function scope
+
+        if (kind == var_kind::param or kind == var_kind::result) {
+            assert(t.scopes.back().find_var(var.name) == nullptr);
+        } else {
+            t.definitions.assert_name_free(var.src_loc_tk, "variable",
+                                           var.name);
+        }
+
         std::ignore = declare_var(var, kind);
 
-        tables().scopes.record_if_global(var.name);
+        t.scopes.record_if_global(var.name);
     }
 
     //

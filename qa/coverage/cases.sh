@@ -9160,3 +9160,6 @@ SRC=9047 && COMPERR
 
 # a comment quoting a label leaves the jumps to it optimized
 SRC=9048 && EXP=3 && DIFFNOPT
+
+# a string constant quoting a label leaves the jumps to it optimized
+SRC=9049 && EXP=3 && DIFFNOPT

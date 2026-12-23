@@ -1,0 +1,22 @@
+35c35
+<         bne t0, t1, if.9.9.end
+---
+>         beq t0, t1, loop.8.5.end
+38d37
+<         j if.9.9.code
+41d39
+<             j loop.8.5.end
+68d65
+<     j .Lbaz_exit
+89c86
+< #   removed jumps to next code: 0
+---
+> #   removed jumps to next code: 2
+92c89
+< # inverted branches over jumps: 0
+---
+> # inverted branches over jumps: 1
+101c98
+< #                 instructions: 20
+---
+> #                 instructions: 17

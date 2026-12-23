@@ -273,6 +273,7 @@ class assembler_x86_64 final : public assembler {
         const std::string text{escaped_text(bytes, "\"`", "\\x{:02x}")};
 
         add_data(std::format("db `{}`", text));
+        mark_names_no_label();
     }
 
     auto zero_data(const size_t size_bytes) -> void override {

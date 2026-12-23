@@ -343,6 +343,8 @@ class assembler_rv32i final : public assembler {
                             .element_size_bytes{1},
                             .values{std::move(values)},
                         });
+
+        mark_names_no_label();
     }
 
     auto zero_data(const size_t size_bytes) -> void override {

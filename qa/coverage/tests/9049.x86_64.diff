@@ -1,0 +1,21 @@
+31,32c31
+<         jne if.9.9.end
+<         jmp if.9.9.code
+---
+>         je loop.8.5.end
+35d33
+<             jmp loop.8.5.end
+58d55
+<     jmp baz_exit
+79c76
+< ;   removed jumps to next code: 0
+---
+> ;   removed jumps to next code: 2
+82c79
+< ; inverted branches over jumps: 0
+---
+> ; inverted branches over jumps: 1
+91c88
+< ;                 instructions: 15
+---
+> ;                 instructions: 12

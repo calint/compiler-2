@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 683 (2026-12-23, bug hunt: version choices and the jump
+    optimizations; design: name resolution and scopes; a check of README
+    chapters 2 to 4 against the code)
+    => bug hunt: a string that quoted a label kept it referenced, as a
+       comment did before round 682: 'dat d = "if.9.9.code"' or a string
+       constant left a 'jmp'; the flag is 'names_no_label', set through
+       'mark_names_no_label' by 'add_comment' and by both targets'
+       'string_data' (panic messages, file names and string constants);
+       test 9049; the rv32i diffs of 9048, whose string is a constant
+       under the checks, are now optimized too; 'test-versions.sh' and
+       both far-jump tests pass; 320 generated programs in every
+       '--versions' setting with and without '--nopt'
+    => design: both phases checked a declared name free, only the parse
+       can fail it (instrumented over 6336 compiles); the checks moved
+       into 'parse_toc::add_var' and 'parse_toc::add_const', the shared
+       'declare_var' and 'declare_const' only add the name
+    => README check: nothing wrong in chapters 2 to 4
 [x] easy: round 682 (2026-12-23, bug hunt: shared storage at calls and
     evaluation order; design: the listing and the reports; a check of
     README chapters 5 to 7 against the code)

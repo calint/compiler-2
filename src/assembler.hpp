@@ -121,8 +121,8 @@ class assembler {
         // the section the line is in
         section which{};
         bool removed{};
-        // a comment names no label, whatever its text quotes
-        bool is_comment{};
+        // a comment or a string names no label, whatever its text quotes
+        bool names_no_label{};
         // index of the target's structured form of the line
         std::optional<size_t> record;
     };
@@ -438,7 +438,7 @@ class assembler {
     // 'text' is the whole line, marker included
     auto add_comment(std::string text) -> void {
         add_text(std::move(text));
-        current_lines().back().is_comment = true;
+        mark_names_no_label();
     }
 
     // a line of data, 'record' the target's form of it; the passes take a line
@@ -480,7 +480,7 @@ class assembler {
             .code_size{code_size},
             .which{current_section_},
             .removed{},
-            .is_comment{},
+            .names_no_label{},
             .record{record},
         });
     }
@@ -528,6 +528,12 @@ class assembler {
     // the line just added calls the label 'target'
     auto mark_call(const std::string_view target) -> void {
         current_lines().back().call_target = target;
+    }
+
+    // the line added last is text, e.g. a comment or a string, so a label
+    // it quotes keeps no reference
+    auto mark_names_no_label() -> void {
+        current_lines().back().names_no_label = true;
     }
 
     //
@@ -702,7 +708,7 @@ class assembler {
         std::unordered_set<std::string_view> named;
         for (const line& l : lines_) {
             // a label line names only its own label
-            if (l.jump or not l.label.empty() or l.is_comment) {
+            if (l.jump or not l.label.empty() or l.names_no_label) {
                 continue;
             }
 

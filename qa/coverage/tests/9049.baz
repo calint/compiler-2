@@ -1,0 +1,15 @@
+# a string constant quoting a label leaves the jumps to it optimized: the
+# data of 'd' names the label of the 'if', its 'break' is still an inverted
+# branch
+dat d = "if.9.9.code"
+
+func main() {
+    var i = 0
+    loop {
+        if i == 3 {
+            break
+        }
+        i = i + 1
+    }
+    exit(i + d[0] - 105)
+}
