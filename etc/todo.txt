@@ -1683,6 +1683,13 @@ is the test 'qa/coverage/tests/NNNN.baz'
     ('toc.hpp') keeps one call token; the index of the requesting body would
     let 'stmt_def_func::with_call_frame_on_error' add the chain (the inlined
     calls around a request would need a frame list taken at request time)
+[ ] easy: (end of round 711, 'fuzz-all.sh 1 711') 'fuzz-mutate.py' reports
+    "compiler-hang" for a program whose nested choices double the compile
+    time, the documented cost of '--versions=nested' and 'last' (5.2 of the
+    manual): index 12847 of seed 711 drops the 'noinline' of 'sum' in test
+    6220, ten inlined calls of ten additions each; 13, 107 and 890 ms at 2,
+    3 and 4 calls, 5 ms with the default. proposed: a timeout with one of
+    these options counts only when the default choice times out too
 [ ] easy: (round 634, hunt of the jump optimizations) compile time of
     inlined functions that call each other in conditions: a generated
     program of 3820 lines ('f3' calls 'f2' calls 'f1' calls 'f0', 368 call
