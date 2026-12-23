@@ -151,8 +151,7 @@ class constant_parser final {
     [[nodiscard]] static auto is_character_literal(const std::string_view str)
         -> bool {
 
-        return str.size() >= 2 and str.starts_with('\'') and
-               str.ends_with('\'');
+        return str.starts_with('\'');
     }
 
     [[noreturn]] static auto throw_not_one_byte(const token& literal_tk)

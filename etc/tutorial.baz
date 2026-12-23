@@ -389,6 +389,9 @@ func reading() {
     # takes the same optional count and start index as 'write'; the count is
     # in elements and the result in bytes, the same for an 'i8' array, and
     # 'write' returns the bytes it wrote
+    # a read may give fewer than the count, e.g. one line of a terminal (always
+    # at most one on the bare-metal targets), so a fixed amount is read in a
+    # 'loop' that adds up the results and passes the sum as the start index
     # 'main' does not call this function because it waits for input
 }
 
@@ -750,6 +753,8 @@ func noinline factorial(n) res {
 # on bare metal); an inlined function may call itself only when constant
 # arguments end the recursion within 64 calls and no more than 4096 calls
 # are inlined inside one, which a function calling itself twice reaches fast
+# a method can be 'noinline' too, the word comes before 'mut' and the type:
+# 'func noinline mut point.move(dx, dy)'
 # a call follows the same rules as an inlined call, for types and for
 # arguments that share storage (aliasing, see 'checks')
 # an inlined call keeps the registers its caller holds, so a chain of inlined

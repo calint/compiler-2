@@ -619,6 +619,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        mistake is assigning to a call, one without a result gets
        "unexpected '='"; needs a look at the next token in
        'assert_call_place'
+    12. (round 711) 'loop k < 3 {' says "expected '=' for assignment or '('
+       for function call after 'k'", 'loop true {' "expected a statement"
+       and 'loop (k < 3) {' "unexpected '('"; "'loop' takes no condition,
+       leave it with 'if ... break'" names the fix; needs a look ahead,
+       'loop if a break' is valid
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;
