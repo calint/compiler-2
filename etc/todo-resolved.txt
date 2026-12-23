@@ -1,6 +1,20 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 708 (2026-12-23, bug hunt: storage shared under two names;
+    design: calls; newcomer walk of a round-robin scheduler on x86_64 and
+    rv32i-qemu and of the comments of 'machine.hpp' and 'assembler.hpp')
+    => walk: 'h = i32 b' said "the type 'i32' is known here, write '{}'",
+       which does not lead to the conversion that is meant; a type without
+       braces names both, '{}' and 'i32(...)'; test 9058; two comments of
+       'machine.hpp'
+    => design: nothing to change
+    => bug hunt: no wrong result and no wrong verdict; 14159 generated
+       programs with a model by value and by reference that predicts the
+       verdict and the message; an order error caused by a constructor
+       named its type ("the call of 'pt'"), the effects of a call carry the
+       name of the callee now; tests 9059, 9060
+    round not clean (clean count 0)
 [x] easy: round 707 (2026-12-23, bug hunt: the output passes, the versions
     and far code; design: the parse layer and the control-flow statements;
     a check of chapters 4, 6, 7, 8 and 9 of the manual)

@@ -2790,7 +2790,7 @@ class stmt_call final : public statement {
 
         for (const body_uses::global_use& u : callee_uses.globals()) {
             visitor({
-                .call_tk{tok()},
+                .call_tk{callee_name_token()},
                 .name{u.storage.root.name},
                 .storage{u.storage},
                 .is_write{u.is_written},
@@ -2827,7 +2827,7 @@ class stmt_call final : public statement {
 
         if (is_call_in_own_body(tc)) {
             visitor({
-                .call_tk{tok()},
+                .call_tk{callee_name_token()},
                 .name{name},
                 .storage{target},
                 .is_write{
@@ -2845,7 +2845,7 @@ class stmt_call final : public statement {
             }
 
             visitor({
-                .call_tk{tok()},
+                .call_tk{callee_name_token()},
                 .name{name},
                 .storage{target.extended_by(u.path)},
                 .is_write{u.is_written},

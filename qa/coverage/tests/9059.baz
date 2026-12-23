@@ -1,0 +1,18 @@
+# a global written by a constructor in a later argument, the error names the
+# constructor and not its type
+type pt { x, y }
+
+var g = pt{1, 2}
+
+func pt.mk(v) self {
+    g.x = 9
+    self = {v, v}
+}
+
+func f(u, q pt) res {
+    res = u + q.x
+}
+
+func main() {
+    exit(f(g.x, pt.mk(3)))
+}

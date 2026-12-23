@@ -1,0 +1,4 @@
+
+9059.baz:17:12: 'g.x' may be written by the call of 'mk' in a later argument, use a temporary variable
+    exit(f(g.x, pt.mk(3)))
+           ^

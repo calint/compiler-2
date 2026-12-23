@@ -1,0 +1,15 @@
+# a constructor in a literal reads the destination that is written in parts,
+# the error is at the constructor and names it
+type pt { x, y }
+type two { n, p pt }
+
+var t = two{1, {2, 3}}
+
+func pt.rt() self {
+    self = {t.n, 0}
+}
+
+func main() {
+    t = {1, pt.rt()}
+    exit(t.p.x)
+}

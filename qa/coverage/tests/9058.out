@@ -1,0 +1,4 @@
+
+9058.baz:6:9: the type 'i32' is known here, write '{}' for its zero value or 'i32(...)' to convert
+    h = i32 b
+        ^~~

@@ -9178,3 +9178,10 @@ SRC=9056 && COMPERR
 # the calls inlined in an argument count apart from those of the call it is
 # for, see 8532
 SRC=9057 && EXP=4 && RUN
+
+# a type alone where the destination gives it, meant as a conversion
+SRC=9058 && COMPERR
+
+# an order error caused by a constructor names the constructor
+SRC=9059 && COMPERR
+SRC=9060 && COMPERR

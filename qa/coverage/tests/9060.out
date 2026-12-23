@@ -1,0 +1,4 @@
+
+9060.baz:13:16: the call of 'rt' reaches 't', which has been written in the same statement, use a temporary variable
+    t = {1, pt.rt()}
+               ^~

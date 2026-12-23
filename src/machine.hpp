@@ -1381,7 +1381,8 @@ class machine {
     // other than 'source', e.g. running out of registers, is not kept, when
     // the first does its error is thrown. each version starts from the
     // state before it, the state of the kept one remains; true when the first
-    // is kept, 'compile_toc::emit_most_efficient' keeps its peaks.
+    // is kept, by which 'compile_toc::emit_most_efficient' keeps its
+    // 'compile_state' and constants.
     // inside a version or a dry run only the first is emitted, so nested
     // choices compile code twice, not twice per level, unless
     // '--versions=nested' or 'last', which runs the code of every second
@@ -1947,7 +1948,7 @@ class machine {
     }
 
     // the first register in the scratch order of the backend that is free or
-    // in 'reusable', none when no one is
+    // in 'reusable', none when there is no such register
     [[nodiscard]] auto
     first_free_scratch_register(const uint32_t reusable = 0) const
         -> std::optional<std::string_view> {

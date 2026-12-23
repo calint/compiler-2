@@ -1,4 +1,4 @@
 
-8164.baz:5:7: the type 'int' is known here, write '{}'
+8164.baz:5:7: the type 'int' is known here, write '{}' for its zero value or 'int(...)' to convert
     x[int] = 2
       ^~~

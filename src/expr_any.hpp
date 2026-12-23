@@ -1218,6 +1218,17 @@ class expr_any final : public statement {
         //       instead, as by 'throw_known_literal_type'
 
         if (typing == literal_typing::from_destination) {
+            // e.g. 'x = i32 y', a conversion without its parentheses
+            if (not open_brace_tk and not tp.is_bool()) {
+                const std::string conversion{std::format("{}(...)", tp.name())};
+
+                throw compile_error{
+                    tk,
+                    std::format("the type {} is known here, write '{{}}' "
+                                "for its zero value or {} to convert",
+                                in_quotes(tp.name()), in_quotes(conversion))};
+            }
+
             throw_known_type(tk, tp.name(), "{}");
         }
 

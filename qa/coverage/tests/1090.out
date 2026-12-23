@@ -1,4 +1,4 @@
 
-1090.baz:5:9: the type 'i8' is known here, write '{}'
+1090.baz:5:9: the type 'i8' is known here, write '{}' for its zero value or 'i8(...)' to convert
     n = i8
         ^~
