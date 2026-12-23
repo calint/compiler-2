@@ -261,13 +261,14 @@ time. The run-time result never depends on inlining.
    calls ('program::check_function_bodies', 'stmt_def_func::check_body'), in
    a dry run, like a noinline body. 'main' and a noinline body without array
    parameters need no such check: they take nothing from a call and were
-   checked as they were emitted. So adding a call cannot make a rejected function accepted.
-   Generic instances are checked like any function.
+   checked as they were emitted. So adding a call cannot make a rejected
+   function accepted. Generic instances are checked like any function.
 2. What a body lacks without a call is the arguments and the length of an
    unsized array parameter:
    1. a rule that needs the length is left to the calls: 's[7]' is
-      accepted, 's[-1]' is not; the 'n' of a 'foo' over such a parameter is
-      a read-only variable, not a constant (2199 to 2201)
+      accepted, 's[-1]' is not, nor a constant index whose element ends
+      past the storage the target addresses (2199 to 2201); the 'n' of a
+      'foo' over such a parameter is a read-only variable, not a constant
    2. where an inlined recursion ends may depend on the arguments, so in
       the check a limit of the compile ends the recursion instead of
       rejecting the function ('inline_call::check_recursion'). A recursion

@@ -164,7 +164,8 @@ the binary image itself.
   easiest to the most difficult concepts
   * generics, type aliases, the zero value `{}`, `let` and `foo arr, count`
     are explained there; inside `foo` the names `e`, `i` and `n` hide outer
-    names and cannot be declared in its body
+    names and cannot be declared at the top of its body, a nested block may
+    hide them
 * tests: after `./make.sh -O3 build`,
   `qa/coverage/test-coverage.sh --target=x86_64 run` runs the cases of
   [`qa/coverage/cases.sh`](qa/coverage/cases.sh) on one target (also `rv32i`,

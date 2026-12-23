@@ -1,6 +1,19 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 680 (2026-12-23, bug hunt: 'read', 'write' and 'exit'
+    on the four targets; design: calls; newcomer walk of a bit set and a
+    sieve with 'foo' and run-time shifts on rv32i-qemu and x86_64)
+    => bug hunt: no defect; counts and starts at every edge, element
+       types of 2 to 12 bytes, buffers in fields of elements, results as
+       indexes, descriptors and exit codes on the four targets with and
+       without checks; a model fuzzer, 640 seeds in 8 combinations
+    => design: nothing to change; each rule of a call has one owner
+    => newcomer walk: README 1.5 put the tests of a constant index past
+       the storage the target addresses (2199 to 2201) after the 'n' of
+       a 'foo', the clause they test is back; 'README.md' said 'e', 'i'
+       and 'n' cannot be declared in a 'foo' body, only its top block
+       rejects them
 [x] easy: round 679 (2026-12-23, bug hunt: methods and 'mut'
     parameters together; design: arithmetic in the front end; newcomer
     walk of a ring buffer in an included file with globals initialized
