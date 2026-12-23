@@ -216,7 +216,7 @@ struct func_head {
 
         // e.g. 'func tokenizer.to<T type>()' or 'func text.to<T type>()'
         if (not head.open_paren_tk and tz.peek_char_after_whitespace() == '<') {
-            head.type_params = read_type_params(tc, tz);
+            head.type_params = read_type_params(tc, tz, head.name_tk);
             head.open_paren_tk = tz.accept_char_token('(');
         }
 
@@ -357,11 +357,21 @@ struct func_head {
     }
 
     // e.g. '<T type, U type>', a generic function has type parameters only
-    [[nodiscard]] static auto read_type_params(const parse_toc& tc,
-                                               tokenizer& tz)
+    [[nodiscard]] static auto
+    read_type_params(const parse_toc& tc, tokenizer& tz, const token& name_tk)
         -> std::vector<generic_param> {
 
         std::vector<generic_param> params{generic_param::parse(tz)};
+
+        // e.g. 'func list<T type>.add(x T)', a method sees the parameters of
+        // its type
+        if (tz.peek_char_after_whitespace() == '.') {
+            throw compile_error{
+                params.front().name_tk,
+                std::format("a method names its type without the generic "
+                            "parameters, write '{}.' before its name",
+                            name_tk.text())};
+        }
 
         for (const generic_param& param : params) {
             // the name first, the kind is suggested with it
@@ -1173,8 +1183,7 @@ class stmt_def_func final : public statement {
             return;
         }
 
-        set_type(result_->type_tk ? tc.get_type_or_throw(*result_->type_tk)
-                                  : tc.builtins().default_type());
+        set_type(tc.get_type_or_default(result_->type_tk));
     }
 
     // '(parameters) [result]', then the calls after it know the function

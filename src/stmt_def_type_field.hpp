@@ -47,8 +47,7 @@ class stmt_def_type_field final : public statement {
                                             in_quotes(type_name_tk.text()))};
         }
 
-        set_type(type_tk_ ? tc.get_type_or_throw(*type_tk_)
-                          : tc.builtins().default_type());
+        set_type(tc.get_type_or_default(type_tk_));
 
         const std::optional<token> open_bracket_tk{tz.accept_char_token('[')};
 

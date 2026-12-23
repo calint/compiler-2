@@ -225,8 +225,7 @@ class stmt_def_func_param final : public statement {
     stmt_def_func_param(const parse_toc& tc, const syntax& tokens)
         : statement{tokens.name_tk}, syntax_{tokens} {
 
-        set_type(syntax_.type_tk ? tc.get_type_or_throw(*syntax_.type_tk)
-                                 : tc.builtins().default_type());
+        set_type(tc.get_type_or_default(syntax_.type_tk));
     }
 
     // the implicit 'self' ('stmt_def_func::add_self_param'), 'mut_tk' that of

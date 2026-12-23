@@ -1,0 +1,9 @@
+# a method of a generic type does not repeat the parameters of the type
+
+type list<T type, cap> { items T[cap], count }
+
+func list<T type, cap>.size() res {
+    res = self.count
+}
+
+func main() {}

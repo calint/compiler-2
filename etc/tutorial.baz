@@ -804,7 +804,8 @@ func mut buffer.add(v) {
 func buffer.is_full() res bool {
     res = self.count == capacity
 }
-# a method is made for every instance and sees its constants
+# a method is made for every instance and sees its constants, the parameters
+# are not repeated after the name of the type
 
 func make<T type>(n) res T {
     res.items = {}

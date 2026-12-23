@@ -9171,3 +9171,6 @@ SRC=9052 && COMPERR
 SRC=9053 && COMPERR
 SRC=9054 && COMPERR
 SRC=9055 && EXP=7 && RUN
+
+# the parameters of a generic type repeated in the head of its method
+SRC=9056 && COMPERR

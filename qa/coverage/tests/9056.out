@@ -1,0 +1,4 @@
+
+9056.baz:5:11: a method names its type without the generic parameters, write 'list.' before its name
+func list<T type, cap>.size() res {
+          ^

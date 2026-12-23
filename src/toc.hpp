@@ -2451,7 +2451,8 @@ class toc {
 //                  'assert_name_before_type',
 //                  'assert_valid_unqualified_name', 'assert_valid_name',
 //                  'constant_value_of', 'get_func_or_throw',
-//                  'get_type_or_throw', 'is_func', 'type_param_named'
+//                  'get_type_or_default', 'get_type_or_throw', 'is_func',
+//                  'type_param_named'
 //   body uses      'record_use', 'record_result_passed_as_mut'
 //   source         'parse_nesting_scope', 'source_of', 'where'
 class parse_toc final : public toc {
@@ -2529,11 +2530,12 @@ class parse_toc final : public toc {
         parse_toc& tc_;
         definition_order::instance_scope visible_;
         // the constants are in a block of their own
-        std::optional<scope_entry> constants_block_;
+        scope_entry constants_block_;
 
       public:
         generic_scope(parse_toc& tc, const size_t definition)
-            : tc_{tc}, visible_{tc.tables().order, definition} {
+            : tc_{tc}, visible_{tc.tables().order, definition},
+              constants_block_{tc, scope::block()} {
 
             tc_.tables().types.enter_params();
         }
@@ -2543,11 +2545,7 @@ class parse_toc final : public toc {
         auto operator=(const generic_scope&) -> generic_scope& = delete;
         auto operator=(generic_scope&&) -> generic_scope& = delete;
 
-        ~generic_scope() {
-            // note: the block is left before the parameters, in reverse order
-            constants_block_.reset();
-            tc_.tables().types.exit_params();
-        }
+        ~generic_scope() { tc_.tables().types.exit_params(); }
 
         // an argument is located at its parameter
         auto add_args(const std::span<const generic_arg> args) -> void {
@@ -2555,7 +2553,7 @@ class parse_toc final : public toc {
                 if (arg.is_type()) {
                     tc_.tables().types.add_param(arg.param_tk, arg.type_ref());
                 } else {
-                    add_const(arg);
+                    tc_.add_generic_const(arg);
                 }
             }
         }
@@ -2578,15 +2576,6 @@ class parse_toc final : public toc {
                     tc_.tables().types.add_param(arg.param_tk, arg.type_ref());
                 }
             }
-        }
-
-      private:
-        auto add_const(const generic_arg& arg) -> void {
-            if (not constants_block_) {
-                constants_block_.emplace(tc_, scope::block());
-            }
-
-            tc_.add_generic_const(arg);
         }
     };
 
@@ -2861,6 +2850,16 @@ class parse_toc final : public toc {
 
         throw compile_error{
             src_loc_tk, std::format("function {} not found", in_quotes(name))};
+    }
+
+    // the type of a field, a parameter or a result as written, the default
+    // type when none is
+    [[nodiscard]] auto
+    get_type_or_default(const std::optional<token>& type_tk) const
+        -> const type& {
+
+        return type_tk ? get_type_or_throw(*type_tk)
+                       : builtins().default_type();
     }
 
     // a type a value can have on this target: not 'void', no built-in wider

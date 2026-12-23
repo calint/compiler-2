@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 703 (2026-12-23, bug hunt: literals, zero filling and whole
+    values; design: definitions and includes; newcomer walk of a generic
+    hash map counting words on x86_64 and rv32i-fpga)
+    => design: 'generic_scope' entered its block of constants at the first
+       constant (an optional, 'add_const' and a rule on the order of
+       leaving); it is always entered, an empty block declares nothing;
+       "no written type is the default type" of results, parameters and
+       fields is one function, 'parse_toc::get_type_or_default'; no listing
+       changes
+    => walk: 'func list<T type, cap>.size()' was told to write 'cap type',
+       which gave "expected '(' after function name"; it says that a method
+       names its type without the parameters; test 9056; a line in the
+       tutorial
+    => bug hunt: no defect; 14100 generated programs of nested literals over
+       storage filled with garbage against a value model, 1981 programs of
+       sizes 1 to 5000 B at every offset, the order inside literals in 24
+       builds
+    round not clean (clean count 0)
 [x] easy: round 702 (2026-12-23, bug hunt: programs that mix all widths,
     generics, methods, input and files; design: the x86_64 backend and its
     output; a maintainer's walk adding a built-in 'min' to a copy)
