@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 693 (2026-12-23, bug hunt: booleans and conditions;
+    design: calls and argument binding; a check of README chapters 1 to 3)
+    => bug hunt: no defect; 2080 generated programs against a model on 12
+       builds each, rv32i-fpga, side effects in folded and skipped
+       operands, long chains past the branch reach
+    => design: the widened result destination kept in the alias checks is
+       in 'etc/todo.txt' for approval, with the case against it
+    => README 1.6: an error for running out of registers adds the tables
+       taken at the failure, not the peak
+[x] easy: round 692 (2026-12-23, bug hunt: generics; design: definite
+    assignment; a walk of the class and file headers of 'src')
+    => bug hunt: no defect; 60 programs on three builds, deduction, nested
+       and renamed instances, visibility, frames, misuse batteries, 1600
+       mutants of the generic tests; two positions of call errors are in
+       'etc/todo.txt'
+    => design: nothing to change; each merge and check is decided once,
+       the state is minimal; an inlined 'exit' in the argument of 'exit'
+       added to the round 636 note
+    => headers: nothing to change; 662 quoted names and 69 qualified ones
+       exist, the member maps and README chapters 6 and 7 match
+    round clean: no change (clean count 1)
 [x] easy: round 691 (2026-12-23, bug hunt: built-ins other than the
     arithmetic; design: register allocation and holding; a walk of the
     compile error messages)

@@ -350,7 +350,8 @@ calls of functions with   the most registers a call saves
 a body of their own
 ```
 
-An error for running out of registers adds the first two tables
+An error for running out of registers adds the first two tables taken at
+the failure, the first titled 'register use at the failure'
 ('machine::register_error').
 
 #### 1.6.1 Reading a listing

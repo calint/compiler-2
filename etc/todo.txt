@@ -10,6 +10,25 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[p] easy: (round 693, design of calls) need approval: the result
+    destination is a reference of the alias checks also when the call
+    widens its result, where the body writes a register (inline) or a
+    temporary (noinline) and 'dst' only after the call: 'w = f(w)' with
+    'func f(a mut i64) res i32', 'g = f(5)' with 'f' writing 'g' and test
+    3552 'v = int(-half(v))' are rejected without a possible clash
+    => proposed: in 'assert_no_shared_storage' add the destination only
+       when 'not call_site::result_type_differs(dst, callee())'; measured
+       on 2815 tests on x86_64 and rv32i: only 3552 changes (error to exit
+       251), no listing changes
+    => against: today one rule, "a destination may not be an argument or
+       a global the call writes", holds whatever the types; with the change
+       'w = f(w)' is accepted or rejected by the result type of 'f', a rule
+       a reader must learn; kept until decided
+[ ] easy: (round 692, hunt of generics) two positions of call errors:
+    1. the "called from" frame of a statement or method call has no quoted
+       call text and a one-character caret, a value call gets 'f(x)'
+    2. 'f<i8>>(x)' says "expected '(' after function name" at 'f', not at
+       the second '>'
 [ ] easy: (round 691, walk of the error messages) an argument of a record
     or 'bool' type that mismatches its parameter says "expected type 'point',
     got 'other'" without the parameter, an integer one says "expected type
@@ -1601,6 +1620,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
        target ('exit(card(7))' with 'card' calling 'sector_write': "register
        rdi/a0 is always used by the operation"); a noinline 'card' or the
        value in a variable first compiles
+    => round 692: also an inlined function that calls 'exit' in a branch,
+       'exit(f(true))' with 'f' holding 'if c { exit(2) }' on x86_64
 [ ] easy: user decision (round 293 ZK): x86_64 'zero' and 'copy_block'
     of a value that is not small always take 'rep' ('takes_rep_form'), so
     'p = {}' or 'p = q' of a 200-byte record is rejected when 'rax'/'rsi'
