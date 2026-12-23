@@ -1,6 +1,19 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 696 (2026-12-23, bug hunt: malformed programs; design:
+    the type system; a walk of 'expr_arith.hpp' and 'constant_arith.hpp')
+    => bug hunt: no defect; 200 hand cases of files, characters,
+       truncation, includes, 374000 mutants of the tests on the release
+       and asan builds, every error single with its position
+    => design: nothing to change; size, alignment, sameness and fit to the
+       target are decided once; three marginal nits dropped
+    => walk: the 'step::op' comment said a first step takes 'first_op',
+       after pass 1 a subtracted element may lead ('2 - b - 2'); the test
+       "the list ends with merged added constants" was written in
+       'lead_with_constant' and 'compile_without_trailing_addend', now
+       'arith_steps::has_trailing_addend'; 'is_regroupable' is private, its
+       callers are inside 'arith_steps'; no listing changes
 [x] easy: round 695 (2026-12-23, bug hunt: global storage; design: the
     emitted run-time checks; a walk of the tokenizer files)
     => bug hunt: no defect; dat contents and layout, far offsets on both

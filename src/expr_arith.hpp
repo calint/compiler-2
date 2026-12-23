@@ -47,7 +47,9 @@ class arith_steps final {
     // an operation of a list: an element, or merged constants when 'element'
     // is null
     struct step {
-        // a first step takes 'expr_arith::first_op', e.g. 'assign' in 'a / 2'
+        // 'make_steps' gives a first step 'expr_arith::first_op', e.g.
+        // 'assign' in 'a / 2'; after pass 1 a subtracted element may lead,
+        // e.g. '2 - b - 2'
         arithmetic_operator op{arithmetic_operator::assign};
         const statement* element{};
         std::optional<int64_t> value; // set when the step is a constant
@@ -61,6 +63,15 @@ class arith_steps final {
     // statics
     //
 
+    // the list ends with constants merged into one added value, e.g. the
+    // '+ 8' of 'a + 3 + 5'
+    [[nodiscard]] static auto
+    has_trailing_addend(const std::span<const step> steps) -> bool {
+
+        const step& last{steps.back()};
+        return is_merged(last) and last.op == arithmetic_operator::add;
+    }
+
     // '+' or '-'
     [[nodiscard]] static auto is_additive(const arithmetic_operator op)
         -> bool {
@@ -71,15 +82,6 @@ class arith_steps final {
 
     [[nodiscard]] static auto is_merged(const step& s) -> bool {
         return s.element == nullptr;
-    }
-
-    // the constants of a run of the operator can be merged and moved to the
-    // end of the run, '-' is the add of a negated value; not '/', '%' and
-    // shifts, whose operands have fixed roles
-    [[nodiscard]] static auto is_regroupable(const arithmetic_operator op)
-        -> bool {
-
-        return is_binary(op) and traits_of(op).is_regroupable;
     }
 
     // the passes in order
@@ -118,6 +120,15 @@ class arith_steps final {
         merged.folded_source += s.folded_source;
     }
 
+    // the constants of a run of the operator can be merged and moved to the
+    // end of the run, '-' is the add of a negated value; not '/', '%' and
+    // shifts, whose operands have fixed roles
+    [[nodiscard]] static auto is_regroupable(const arithmetic_operator op)
+        -> bool {
+
+        return is_binary(op) and traits_of(op).is_regroupable;
+    }
+
     // pass 3: a subtracted or negated first element needs a negation so the
     // merged constant of an additive list leads instead, a zero constant adds
     // nothing so negating in place is shorter
@@ -126,11 +137,8 @@ class arith_steps final {
     //   '- b + 0'  =>  '- b + 0' from '2 - b - 2'
     static auto lead_with_constant(std::vector<step>& steps) -> void {
         const step& first{steps.front()};
-        const step& last{steps.back()};
 
-        if (not is_merged(last) or last.op != arithmetic_operator::add or
-            last.value == 0) {
-
+        if (not has_trailing_addend(steps) or steps.back().value == 0) {
             return;
         }
 
@@ -702,11 +710,7 @@ class expr_arith final : public statement {
 
         const std::vector<step> steps{plan_steps(tc, dst)};
 
-        const step& last{steps.back()};
-
-        if (not arith_steps::is_merged(last) or
-            last.op != arithmetic_operator::add) {
-
+        if (not arith_steps::has_trailing_addend(steps)) {
             return std::nullopt;
         }
 
@@ -719,7 +723,7 @@ class expr_arith final : public statement {
 
         compile_steps(tc, dst, leading);
 
-        return last.value;
+        return steps.back().value;
     }
 
     // one element without a unary op of its own, which parentheses would not
