@@ -10,6 +10,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 695, hunt of global storage) two small outputs:
+    1. a field initialized with '""' ('rec{1, "", {}}') emits an empty
+       'db ``' or '.ascii ""' line; it assembles and runs
+    2. 'var x' without '=' reports the error at the start of the next line
 [p] easy: (round 693, design of calls) need approval: the result
     destination is a reference of the alias checks also when the call
     widens its result, where the body writes a register (inline) or a

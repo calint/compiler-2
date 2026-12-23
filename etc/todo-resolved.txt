@@ -1,6 +1,15 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 695 (2026-12-23, bug hunt: global storage; design: the
+    emitted run-time checks; a walk of the tokenizer files)
+    => bug hunt: no defect; dat contents and layout, far offsets on both
+       targets, read-only 'let' in every write form, '--vars' at its
+       limits, four targets; two small outputs are in 'etc/todo.txt'
+    => design: nothing to change; when a check is emitted, its handler and
+       its line are decided once in 'machine'
+    => walk: 'tokenizer::expect_char_token' tested 'not tk' in two 'if's;
+       it returns the token first, then throws; no listing changes
 [x] easy: round 694 (2026-12-23, bug hunt: shifts and conversions;
     design: the assembler output layer; a check of README chapters 4 to 9)
     => bug hunt: no defect; 10000 generated programs against a model on

@@ -150,15 +150,15 @@ class tokenizer final {
 
         const std::optional<token> tk{accept_char_token(ch)};
 
-        if (not tk and peek_char_after_whitespace() == ';') {
+        if (tk) {
+            return *tk;
+        }
+
+        if (peek_char_after_whitespace() == ';') {
             throw compile_error{*this, std::string{unused_semicolon_message}};
         }
 
-        if (not tk) {
-            throw compile_error{*this, std::string{message}};
-        }
-
-        return *tk;
+        throw compile_error{*this, std::string{message}};
     }
 
     // a '=' follows that does not start a '==', e.g. the '=' of 'x = 1' but
