@@ -1639,30 +1639,29 @@ class storage_layout final {
                                 used_vars_size_bytes());
     }
 
-    // a local starts after the storage in use of the nearest scope with a
-    // frame and of the scopes inside it, any other variable after the
-    // variables in use, counted from 'vars'
+    // after the storage in use of the nearest scope with a frame and of the
+    // scopes inside it, without a frame after that of every scope
     [[nodiscard]] auto next_storage_location() const -> storage_location {
         const std::vector<scope>& scopes{scopes_.get().all()};
-        size_t local_size_bytes{};
+        size_t used_size_bytes{};
 
         for (size_t i{scopes.size()}; i != 0; --i) {
             const scope& scp{scopes.at(i - 1)};
 
-            local_size_bytes = sum_storage_size(
-                local_size_bytes, scp.allocated_storage_size_bytes());
+            used_size_bytes = sum_storage_size(
+                used_size_bytes, scp.allocated_storage_size_bytes());
 
             if (scp.has_frame()) {
                 return {
                     .is_in_frame{true},
-                    .next_offset_bytes{local_size_bytes},
+                    .next_offset_bytes{used_size_bytes},
                 };
             }
         }
 
         return {
             .is_in_frame{},
-            .next_offset_bytes{used_vars_size_bytes()},
+            .next_offset_bytes{used_size_bytes},
         };
     }
 
@@ -3711,28 +3710,23 @@ class compile_toc final : public toc {
             text += std::format("[{}]", *length);
         }
 
-        // the iterator 'e' is memory at its register, the counter 'i' is the
-        // register, e.g. 'e: i8 (@ [r15])' and 'i: i64 (r14)'
-        const std::optional<operand> reg{register_of(var.placement)};
-
         ::machine& x{machine()};
 
-        if (reg) {
-            const bool is_at_register{
-                std::holds_alternative<at_address_register>(var.placement),
-            };
-
-            const std::string place{
-                is_at_register ? std::format("@ [{}]", reg->register_name())
-                               : reg->register_name(),
-            };
-
-            x.comment({src_loc_tk, indent_}, "{} ({})", text, place);
+        // e.g. the counter 'i' of a 'foo', 'i: i64 (r14)'
+        if (name_info.is_register()) {
+            x.comment({src_loc_tk, indent_}, "{} ({})", text,
+                      name_info.operand().register_name());
 
             return;
         }
 
         const std::string address{name_info.operand().address_text()};
+
+        // e.g. the element 'e' of a 'foo', 'e: i8 (@ [r15])'
+        if (std::holds_alternative<at_address_register>(var.placement)) {
+            x.comment({src_loc_tk, indent_}, "{} (@ [{}])", text, address);
+            return;
+        }
 
         // the slot holds the address of the variable, e.g. a parameter of a
         // noinline body

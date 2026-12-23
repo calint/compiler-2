@@ -9174,3 +9174,7 @@ SRC=9055 && EXP=7 && RUN
 
 # the parameters of a generic type repeated in the head of its method
 SRC=9056 && COMPERR
+
+# the calls inlined in an argument count apart from those of the call it is
+# for, see 8532
+SRC=9057 && EXP=4 && RUN

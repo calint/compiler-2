@@ -119,27 +119,6 @@ using var_placement =
     return stored != nullptr and stored->holds_address;
 }
 
-// the register of a variable in a register or at one, none in storage
-[[nodiscard]] inline auto register_of(const var_placement& placement)
-    -> std::optional<operand> {
-
-    if (const at_address_register* const pointed{
-            std::get_if<at_address_register>(&placement),
-        }) {
-
-        return pointed->reg;
-    }
-
-    if (const in_value_register* const in_register{
-            std::get_if<in_value_register>(&placement),
-        }) {
-
-        return in_register->reg;
-    }
-
-    return std::nullopt;
-}
-
 // the name of a variable the compiler adds, e.g. 'call-arg-12-0', it has a
 // '-' so no identifier of the source can have it; the offset of the token
 // tells the temporaries of calls in one block apart

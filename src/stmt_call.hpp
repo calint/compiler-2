@@ -1072,6 +1072,11 @@ class inline_call final {
     auto compile_body(compile_toc& tc, const call_bindings& bindings) const
         -> void {
 
+        // note: counted after the arguments, a call in one is made in the
+        //       caller and starts the count again
+
+        assert_inlined_body_count(tc);
+
         try {
             call_.func->compile_inlined(tc, call_.tk, bindings.result,
                                         bindings.arguments);
@@ -1188,7 +1193,6 @@ class inline_call final {
         -> void {
 
         assert_inline_nesting(tc);
-        assert_inlined_body_count(tc);
 
         try {
             compile_at_result_type(tc, dst);

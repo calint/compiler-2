@@ -1,6 +1,25 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 705 (2026-12-23, bug hunt: arithmetic and its rewrites;
+    design: the compile side of 'toc.hpp'; a walk of the tutorial, each
+    stated rule tested by a program)
+    => walk: 722 runs; three texts of the tutorial: a string is also
+       assigned, a generic function has only type parameters, "aliasing"
+       points to its section
+    => design: the limit of 4096 calls inlined inside one call counted a
+       call before its arguments: a call in an argument started the count
+       again and the body went on from what the argument left, so
+       'add_fib(fib(16))' was rejected and 'add_fib(t)' of the same value
+       was not; the body is counted when it is entered; test 9057;
+       'comment_var' reads the place of a variable from the resolved name
+       and 'register_of' is gone; 'next_storage_location' returns the sum
+       it has instead of summing the scopes again; no listing changes
+    => bug hunt: no defect; 446 generated 'i8' expressions over all 65536
+       pairs on two targets, 1700 programs of the wider types on three,
+       constants at the overflow edges, 190000 panics, constant folding
+       against the run time
+    round not clean (clean count 0)
 [x] easy: round 704 (2026-12-23, bug hunt: input, output and 'exit' in the
     middle of computation, the compiler under the sanitizers; design: whole
     values and the built-ins on memory; newcomer walk of a JSON validator in

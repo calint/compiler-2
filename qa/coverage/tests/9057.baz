@@ -1,0 +1,19 @@
+# the calls inlined in an argument are made in the caller, they do not count
+# against the limit of the call that takes it: 'fib(16)' is 3193 calls
+func fib(n) res {
+    if n < 2 {
+        res = n
+        return
+    }
+    res = fib(n - 1) + fib(n - 2)
+}
+
+func add_fib(a) res {
+    res = a + fib(16)
+}
+
+func main() {
+    var x = add_fib(fib(16))
+    # 2 * 987
+    exit(x - 1970)
+}
