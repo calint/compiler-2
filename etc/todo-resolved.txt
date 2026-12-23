@@ -1,6 +1,20 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 679 (2026-12-23, bug hunt: methods and 'mut'
+    parameters together; design: arithmetic in the front end; newcomer
+    walk of a ring buffer in an included file with globals initialized
+    across files on x86_64)
+    => bug hunt: no defect; a model fuzzer of 'mut' methods on records in
+       locals, globals, fields and elements with run-time indexes that
+       calls change, 36000 programs in 3 inlining variants on x86_64 and
+       rv32i; hand-written probes of receivers aliased by arguments
+    => design: nothing to change; dropped: deciding in the front end that
+       a constant shift count cannot fail (both backends assert the count
+       the front end checked, no check is decided twice)
+    => newcomer walk: README 1.2 and 1.5 said every function is checked
+       again without its calls, 'main' is not, it takes nothing from a
+       call
 [x] easy: round 678 (2026-12-23, bug hunt: deduction of generic type
     parameters after round 677; design: the parse look-ahead; newcomer
     walk of a Q8.8 Newton square root with a 'noinline' divide on

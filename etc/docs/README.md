@@ -152,8 +152,9 @@ Invariants the code relies on:
 2. Compile ('program::build'). The statements are walked again through a
    'compile_toc' over the same tables. Global initializers run before
    'main', an included file before the file that includes it. An inlined
-   call compiles the callee's body in place (1.3). A noinline call asks for a body, compiled after 'main' (4.1).
-   Then every function is checked once without its calls (1.5). Last come
+   call compiles the callee's body in place (1.3). A noinline call asks for
+   a body, compiled after 'main' (4.1). Then every function but 'main' is
+   checked once without its calls (1.5). Last come
    the failure handlers, the routines used, the read-only constants, the
    data and the variables.
 3. Output ('machine::finish', 'report_renderer', 'write_assembly'). The
@@ -258,9 +259,9 @@ time. The run-time result never depends on inlining.
 
 1. Every function is checked once without its calls, also one that nothing
    calls ('program::check_function_bodies', 'stmt_def_func::check_body'), in
-   a dry run, like a noinline body. A noinline body without array parameters
-   needs no such check: it takes nothing from a call and was checked as it
-   was emitted. So adding a call cannot make a rejected function accepted.
+   a dry run, like a noinline body. 'main' and a noinline body without array
+   parameters need no such check: they take nothing from a call and were
+   checked as they were emitted. So adding a call cannot make a rejected function accepted.
    Generic instances are checked like any function.
 2. What a body lacks without a call is the arguments and the length of an
    unsized array parameter:
