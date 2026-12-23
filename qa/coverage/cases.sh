@@ -9152,3 +9152,8 @@ SRC=9044 && COMPERR
 
 # a type as its zero value tells the type of a generic argument
 SRC=9045 && EXP=9 && RUN
+
+# a value in the braces of a built-in type as the argument of a 'mut'
+# parameter and as a deducing generic argument
+SRC=9046 && COMPERR
+SRC=9047 && COMPERR

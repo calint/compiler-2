@@ -1,0 +1,4 @@
+
+9047.baz:8:19: expected '}', the zero value of a built-in type is '{}', a value is converted, e.g. 'i8(1)'
+    var x = id(i8{5})
+                  ^

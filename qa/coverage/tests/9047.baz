@@ -1,0 +1,9 @@
+# a value in the braces of a built-in type as a deducing generic argument,
+# reported as in a declaration
+func id<T type>(v T) res T {
+    res = v
+}
+
+func main() {
+    var x = id(i8{5})
+}

@@ -1,0 +1,4 @@
+
+9046.baz:8:10: expected '}', the zero value of a built-in type is '{}', a value is converted, e.g. 'i8(1)'
+    m(i8{5})
+         ^

@@ -247,8 +247,9 @@ The options are one record, 'check_options', held by the machine with the
 checks its target cannot honor turned off ('machine::checks'). A check that
 is an operation of its own, e.g. 'check_bounds', emits nothing when off. An
 operation that can fail, e.g. 'divide', takes a 'runtime_check' from its
-caller, which knows whether the value can fail
-('compile_toc::overflow_check').
+caller, which knows whether the value can fail ('expr_arith::emit_operation'
+for a constant divisor, 'compile_toc::overflow_check' for a destination that
+wraps).
 
 The rule: whether a program is accepted does not depend on its calls, except
 for what needs their arguments. So it may depend on inlining: in 'res = 1 <<

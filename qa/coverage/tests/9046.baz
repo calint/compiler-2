@@ -1,0 +1,9 @@
+# a value in the braces of a built-in type as the argument of a 'mut'
+# parameter, reported as in a declaration
+func m(v mut i8) {
+    v = 1
+}
+
+func main() {
+    m(i8{5})
+}

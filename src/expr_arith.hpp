@@ -1127,8 +1127,9 @@ class expr_arith final : public statement {
                                         const int64_t value,
                                         const type& width_type) -> void {
 
-        // a zero divisor traps on every target, so a constant one is an error
-        // like a constant index out of bounds, e.g. 'x / 0' or 'x % (2 - 2)'
+        // a zero divisor stops the program on every target, so a constant one
+        // is an error like a constant index out of bounds, e.g. 'x / 0' or
+        // 'x % (2 - 2)'
         if (is_division(op) and value == 0) {
             throw compile_error{src_loc_tk, "divisor must not be zero"};
         }

@@ -498,8 +498,8 @@ class generic_call {
     // the type of a 'bool' literal, an instance literal, a type as its zero
     // value, a constructor call or a call of a built-in or of a function, 'tk'
     // is its first token and 'tz' is after it; 'tz' ends after the value when
-    // it names a type note: an argument is parsed at the type of its parameter,
-    // so it is read
+    // it names a type
+    // note: an argument is parsed at the type of its parameter, so it is read
     //       here without a parse, unlike a 'var' initializer, see
     //       'initializer_declaration::deduce_from_initializer'
     [[nodiscard]] static auto value_type(parse_toc& tc, tokenizer& tz,
@@ -524,10 +524,10 @@ class generic_call {
             return constructor_call_type(tc, tz, tk);
         }
 
-        // e.g. 'i8', 'i8{}' or 'point', the zero value of the type; not
-        // 'i8{5}' or 'i8 {}', which the parse of the argument reports
+        // e.g. 'i8', 'i8{}' or 'point', the zero value of the type; the parse
+        // of the argument reports 'i8{5}', not 'i8 {}', which tells nothing
         if (tm == term_kind::builtin_type or tm == term_kind::user_type) {
-            if (is_zero_at_builtin(tk, tz)) {
+            if (is_brace_at_type(tk, tz)) {
                 std::ignore = tz.skip_enclosed();
             } else if (tz.peek_char_after_whitespace() == '{') {
                 return nullptr;

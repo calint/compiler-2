@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 678 (2026-12-23, bug hunt: deduction of generic type
+    parameters after round 677; design: the parse look-ahead; newcomer
+    walk of a Q8.8 Newton square root with a 'noinline' divide on
+    rv32i-fpga)
+    => bug hunt: no defect in behavior; the 'note:' of
+       'generic_call::value_type' had been reflowed into its header by
+       round 677, split again
+    => design: the '{' that touches a built-in type was decided in three
+       places and only a declaration gave the round 602 message for
+       'i8{5}', 'm(i8{5})' said "expected ')'" and 'id(i8{5})' "'i8' is
+       a type"; 'is_brace_at_type' (was 'is_zero_at_builtin') is the one
+       test, 'parse_type_as_zero' expects the '}' with that message,
+       'deduce_from_initializer' lost its copy (13 lines); the message of
+       test 8544 points at the '5' where the '}' is expected; tests 9046,
+       9047; dropped: a term kind for a bare '{' (one condition per
+       caller)
+    => newcomer walk: README 1.5 named 'compile_toc::overflow_check' as
+       where the check of 'divide' is decided, it is
+       'expr_arith::emit_operation'; a zero divisor "traps" on every
+       target, on rv32i it stops the program without a trap
 [x] easy: round 677 (2026-12-23, bug hunt: zero values and types as
     values after round 676; design: 'array_copy' and 'arrays_equal' front
     to back; newcomer walk of a generic stack with 'mut T' pops on x86_64)

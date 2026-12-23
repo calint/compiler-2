@@ -1199,22 +1199,28 @@ class expr_any final : public statement {
                        const literal_typing typing, const token& tk)
         -> expr_variant {
 
-        // e.g. 'var x = i8{}'
-        std::optional<token> open_brace_tk;
-        std::optional<token> close_brace_tk;
-
-        if (is_zero_at_builtin(tk, tz)) {
-            open_brace_tk = tz.accept_char_token('{');
-            close_brace_tk = tz.accept_char_token('}');
-            assert_zero_braces_end(tz);
-        }
-
         // e.g. the 'i8' of 'f(i8)' for a 'mut i64' parameter, reported by
         // its type like any other value
         assert_names_type(tc, tk, tp);
 
         if (typing == literal_typing::from_destination) {
             throw_known_type(tk, tp.name(), "{}");
+        }
+
+        // e.g. 'var x = i8{}'
+        std::optional<token> open_brace_tk;
+        std::optional<token> close_brace_tk;
+
+        if (is_brace_at_type(tk, tz)) {
+            open_brace_tk = tz.accept_char_token('{');
+
+            close_brace_tk = tz.expect_char_token(
+                '}', std::format("expected '}}', the zero value of a built-in "
+                                 "type is '{{}}', a value is converted, e.g. "
+                                 "'{}(1)'",
+                                 tk.text()));
+
+            assert_zero_braces_end(tz);
         }
 
         return expr_arith{
