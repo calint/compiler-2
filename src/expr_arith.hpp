@@ -1026,18 +1026,8 @@ class expr_arith final : public statement {
     // load, modify and store on a load/store machine, where a scratch register
     // can be shorter
     [[nodiscard]] auto is_compiled_in_place() const -> bool {
-        if (exprs_.size() != 1) {
-            return false;
-        }
-
-        const statement& e{*exprs_.front()};
-
-        if (e.is_computed()) {
-            return true;
-        }
-
-        return get_unary_ops().is_empty() and
-               e.operand_path()->get_unary_ops().is_empty();
+        return exprs_.size() == 1 and
+               (exprs_.front()->is_computed() or bare_path() != nullptr);
     }
 
     // pass 0: one step per element with the constant value of the element

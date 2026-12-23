@@ -334,7 +334,9 @@ dat var padding                the padding between the dats and the variables
 max body vars size             the most bytes of variables in use while one
                                body is compiled, the globals included; not
                                the frames of noinline calls, which stack at
-                               run time ('--checks=frame')
+                               run time ('--checks=frame'); not the least
+                               '--vars', the check of an inlined function
+                               needs storage too (1.5)
 instructions                   the machine instructions of the code
 ```
 
@@ -595,12 +597,13 @@ str = text<8>
            no base: read the fields here
 ```
 
-At each level the parameters are made visible in a temporary block, where
-the base arguments are resolved; closing the block lets a base reuse the
-same parameter names. At the last level the fields are read from the saved
-text, so 'str' gets 'array i8[8]' and 'len'. Every level is recorded as an
-instance, so the methods of every level are made for 'str' and an error can
-name each step.
+At each level a 'parse_toc::generic_scope' makes the parameters visible,
+the types in 'type_table' and the constants in a block of the scopes, and
+the base arguments are resolved in it; it ends before the next level, so a
+base may reuse the same parameter names. At the last level the fields are
+read from the saved text, so 'str' gets 'array i8[8]' and 'len'. Every level
+is recorded as an instance, so the methods of every level are made for 'str'
+and an error can name each step.
 
 ### 2.7 Methods
 

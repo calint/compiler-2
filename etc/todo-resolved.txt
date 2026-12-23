@@ -1,6 +1,18 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 706 (2026-12-23, bug hunt: generics in depth against hand
+    expanded programs; design: arithmetic, constants, conditions and access
+    paths; a check of chapters 1, 2, 3 and 5 of the manual)
+    => design: nothing to change; 'is_compiled_in_place' calls 'bare_path'
+       instead of spelling it out; no listing changes
+    => manual: 2.6 said that the type parameters are in the temporary block,
+       they are in 'type_table'; 1.6 says again that 'max body vars size' is
+       not the least '--vars' (lost when the manual was shortened)
+    => bug hunt: no defect; 4570 generated generic programs against their
+       hand expanded versions on two targets, 975 rejected alike, 130 hand
+       programs in ten configurations
+    round clean: no change of the design, no defect (clean count 1)
 [x] easy: round 705 (2026-12-23, bug hunt: arithmetic and its rewrites;
     design: the compile side of 'toc.hpp'; a walk of the tutorial, each
     stated rule tested by a program)
