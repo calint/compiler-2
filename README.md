@@ -19,7 +19,8 @@ the binary image itself.
 
 * built-in integer types `i64`, `i32`, `i16` and `i8` (`i64` only on x86_64)
   and `bool`; a type left out is the default type `int`, `i64` on x86_64 and
-  `i32` on rv32i; a `bool` is not an integer, `int(b)` converts it to 1 or 0
+  32 bits on rv32i, where it still needs `i32(...)` to become an `i32`; a
+  `bool` is not an integer, `int(b)` converts it to 1 or 0
 * user defined types with methods and constructors
 * data, constants, arrays and array iteration
 * variables with the type deduced from the initializer
@@ -285,10 +286,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9508           8404          27160
+C/C++ Header                    64           9512           8410          27173
 C++                              1            231            144            878
 -------------------------------------------------------------------------------
-SUM:                            65           9739           8548          28038
+SUM:                            65           9743           8554          28051
 -------------------------------------------------------------------------------
 ```
 

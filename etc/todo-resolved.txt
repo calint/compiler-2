@@ -1,6 +1,21 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 684 (2026-12-23, bug hunt: code that depends on more
+    than the program's meaning, the output passes and the rv32i image;
+    design: control-flow statements; a check of the tutorial and
+    'README.md' against the compiler)
+    => bug hunt: no defect; names like registers and labels, file names
+       and strings with assembler syntax; every test in 8 builds (two
+       targets, '--nopt', the llvm ELF and the built-in image) with
+       '--checks=noub,line', and with '--versions=last'
+    => design: nothing to change; dropped: the '(control flow)' of
+       'trace_assignment' in the map of 'statement' (it names what the
+       walk traces)
+    => tutorial and 'README.md': the tutorial said 'noinline' allows
+       recursion of any depth; both said the rv32i default type is 'i32'
+       or does not mix with 'i32', an 'i32' widens to it and it needs
+       'i32(...)' to become one, as on x86_64
 [x] easy: round 683 (2026-12-23, bug hunt: version choices and the jump
     optimizations; design: name resolution and scopes; a check of README
     chapters 2 to 4 against the code)

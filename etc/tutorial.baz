@@ -29,7 +29,8 @@ func constants_and_variables() {
     var count = 1
     # a variable always has an initial value and gets its type from it
     # here the default type is 'int': 'i64' on x86_64, on rv32i a 32 bit type
-    # of its own that does not mix with 'i32'
+    # of its own that the width rules treat as 'i64': an 'i32' widens to it,
+    # it becomes an 'i32' only through 'i32(...)', as on x86_64
     # an expression gives its first element's type, see 'sized types'
 
     count = count + answer
@@ -738,7 +739,8 @@ func noinline factorial(n) res {
     res = n * partial
 }
 # 'noinline' emits the function once and calls it, which allows recursion
-# of any depth; an inlined function may call itself only when constant
+# whose depth is known only at run time, bounded by '--vars' (and '--stack'
+# on bare metal); an inlined function may call itself only when constant
 # arguments end the recursion within 64 calls and no more than 4096 calls
 # are inlined inside one, which a function calling itself twice reaches fast
 # a call follows the same typing and aliasing rules as an inlined call
