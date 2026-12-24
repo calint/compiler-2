@@ -896,8 +896,9 @@ CLI_LONG_ARRAY_UPPER_BOUND() {
     lacks -E '^ +li t[0-9], 2147483664$' gen.s
     "$BIN" "${fpga[@]}" 2203.baz >gen.s 2>err
     [[ ! -s err ]]
-    [[ $(grep -Ec '^ +blt t[0-9], zero, 2f$' gen.s) -eq 3 ]]
-    [[ $(grep -Ec '^ +bgeu t[0-9], t[0-9], 2f$' gen.s) -eq 3 ]]
+    [[ $(grep -Ec '^ +bltz t[0-9], 2f$' gen.s) -eq 3 ]]
+    [[ $(grep -Ec '^ +blt t[0-9], zero, baz_bounds_panic$' gen.s) -eq 3 ]]
+    [[ $(grep -Ec '^ +bltu t[0-9], t[0-9], baz_bounds_panic$' gen.s) -eq 3 ]]
     rm -f gen-rv32i.bin
     echo ok
 }

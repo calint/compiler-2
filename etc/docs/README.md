@@ -642,6 +642,10 @@ copy, read again with its arguments.
    they are defined.
 2. A method defined after some aliases is made at once for each of them, so
    the order in the source does not decide which instances have it.
+3. In a method the name of its generic type is the type of the instance, e.g.
+   'other list' of 'func list.append(other list)'. Any other generic type
+   needs an alias, also in a field, so 'e entry<K, V>' in a generic type is
+   rejected: the type of 'e' is made a parameter, which the alias fills in.
 
 ### 2.8 Errors
 

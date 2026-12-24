@@ -828,6 +828,14 @@ func buffer.is_full() res bool {
 # a method is made for every instance and sees its constants, the parameters
 # are not repeated after the name of the type
 
+func mut buffer.append(other buffer) {
+    foo other.items, other.count {
+        self.add(int(e))
+    }
+}
+# in a method of 'buffer' the name 'buffer' is the type of the instance, here
+# 'other' has the same capacity as 'self'
+
 func make<T type>(n) res T {
     res.items = {}
     res.count = n
@@ -847,6 +855,10 @@ type pair<A type, B type> {
 }
 type small_large = pair<small, large>
 # a parameter can also be a type, here the types of the fields
+# a field of a generic type cannot pass the parameters on, 'p pair<A, B>' is
+# rejected; the type of the field is a parameter instead, which the alias
+# fills in, e.g. 'type table<E type> { rows E[8] }' and
+# 'type small_table = table<small_large>'
 
 type deck<capacity> = buffer<capacity>
 type small_deck = deck<4>
@@ -869,6 +881,10 @@ func generics() {
 
     s.add(7)
     assert(s.items[0] == 7 and s.count == 1 and not s.is_full())
+
+    var twin = s
+    twin.append(s)
+    assert(twin.count == 2 and twin.items[1] == 7)
 
     fill<small>(s)
     fill<large>(l)

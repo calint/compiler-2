@@ -776,6 +776,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
        hint true for both would drop the useful one for a type; not done
     => checked (2026-11-26): "... and doing so gives "'g' is not a generic
        type, a generic type is defined before the alias that names it" ..."
+    => round 721 (walk of a container library): the same hint for the field
+       'e entry<K, V>' of a generic type cannot be followed either, 'type
+       my_entry = entry<K, V>' says "type 'K' not found"; the way out is a
+       parameter for the type of the field (the tutorial and 2.7 say it)
 [ ] easy: (round 563, messages) compile-time checks that run out of
     evaluation order name a later fault than the first one (both reject
     the program, only the message differs): a constant index and the
@@ -1013,13 +1017,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     way to emit, as x86_64 'instruction(indent, op, ...)', removes the
     wrappers but the hand-written routines ('emit_divide_body', the io
     routines) read less like assembly; a matter of taste
-[p] easy: need approval (round 400): 'failure_tests' of 'machine_rv32i'
-    takes the number of tests up front ('upper_bound_test_count' mirrors
-    'check_upper_bound', "note: 3" in 'check_divisor'); without the count
-    about -25 lines and one more 'j' per check with several tests, growth
-    not measured
-    => checked (2026-11-26): the "note: 3" of 'check_divisor' is now '1U' for
-       a constant divisor, else '3U'
 [ ] easy: user decision (round 410, a hunt of the fix of round 409): a
     register limit in skipped code in an argument of an inlined recursive
     call, e.g. 'res = f(k - 1, hb(1 == 1 or h(NEST) == 3)) + q' in 'f', is

@@ -67,8 +67,7 @@
 //                'check_fits_width', 'check_negate', 'check_multiply_result',
 //                'emit_checked_add_subtract'; a failed test branches to its
 //                handler, all but the frame and stack checks with a stub per
-//                line for '--checks=line' ('branch_to_failure'), tests of one
-//                check share a jump ('failure_tests', 'fail_if', 'pass_if')
+//                line for '--checks=line' ('branch_to_failure')
 //   handlers     'emit_panic_message', 'emit_report_line_routine'
 //   calls        'emit_call', 'emit_frame_entry' and 'return_function' of a
 //                noinline body, 'emit_target_call' through 'call_io_routine'
@@ -347,33 +346,11 @@ class machine_rv32i : public machine {
         .reference{"7f"},
     };
 
-    // the labels of a run-time check of more than one test
-    // ('failure_tests'): the failing tests branch to the jump to the handler
-    // at 'check_failed_', or back to it at 'check_failed_before_', the
-    // passing ones past it to 'check_passed_'
-    static constexpr local_label check_failed_{
-        .name{"1"},
-        .reference{"1f"},
-    };
-    static constexpr local_label check_failed_before_{
-        .name{"1"},
-        .reference{"1b"},
-    };
+    // the end of a run-time check, which a passing test branches to when a
+    // failing one follows it
     static constexpr local_label check_passed_{
         .name{"2"},
         .reference{"2f"},
-    };
-
-    // the tests of a run-time check that fail to 'handler' or pass it, see
-    // 'fail_if' and 'pass_if': a check of one test branches to the handler,
-    // more share one jump to it, which a far handler grows once
-    struct failure_tests {
-        failure_tests(const failure_handler& handler_in, const size_t count)
-            : handler{handler_in}, remaining{count}, shared{count > 1} {}
-
-        std::reference_wrapper<const failure_handler> handler;
-        size_t remaining{};
-        bool shared{};
     };
 
     // an access of 'width' bytes 'offset' bytes past an address
@@ -1019,16 +996,9 @@ class machine_rv32i : public machine {
     auto emit_bounds_check(const emit_site site, const bounds_range& range,
                            const bounds_plan& plan) -> void override {
 
-        size_t test_count{plan.sign_tested.size()};
-
-        if (plan.upper) {
-            test_count += upper_bound_test_count(range, plan.lower_checked);
-        }
-
-        failure_tests tests{bounds_failure_, test_count};
-
         for (const operand& value : plan.sign_tested) {
-            fail_if(site, tests, op::blt, value.register_name(), "zero");
+            branch_to_failure(site, op::blt, value.register_name(), "zero",
+                              bounds_failure_);
         }
 
         if (not plan.upper) {
@@ -1037,7 +1007,7 @@ class machine_rv32i : public machine {
 
         comment(site, "upper bound");
 
-        check_upper_bound(site, range, plan.lower_checked, tests);
+        check_upper_bound(site, range, plan.lower_checked);
     }
 
     auto emit_call(const size_t indent, const std::string_view label)
@@ -1670,24 +1640,25 @@ class machine_rv32i : public machine {
 
         comment(site, "division check begin");
 
-        failure_tests tests{division_failure_, is_constant ? 1U : 3U};
-        // note: 3 for the two 'fail_if' and the 'pass_if' below
-
         if (not is_constant) {
             comment(site, "zero divisor");
-            fail_if(site, tests, op::beq, "a1", "zero");
+            branch_to_failure(site, op::beq, "a1", "zero", division_failure_);
         }
 
         comment(site, "minimum divided by -1 overflows");
 
         if (not is_constant) {
             assembler_.li(site.indent, "a2", -1);
-            pass_if(site.indent, tests, op::bne, "a1", "a2");
+            assembler_.bne(site.indent, "a1", "a2", check_passed_.reference);
         }
 
         assembler_.li(site.indent, "a2", minimum);
 
-        fail_if(site, tests, op::beq, "a0", "a2");
+        branch_to_failure(site, op::beq, "a0", "a2", division_failure_);
+
+        if (not is_constant) {
+            assembler_.label(site.indent, check_passed_.name);
+        }
 
         comment(site, "division check end");
     }
@@ -1749,14 +1720,11 @@ class machine_rv32i : public machine {
     // fails when the checked value or the end of a range reaches the array
     // count, with 'allow_end' when it passes it
     auto check_upper_bound(const emit_site site, const bounds_range& range,
-                           const bool lower_checked, failure_tests& tests)
-        -> void {
+                           const bool lower_checked) -> void {
 
         const operand limit{alloc_word_register(site)};
 
-        const std::string top{
-            upper_bound_top(site, range, lower_checked, tests),
-        };
+        const std::string top{upper_bound_top(site, range, lower_checked)};
 
         // note: array lengths are limited by the variables that hold the
         //       arrays
@@ -1771,14 +1739,17 @@ class machine_rv32i : public machine {
         const bool compared_unsigned{lower_checked or range.count};
 
         if (range.allow_end) {
-            fail_if(site, tests, compared_unsigned ? op::bltu : op::blt,
-                    limit.register_name(), top);
-
-            return;
+            branch_to_failure(site, compared_unsigned ? op::bltu : op::blt,
+                              limit.register_name(), top, bounds_failure_);
+        } else {
+            branch_to_failure(site, compared_unsigned ? op::bgeu : op::bge, top,
+                              limit.register_name(), bounds_failure_);
         }
 
-        fail_if(site, tests, compared_unsigned ? op::bgeu : op::bge, top,
-                limit.register_name());
+        // 'upper_bound_top' passes a negative end
+        if (range.count and not lower_checked) {
+            assembler_.label(site.indent, check_passed_.name);
+        }
     }
 
     // lists the parts only when an access after the first is wider, which
@@ -2253,9 +2224,9 @@ class machine_rv32i : public machine {
     // a sum or difference computed by 'emit_binary_instruction' must fit the
     // width of the destination, 'left' holds the first operand and receives
     // the result, which the check proves fits the width
-    //   32 bit: 'emit_checked_with_one_register', a second operand that is not
-    //           in a register of its own or a small immediate is loaded into
-    //           one first
+    //   32 bit: 'emit_checked_word', a second operand that is not in a
+    //           register of its own or a small immediate is loaded into one
+    //           first
     //   narrow: the result is exact, it fits when sign extending its low bits
     //           gives it back
     auto emit_checked_add_subtract(const emit_site site, const op instruction,
@@ -2264,14 +2235,14 @@ class machine_rv32i : public machine {
                                    const std::optional<int32_t> constant)
         -> void {
 
-        // the first operand is 'result -/+ second', one register is enough
-        // when the second operand is in a register of its own or small
+        // 'left' receives the result, so the check reads the second operand
+        // from another register
         const bool is_register_source{
             src.is_register() and src.register_name() != left.register_name(),
         };
 
         // note: the negation fits too, the operation or the recovery of the
-        //       first operand in 'emit_checked_with_one_register' adds it
+        //       first operand in 'emit_checked_word' adds it
 
         const bool is_small_constant{
             constant.has_value() and
@@ -2289,8 +2260,7 @@ class machine_rv32i : public machine {
             check_fits_width(site, left.register_name(), width_bytes,
                              extended.register_name());
         } else if (is_register_source or is_small_constant) {
-            emit_checked_with_one_register(site, instruction, src, left,
-                                           constant);
+            emit_checked_word(site, instruction, src, left, constant);
         } else {
             // a memory source, a constant past the immediate or the register
             // of 'left' itself gets a register of its own
@@ -2298,83 +2268,68 @@ class machine_rv32i : public machine {
 
             load_operand(site, second, src, constant);
 
-            emit_checked_with_one_register(site, instruction, second, left,
-                                           constant);
+            emit_checked_word(site, instruction, second, left, constant);
         }
 
         comment(site, "overflow check end");
     }
 
     // a 32 bit sum or difference into 'left' with the second operand in a
-    // register or an immediate: the first operand is 'result - second' for
-    // an add and 'result + second' for a subtract, the result is below it
-    // exactly when the second operand is negative for an add or positive for
-    // a subtract
-    auto emit_checked_with_one_register(const emit_site site,
-                                        const op instruction,
-                                        const operand& src, const operand& left,
-                                        const std::optional<int32_t> constant)
-        -> void {
+    // register or a small immediate, checked with one scratch register
+    auto emit_checked_word(const emit_site site, const op instruction,
+                           const operand& src, const operand& left,
+                           const std::optional<int32_t> constant) -> void {
 
-        constexpr local_label below{
-            .name{"3"},
-            .reference{"3f"},
-        };
+        const operand scratch{alloc_word_register(site)};
+
+        const std::string& value{left.register_name()};
+        const std::string& checked{scratch.register_name()};
 
         const bool is_add{instruction == op::add};
 
-        // a constant in a register is added as a register
-        const std::optional<int32_t> immediate{
-            src.is_register() ? std::nullopt : constant,
-        };
-
-        emit_binary_instruction(site, instruction, src, left, immediate);
-
-        const operand first{alloc_word_register(site)};
-
-        if (immediate) {
-            assembler_.addi(site.indent, first.register_name(),
-                            left.register_name(),
-                            is_add ? -*immediate : *immediate);
-        } else if (is_add) {
-            assembler_.sub(site.indent, first.register_name(),
-                           left.register_name(), src.register_name());
-        } else {
-            assembler_.add(site.indent, first.register_name(),
-                           left.register_name(), src.register_name());
-        }
-
+        // the sign of a constant is known: the result is below the first
+        // operand, recovered from it, exactly when the constant is negative
+        // for an add or positive for a subtract
         if (constant.has_value()) {
-            // the sign of the second operand is known
+            // a constant in a register is added as a register
+            const std::optional<int32_t> immediate{
+                src.is_register() ? std::nullopt : constant,
+            };
+
+            emit_binary_instruction(site, instruction, src, left, immediate);
+
+            if (immediate) {
+                assembler_.addi(site.indent, checked, value,
+                                is_add ? -*immediate : *immediate);
+            } else {
+                assembler_.register_op(site.indent, is_add ? op::sub : op::add,
+                                       checked, value, src.register_name());
+            }
+
             const bool below_first{is_add ? *constant < 0 : *constant > 0};
 
-            branch_to_failure(site, below_first ? op::bge : op::blt,
-                              left.register_name(), first.register_name(),
-                              overflow_failure_);
+            branch_to_failure(site, below_first ? op::bge : op::blt, value,
+                              checked, overflow_failure_);
 
             return;
         }
 
-        if (is_add) {
-            assembler_.bltz(site.indent, src.register_name(), below.reference);
-        } else {
-            assembler_.branch(site.indent, op::blt, "zero", src.register_name(),
-                              below.reference);
-        }
+        // 'xor' is negative when the signs differ: an add overflows when the
+        // operands have the same sign and the result the other, a subtract
+        // when the operands differ and the result has the sign of the second
+        const std::string& second{src.register_name()};
 
-        assembler_.branch(site.indent, op::bge, left.register_name(),
-                          first.register_name(), check_passed_.reference);
+        assembler_.xor_op(site.indent, checked, value, second);
 
-        // note: one jump to the handler for both signs, which a far handler
-        //       grows once
+        assembler_.register_op(site.indent, instruction, value, value, second);
 
-        assembler_.label(site.indent, check_failed_before_.name);
-        jump_to_failure(site, overflow_failure_);
-        assembler_.label(site.indent, below.name);
+        assembler_.branch(site.indent, is_add ? op::blt : op::bge, checked,
+                          "zero", check_passed_.reference);
 
-        assembler_.branch(site.indent, op::bge, left.register_name(),
-                          first.register_name(),
-                          check_failed_before_.reference);
+        assembler_.xor_op(site.indent, checked, value, second);
+
+        branch_to_failure(site, is_add ? op::blt : op::bge, checked, "zero",
+                          overflow_failure_);
 
         assembler_.label(site.indent, check_passed_.name);
     }
@@ -2675,37 +2630,6 @@ class machine_rv32i : public machine {
                     dst_type.size_bits());
     }
 
-    // a check of one test branches to the handler; of more, each failing test
-    // but the last branches to the shared jump to the handler, the last
-    // branches past it when it passes
-    auto fail_if(const emit_site site, failure_tests& tests, const op failed,
-                 const std::string_view rs1, const std::string_view rs2)
-        -> void {
-
-        assert(tests.remaining > 0);
-
-        --tests.remaining;
-
-        if (not tests.shared) {
-            branch_to_failure(site, failed, rs1, rs2, tests.handler.get());
-            return;
-        }
-
-        if (tests.remaining > 0) {
-            assembler_.branch(site.indent, failed, rs1, rs2,
-                              check_failed_.reference);
-
-            return;
-        }
-
-        assembler_.branch(site.indent, assembler_rv32i::inverse_branch(failed),
-                          rs1, rs2, check_passed_.reference);
-
-        assembler_.label(site.indent, check_failed_.name);
-        jump_to_failure(site, tests.handler.get());
-        assembler_.label(site.indent, check_passed_.name);
-    }
-
     // a jump grown beyond 1 MiB needs a register without a live value, empty
     // when none is free: the jump then borrows 't0'
     [[nodiscard]] auto far_jump_register() const -> std::string_view {
@@ -2748,15 +2672,6 @@ class machine_rv32i : public machine {
         // other bases such as loaded pointers or bulk registers may hold any
         // address
         return is_variables_base or is_frame_base;
-    }
-
-    // the target as 'branch_to_failure' chooses it
-    auto jump_to_failure(const emit_site site, const failure_handler& handler)
-        -> void {
-
-        const std::string target{failure_target(handler, site.src_loc_tk)};
-
-        emit_no_return_jump(site.indent, target);
     }
 
     // the clobbered registers that hold a live value, an allocated or a
@@ -3063,19 +2978,6 @@ class machine_rv32i : public machine {
                                loaded.value, true);
     }
 
-    // a test that passes the check branches past the shared jump to the
-    // handler, a later test ends the check
-    auto pass_if(const size_t indent, failure_tests& tests, const op passed,
-                 const std::string_view rs1, const std::string_view rs2)
-        -> void {
-
-        assert(tests.shared and tests.remaining > 1);
-
-        --tests.remaining;
-
-        assembler_.branch(indent, passed, rs1, rs2, check_passed_.reference);
-    }
-
     // a register holding the result after the saved registers are restored
     [[nodiscard]] auto
     preserved_helper_result(const emit_site site, const operand& result,
@@ -3334,8 +3236,8 @@ class machine_rv32i : public machine {
     // whose wrap it tests when the lower checks did not run
     [[nodiscard]] auto upper_bound_top(const emit_site site,
                                        const bounds_range& range,
-                                       const bool lower_checked,
-                                       failure_tests& tests) -> std::string {
+                                       const bool lower_checked)
+        -> std::string {
 
         const std::string_view index{range.checked.register_name()};
 
@@ -3374,12 +3276,14 @@ class machine_rv32i : public machine {
         assembler_.register_op(site.indent, op::and_op, sign.register_name(),
                                sign.register_name(), top);
 
-        pass_if(site.indent, tests, op::blt, sign.register_name(), "zero");
+        assembler_.bltz(site.indent, sign.register_name(),
+                        check_passed_.reference);
 
         assembler_.register_op(site.indent, op::and_op, sign.register_name(),
                                index, reg_count.register_name());
 
-        fail_if(site, tests, op::blt, sign.register_name(), "zero");
+        branch_to_failure(site, op::blt, sign.register_name(), "zero",
+                          bounds_failure_);
 
         return top;
     }
@@ -4370,20 +4274,6 @@ class machine_rv32i : public machine {
 
         return operation == comparison_operator::greater or
                operation == comparison_operator::less_equal;
-    }
-
-    // the 'fail_if' and 'pass_if' of 'check_upper_bound'
-    [[nodiscard]] static auto upper_bound_test_count(const bounds_range& range,
-                                                     const bool lower_checked)
-        -> size_t {
-
-        // before the compare, an end of a range not checked below fails below
-        // the minimum and passes when negative ('upper_bound_top')
-        if (range.count and not lower_checked) {
-            return 3;
-        }
-
-        return 1;
     }
 
     // the accesses of 'size_bytes' past the operands 'at'

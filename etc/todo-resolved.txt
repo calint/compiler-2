@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 721 (2026-12-24, bug hunt: the output passes, the versions
+    and far code; design: the rv32i backend; newcomer walk of a generic
+    container library on x86_64, rv32i and rv32i-fpga, a check of chapters 4,
+    6, 8 and 9 of the manual and of 'stmt_call.hpp')
+    => design: a run-time check of rv32i with several tests announced their
+       number up front and shared one jump to the handler ('failure_tests',
+       'fail_if', 'pass_if', 'upper_bound_test_count'); each failing test
+       branches to the handler itself, as on x86_64; this resolves the
+       round 400 item that needed approval for one more 'j' per check: here
+       it is one less, so the item is removed
+    => design: the 32 bit overflow check of two run-time operands compares
+       signs with 'xor': 5 instructions and one label, before 7 and three;
+       about 110 source lines fewer; rv32i-fpga images of every test with
+       'noub,line' 1861806 -> 1852942 B (394 smaller, 2 larger: roome +80 B
+       and 8401 +48 B, whose handlers are out of the reach of a branch)
+    => walk: no defect; the tutorial and 2.7 of the manual say that the name
+       of a generic type in its methods is the type of the instance and that
+       the type of a field that depends on the parameters is a parameter; a
+       message is in 'etc/todo.txt' (round 567 item)
+    => bug hunt: no defect, before and after the change of the checks; 728
+       programs in 14 builds each against a model, in part with the limits of
+       a branch and a jump lowered to 64 and 256 B, the removed reloads and
+       copies by symbolic execution of every test, 1283 runs in steps of 4 B
+       around the real limits, 58614 choices of versions, 570 images with odd
+       data against the GNU tools; twelve seeded faults were found
+    round not clean (clean count 0)
 [x] easy: round 720 (2026-12-24, bug hunt: 'i64', sectors, 'dat' and global
     initializers, 'read' with short input; design: the interface between the
     front end and the backends; a walk of an interactive game with a high

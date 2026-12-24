@@ -847,29 +847,6 @@ class assembler_rv32i final : public assembler {
         return fits(value, immediate_min, immediate_max);
     }
 
-    // the branch taken exactly when 'code' is not
-    [[nodiscard]] static auto inverse_branch(const op code) -> op {
-        constexpr std::array<std::pair<op, op>, 3> pairs{
-            {
-                {op::beq, op::bne},
-                {op::blt, op::bge},
-                {op::bltu, op::bgeu},
-            },
-        };
-
-        for (const auto& [taken, inverse] : pairs) {
-            if (code == taken) {
-                return inverse;
-            }
-
-            if (code == inverse) {
-                return taken;
-            }
-        }
-
-        std::unreachable();
-    }
-
     // the size of the expansion that 'load_immediate' encodes, so the layout
     // and the image agree
     [[nodiscard]] static auto li_value_size_bytes(const int64_t value)
@@ -1944,6 +1921,29 @@ class assembler_rv32i final : public assembler {
         assert(operands == form::none);
 
         return std::string{mnemonic};
+    }
+
+    // the branch taken exactly when 'code' is not
+    [[nodiscard]] static auto inverse_branch(const op code) -> op {
+        constexpr std::array<std::pair<op, op>, 3> pairs{
+            {
+                {op::beq, op::bne},
+                {op::blt, op::bge},
+                {op::bltu, op::bgeu},
+            },
+        };
+
+        for (const auto& [taken, inverse] : pairs) {
+            if (code == taken) {
+                return inverse;
+            }
+
+            if (code == inverse) {
+                return taken;
+            }
+        }
+
+        std::unreachable();
     }
 
     // the size of a jump of 'reach_form' without the skip of a conditional
