@@ -191,8 +191,8 @@ aliasing check and the parser's lookaheads all ask this one lookup.
 3. A value hides a type or a generic function of its name: after 'let point
    = 3', 'point + 1' is the constant.
 4. A generic parameter hides a global of its name, defined before or after
-   it. Where a type is written, a constant parameter is no type, so the
-   global type is meant ('type_param_named').
+   it; a type parameter names no value ('type_param_named'). Where a type is
+   written, a constant parameter is no type, so the global type is meant.
 5. A name followed by '(' is a call.
 
 An inlined call does not copy its arguments. Its function scope maps each
@@ -406,7 +406,8 @@ copy field 'x'         a part of an instance literal
 zero padding: 4 B      the bytes no field writes; 'zero remaining fields
                        and padding', 'zero remaining elements' likewise
 set array index        an index computed into a register
-const n = 8            a 'let' known at compile time, no storage
+const n = 8            a 'let' known at compile time or a constant parameter
+                       of a generic type, no storage
 bounds check begin     a run-time check up to 'bounds check end'; likewise
                        'shift', 'division', 'overlap' and, on rv32i,
                        'overflow' (x86_64: a 'jo' alone)

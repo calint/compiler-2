@@ -361,7 +361,7 @@ struct func_head {
     read_type_params(const parse_toc& tc, tokenizer& tz, const token& name_tk)
         -> std::vector<generic_param> {
 
-        std::vector<generic_param> params{generic_param::parse(tz)};
+        std::vector<generic_param> params{generic_param::read(tz)};
 
         // e.g. 'func list<T type>.add(x T)', a method sees the parameters of
         // its type
@@ -1163,8 +1163,8 @@ class stmt_def_func final : public statement {
 
     // the result 'name [type]' after the parameters 'list', without one the
     // type is 'void'
-    // note: the signature is checked before the type is resolved, 'self'
-    //       takes the receiver type, which only a constructor has
+    // note: the signature is checked before the type is resolved: 'self'
+    //       takes the receiver type, which a function that is no method lacks
     auto parse_result(parse_toc& tc,
                       const stmt_def_func_param::syntax_list& list,
                       tokenizer& tz) -> void {

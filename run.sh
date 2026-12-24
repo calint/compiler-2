@@ -35,6 +35,16 @@ x86_64 | rv32i | rv32i-qemu | rv32i-fpga) ;;
     ;;
 esac
 
+# the program is linked to the name without '.baz', which for another name is
+# the source itself
+case "$(basename "$SRC")" in
+?*.baz) ;;
+*)
+    printf 'source is not named NAME.baz: %s\n' "$SRC" >&2
+    exit 1
+    ;;
+esac
+
 # a missing source would leave an empty listing behind
 if [ ! -f "$SRC" ]; then
     printf 'source not found: %s\n' "$SRC" >&2

@@ -169,8 +169,8 @@ enum class term_kind : uint8_t {
     literal,
     // e.g. 'array_length' or 'read'
     builtin_function,
-    // a built-in type followed by '(', e.g. 'i8(x)', only the integer types
-    // convert
+    // a built-in type followed by '(', e.g. 'i8(x)' or 'T(x)' where 'T' is
+    // 'i8', only the integer types convert
     conversion,
     // a built-in type alone, e.g. the 'i8' of 'var x = i8'
     builtin_type,
@@ -185,9 +185,9 @@ enum class term_kind : uint8_t {
     user_type,
     // a name followed by '(', e.g. 'f(x)' or 'point(3)' of a function 'point'
     call,
-    // a user type with no function of its name or a type parameter, followed
-    // by '(', e.g. 'point(5)' or the 'T(5)' of 'func f<T type>()', which is an
-    // error where a value is expected
+    // a user type with no function of its name or a type parameter bound to
+    // one, followed by '(', e.g. 'point(5)' or 'T(5)' where 'T' is 'point',
+    // which is an error where a value is expected
     type_called,
     // a generic function followed by '<' or '(', e.g. 'show<i8>(x)'
     generic_call,

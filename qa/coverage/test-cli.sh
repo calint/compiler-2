@@ -1467,6 +1467,24 @@ CLI_SOURCE_NAMES() {
     echo ok
 }
 
+# 'run.sh' links the program to the name without '.baz': a source of another
+# name is rejected, the program would replace it
+CLI_RUN_SOURCE_NAMES() {
+    echo -n "cli source names of 'run.sh': "
+    rm -rf gen-dir.d
+    mkdir gen-dir.d
+    local name
+    for name in gen-plain gen.txt .baz; do
+        cp 0418.baz "gen-dir.d/$name"
+        expect_exit_1 ../../../run.sh "qa/coverage/tests/gen-dir.d/$name" >out 2>err
+        grep -Fxq "source is not named NAME.baz: qa/coverage/tests/gen-dir.d/$name" err
+        cmp -s 0418.baz "gen-dir.d/$name"
+    done
+    [[ $(find gen-dir.d -type f | wc -l) -eq 3 ]]
+    rm -rf gen-dir.d
+    echo ok
+}
+
 CLI -h 0
 # a flag takes no value
 CLI --nopt=1 1 --help
@@ -1596,6 +1614,7 @@ CLI_NESTED_TYPE_CHAIN
 CLI_EMPTY_SOURCE
 CLI_CUT_SOURCE
 CLI_SOURCE_NAMES
+CLI_RUN_SOURCE_NAMES
 
 rm -f gen.s diff.baz out err gen-rv32i.bin
 

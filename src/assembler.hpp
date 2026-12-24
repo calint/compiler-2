@@ -100,12 +100,11 @@ class assembler {
 
   protected:
     // a jump the optimizer sees; a subclass keeps the condition of a branch
-    // in the record of its line
+    // in the record of its line, an unconditional jump has no record
     struct jump_info {
         std::string target;
         // a free register for targets that need one to reach far
         std::string scratch;
-        bool conditional{};
     };
 
     // a line of the output and what the optimizations read of it
@@ -314,14 +313,19 @@ class assembler {
     // machine instructions, so pseudo instructions count as the ones they
     // expand to, valid once jumps are resolved (on rv32i 'resolve_jumps')
     [[nodiscard]] auto instruction_count() const -> size_t {
-        return instructions_in(code_size_of(lines_));
+        return instruction_count_of(lines_);
     }
 
-    // the size of captured lines in machine instructions
-    [[nodiscard]] auto instruction_count_of(const captured_lines& lines) const
-        -> size_t {
+    // the size of 'lines' in machine instructions, removed lines have none
+    [[nodiscard]] auto
+    instruction_count_of(const std::span<const line> lines) const -> size_t {
 
-        return instructions_in(code_size_of(lines));
+        size_t code_size{};
+        for (const line& l : lines) {
+            code_size += l.code_size;
+        }
+
+        return code_size / instruction_size();
     }
 
     // inside 'capture', e.g. a version or a dry run
@@ -374,12 +378,12 @@ class assembler {
             ++summary.body_count;
             summary.call_count += calls[b.label];
 
-            const size_t size{
-                code_size_of(std::span<const line>{lines_}.subspan(
-                    b.first_line, b.end_line - b.first_line)),
+            const std::span<const line> body_lines{
+                std::span<const line>{lines_}.subspan(
+                    b.first_line, b.end_line - b.first_line),
             };
 
-            summary.instruction_count += instructions_in(size);
+            summary.instruction_count += instruction_count_of(body_lines);
         }
 
         return summaries;
@@ -452,7 +456,7 @@ class assembler {
     }
 
     // 'text' is the instruction of 'jump' without indentation, 'record' the
-    // target's form of a branch
+    // target's form of a branch, none for an unconditional jump
     auto add_jump(const size_t indent, const std::string_view text,
                   jump_info jump,
                   const std::optional<size_t> record = std::nullopt) -> void {
@@ -614,6 +618,11 @@ class assembler {
         return text;
     }
 
+    // a jump taken on a condition, which its record holds
+    [[nodiscard]] static auto is_branch(const line& l) -> bool {
+        return l.jump and l.record;
+    }
+
     [[nodiscard]] static auto is_numeric(const std::string_view text) -> bool {
         return std::ranges::all_of(text, [](const char ch) -> bool {
             return std::isdigit(static_cast<unsigned char>(ch)) != 0;
@@ -685,10 +694,6 @@ class assembler {
         }
 
         return captures_.back();
-    }
-
-    [[nodiscard]] auto instructions_in(const size_t code_size) const -> size_t {
-        return code_size / instruction_size();
     }
 
     // the branch 'l' inverted to go where 'removed' went, with its scratch,
@@ -768,12 +773,12 @@ class assembler {
 
         line& second{lines_.at(next)};
 
-        if (not second.jump or second.jump->conditional) {
+        if (not second.jump or is_branch(second)) {
             return false;
         }
 
         // nothing reaches a jump right after an unconditional jump
-        if (not first.jump->conditional) {
+        if (not is_branch(first)) {
             remove(second);
             ++optimizations_.unreachable_jumps;
             return true;
@@ -898,17 +903,15 @@ class assembler {
                     continue;
                 }
 
-                const bool is_branch{l.jump and l.jump->conditional};
-
                 // note: the flags after a rewritten branch are those of the
                 //       comparison before 'set', not of the test; a branch on
                 //       a bool is the last reader of its test
 
-                assert(not is_after_retest or not is_branch);
+                assert(not is_after_retest or not is_branch(l));
 
                 is_after_retest = false;
 
-                if (set != nullptr and is_branch and
+                if (set != nullptr and is_branch(l) and
                     retest_branch(*set, *test, l)) {
 
                     remove(*test);
@@ -988,18 +991,6 @@ class assembler {
 
             begin = end;
         }
-    }
-
-    // in the target's unit, removed lines have no size
-    [[nodiscard]] static auto code_size_of(const std::span<const line> lines)
-        -> size_t {
-
-        size_t size{};
-        for (const line& l : lines) {
-            size += l.code_size;
-        }
-
-        return size;
     }
 
     // execution enters at a label in code; numeric labels, named by

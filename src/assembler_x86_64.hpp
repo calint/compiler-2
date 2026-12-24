@@ -347,7 +347,6 @@ class assembler_x86_64 final : public assembler {
                  {
                      .target{std::string{target}},
                      .scratch{},
-                     .conditional{true},
                  },
                  index);
     }
@@ -358,7 +357,6 @@ class assembler_x86_64 final : public assembler {
                  {
                      .target{std::string{target}},
                      .scratch{},
-                     .conditional{},
                  });
     }
 

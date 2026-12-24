@@ -55,7 +55,7 @@ struct generic_param {
     //
 
     // e.g. '<T type, capacity>', the '<' is next
-    [[nodiscard]] static auto parse(tokenizer& tz)
+    [[nodiscard]] static auto read(tokenizer& tz)
         -> std::vector<generic_param> {
 
         std::ignore = tz.seen_char_token('<');
@@ -65,7 +65,7 @@ struct generic_param {
         bool is_last{};
 
         while (not is_last) {
-            params.push_back(parse_param(tz, params));
+            params.push_back(read_param(tz, params));
             is_last = ends_params(tz, params.back());
         }
 
@@ -101,7 +101,7 @@ struct generic_param {
 
     // e.g. 'T type' or 'capacity', a name is declared once
     [[nodiscard]] static auto
-    parse_param(tokenizer& tz, const std::span<const generic_param> declared)
+    read_param(tokenizer& tz, const std::span<const generic_param> declared)
         -> generic_param {
 
         const token name_tk{tz.next_token()};
@@ -163,15 +163,15 @@ struct generic_arg_tokens {
 
     // 'open_tk' is the '<' that has been read; a generic type takes
     // constants, a generic function only types
-    [[nodiscard]] static auto parse(tokenizer& tz, const token& open_tk,
-                                    const bool takes_constants)
+    [[nodiscard]] static auto read(tokenizer& tz, const token& open_tk,
+                                   const bool takes_constants)
         -> generic_arg_tokens {
 
         generic_arg_tokens args{};
         args.list_tks.emplace_back(open_tk);
 
         while (true) {
-            const token arg_tk{parse_arg(tz, takes_constants)};
+            const token arg_tk{read_arg(tz, takes_constants)};
 
             args.arg_tks.emplace_back(arg_tk);
             args.list_tks.emplace_back(arg_tk);
@@ -204,7 +204,7 @@ struct generic_arg_tokens {
     //
 
     // an argument not followed by '>' is not followed by an array or the
-    // arguments of a generic; 'parse' expects the ','
+    // arguments of a generic; 'read' expects the ','
     static auto assert_arg_ends(tokenizer& tz, const token& arg_tk,
                                 const bool takes_constants) -> void {
 
@@ -241,8 +241,8 @@ struct generic_arg_tokens {
     }
 
     // an argument is one token
-    [[nodiscard]] static auto parse_arg(tokenizer& tz,
-                                        const bool takes_constants) -> token {
+    [[nodiscard]] static auto read_arg(tokenizer& tz,
+                                       const bool takes_constants) -> token {
 
         const token arg_tk{tz.next_token()};
 
@@ -535,15 +535,15 @@ struct generic_func_info {
     // e.g. '<T type>()'
     generic_signature signature{};
     // the instance of the generic type of a method, e.g. 'text<8>' for
-    // 'str.append'
+    // 'str.append'; none for a method of a plain type, e.g. 'tokenizer.to'
     std::optional<generic_type_instance> receiver;
     // its place in 'definition_order', also the last definition its body sees
     size_t definition{};
     // the name after the '.' of a method, e.g. 'append' of 'text.append'
     std::optional<token> method_tk;
 
-    // e.g. 'text.append', empty for a generic function without a receiver,
-    // see 'func_instance::generic_method'
+    // e.g. 'text.append', empty unless a method of a generic type, see
+    // 'func_instance::generic_method'
     [[nodiscard]] auto generic_method() const -> std::string_view {
         if (not receiver) {
             return {};
@@ -564,8 +564,8 @@ struct generic_func_info {
 struct func_instance {
     // e.g. 'tokenizer.to<name>' or 'str.print'
     std::string name;
-    // e.g. 'text.print' for 'str.print', empty for a generic function without
-    // a receiver
+    // e.g. 'text.print' for 'str.print', empty unless a method of a generic
+    // type, e.g. for 'tokenizer.to<name>'
     std::string generic_method;
     // the instance of the generic type of a method, e.g. 'text<8>' for
     // 'str.print', its constants are in the scope of the body
@@ -617,10 +617,10 @@ class generic_registry final {
   public:
     explicit generic_registry(const definition_order& order) : order_{order} {}
 
-    // note: a generic function without a receiver is added at its
-    //       definition, one with a receiver when its type instance and its
-    //       method both exist, so 'add_method' lists it at the definition of
-    //       its method
+    // note: a function or a method of a plain type is added at its
+    //       definition, a method of a generic type when its type instance and
+    //       its definition both exist, so 'add_method' lists it at its
+    //       definition
 
     // e.g. 'make', or 'str.append' for the method 'text.append' of the
     // instance 'str', whose report name is 'text.append'
@@ -632,7 +632,7 @@ class generic_registry final {
         funcs_.put(std::move(name), std::move(info));
     }
 
-    // e.g. 'text.print' of 'func text.print()', without a receiver
+    // e.g. 'text.print' of 'func text.print()', for no instance of 'text' yet
     auto add_method(const generic_func_info& info) -> void {
         assert(not info.receiver);
 

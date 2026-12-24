@@ -185,12 +185,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     is read ('check_vars_fit_target'); open: a check of vars plus stack
     against the memory in 'bare_metal_target', or keep one rule in
     'finish_target'
-[ ] easy: (round 643, a hunt of the command line) 'run.sh' and 'baz'
-    differ on the default image and the listing
-    1. 'run.sh' strips only '.baz' ('basename "$SRC" .baz'), 'baz' any
-       extension ('replace_extension'): for 'x.txt' the compiler writes
-       'x-rv32i-qemu.bin' and 'run.sh' runs 'x.txt-rv32i-qemu.bin'
-    2. a compile that fails leaves 'NAME.s' truncated by the redirection
+[ ] easy: (rounds 643 and 716, hunts of the command line) 'run.sh'
+    1. a compile that fails leaves 'NAME.s' truncated by the redirection
+    2. './run.sh baz.baz' in the root links the program to './baz' and so
+       replaces the compiler, a rebuild restores it; a guard is one more
+       special case, another output name changes the documented 'NAME'
 [ ] easy: (round 643, a walk of a 'dat' table searched by a generic
     'find') the data section comments a scalar field of an instance by its
     type only: 'dat pts = point[]{{1, 2}, {3, 4}}' lists "[0]", "int",
@@ -767,7 +766,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     'generic_arg_tokens::assert_arg_ends', at the token level, which does
     not know what 'g' names
     => 2026-11-23: knowing it needs the tables passed into the token-level
-       parse ('generic_arg_tokens::parse' has none), for one message; a
+       parse ('generic_arg_tokens::read' has none), for one message; a
        hint true for both would drop the useful one for a type; not done
     => checked (2026-11-26): "... and doing so gives "'g' is not a generic
        type, a generic type is defined before the alias that names it" ..."

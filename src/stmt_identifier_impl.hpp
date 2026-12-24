@@ -109,7 +109,7 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
 
     // note: a function name is rejected before a path is parsed
     //       ('parse_call_or_identifier', 'parse_array_argument'), the name of
-    //       a generic function by the resolver here
+    //       a generic type by the resolver here
 
     set_type(prefix.type_ref());
     shape_ = prefix.shape();

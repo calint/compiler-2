@@ -156,8 +156,8 @@ struct generic_type_use {
     // 'user' names the definition that uses the generic type, for the error
     // when it is not defined yet
     // note: the callers dispatch on the '='
-    [[nodiscard]] static auto parse(const parse_toc& tc, tokenizer& tz,
-                                    const std::string_view user)
+    [[nodiscard]] static auto read(const parse_toc& tc, tokenizer& tz,
+                                   const std::string_view user)
         -> generic_type_use {
 
         const token equals_tk{tz.seen_char_token('=')};
@@ -210,7 +210,7 @@ struct generic_type_use {
                                     arg_tks.size())};
     }
 
-    // e.g. 'text' of 'type str = text<8>', 'user' as in 'parse'; 'tz' is
+    // e.g. 'text' of 'type str = text<8>', 'user' as in 'read'; 'tz' is
     // after 'generic_tk'
     static auto assert_generic_type(const parse_toc& tc, const tokenizer& tz,
                                     const token& generic_tk,
@@ -252,7 +252,7 @@ struct generic_type_use {
                             in_quotes(generic_tk.text()), generic_tk.text())};
         }
 
-        return generic_arg_tokens::parse(tz, *open_tk, true);
+        return generic_arg_tokens::read(tz, *open_tk, true);
     }
 };
 
@@ -272,7 +272,7 @@ class stmt_def_type_generic final : public statement {
         generic_type_info generic{
             .src_loc_tk{name_tk},
             // e.g. 'capacity' of '<capacity>'
-            .params{generic_param::parse(tz)},
+            .params{generic_param::read(tz)},
             .fields_tk{std::nullopt},
             .base_tk{std::nullopt},
             .base_arg_tks{},
@@ -291,7 +291,7 @@ class stmt_def_type_generic final : public statement {
         // an alias names this type
         if (tz.is_lone_equals_next()) {
             generic_type_use base{
-                generic_type_use::parse(tc, tz, "the type based on it"),
+                generic_type_use::read(tc, tz, "the type based on it"),
             };
 
             // a parameter hides the generic type of its name, so it cannot
@@ -610,7 +610,7 @@ make_stmt_def_type(parse_toc& tc, const token& src_loc_tk, tokenizer& tz)
     if (tz.is_lone_equals_next()) {
         return std::make_unique<stmt_def_type>(
             tc, src_loc_tk, name_tk,
-            generic_type_use::parse(tc, tz, "the alias that names it"));
+            generic_type_use::read(tc, tz, "the alias that names it"));
     }
 
     throw compile_error{

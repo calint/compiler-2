@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 716 (2026-12-24, bug hunt: the command line, the driver, the
+    images and the run scripts; design: the assemblers, the optimizations and
+    the versions; a walk of the source along one generic method call)
+    => design: 'jump_info::conditional' repeated whether the jump has a record
+       of its condition, which every caller of 'add_jump' had to keep in step
+       and two asserts tested; the record alone decides ('is_branch');
+       'code_size_of', 'instructions_in' and 'instruction_count_of' are one
+       function; no listing, image or message changes
+    => walk: eleven texts and names that did not keep their promise, e.g. a
+       comment naming the wrong check of a constructor, 'receiver' used for
+       the methods of plain types too; steps that take tokens only are 'read'
+       and those that make nodes 'parse' in 'generics.hpp', 'stmt_def_type.hpp'
+       and 'builtin_arguments', as 'statement.hpp' says
+    => bug hunt: no defect in the compiler; 11300 option mixes over all tests
+       on four targets with a second run by '--reproduce-source', every image
+       against llvm; two in the scripts: 'run.sh' linked the program over a
+       source not named 'NAME.baz' (it rejects the name now, a case in
+       'test-cli.sh'), 'roome/run.sh' ran an old image after '--bin',
+       '--target' or '--help' in its arguments
+    round not clean (clean count 0)
 [x] easy: round 715 (2026-12-24, bug hunt: realistic programs in several
     files with generic libraries; design: definitions, their instances and the
     parse side of 'toc.hpp'; a contributor's walk from a failing program to

@@ -367,7 +367,7 @@ class generic_call {
         const token open_tk{tz.seen_char_token('<')};
 
         const generic_arg_tokens args{
-            generic_arg_tokens::parse(tz, open_tk, false),
+            generic_arg_tokens::read(tz, open_tk, false),
         };
 
         const std::vector<generic_arg> type_args{
@@ -870,8 +870,8 @@ class inline_call final {
     // calls that double per level stay within the nesting, e.g. a recursion
     // that calls itself twice expands 2^n bodies
     static constexpr size_t max_inlined_body_count_{4096};
-    // note: 32 times the most of any test and of 'roome' (127), reached in
-    //       under a second
+    // note: 32 times the most of 'roome' and of the tests, but those of this
+    //       limit (127), reached in under a second
 
     call_site call_{};
     // the inlined bodies of the callee around the call, a recursion when not
@@ -1620,7 +1620,8 @@ class builtin_arguments final {
             argument_count_text(name_tk.text(), min_count, max_count),
         };
 
-        read_arguments(tc, tz, array_indexes, min_count, max_count, count_text);
+        parse_arguments(tc, tz, array_indexes, min_count, max_count,
+                        count_text);
 
         if (args_.size() < min_count) {
             throw compile_error{name_tk, count_text};
@@ -1634,7 +1635,7 @@ class builtin_arguments final {
 
         const stmt_identifier* const path{args_.at(index).bare_path()};
 
-        // note: 'read_argument' made a path argument at each array index
+        // note: 'parse_argument' made a path argument at each array index
         assert(path != nullptr);
 
         return *path;
@@ -1676,8 +1677,8 @@ class builtin_arguments final {
   private:
     // the next argument: an array or an element of one at the positions of
     // 'array_indexes', otherwise a value
-    auto read_argument(parse_toc& tc, tokenizer& tz,
-                       const std::span<const size_t> array_indexes) -> void {
+    auto parse_argument(parse_toc& tc, tokenizer& tz,
+                        const std::span<const size_t> array_indexes) -> void {
 
         if (not std::ranges::contains(array_indexes, args_.size())) {
             args_.emplace_back(tc, tz, tc.builtins().default_type(),
@@ -1700,10 +1701,10 @@ class builtin_arguments final {
     // up to and including the ')', which follows the argument numbered
     // 'max_count' at the latest; a surplus argument is not parsed, e.g. the
     // 'zz' of 'exit(1, zz)'
-    auto read_arguments(parse_toc& tc, tokenizer& tz,
-                        const std::span<const size_t> array_indexes,
-                        const size_t min_count, const size_t max_count,
-                        const std::string_view count_text) -> void {
+    auto parse_arguments(parse_toc& tc, tokenizer& tz,
+                         const std::span<const size_t> array_indexes,
+                         const size_t min_count, const size_t max_count,
+                         const std::string_view count_text) -> void {
 
         while (true) {
             if (const std::optional<token> close_paren_tk{
@@ -1714,7 +1715,7 @@ class builtin_arguments final {
                 return;
             }
 
-            read_argument(tc, tz, array_indexes);
+            parse_argument(tc, tz, array_indexes);
 
             const std::optional<token> delim_tk{tz.accept_char_token(',')};
 
@@ -2390,7 +2391,7 @@ class stmt_call final : public statement {
         }
 
         // note: a constructor is not generic, a generic function of the type
-        //       is a method ('stmt_def_func_generic::assert_generic_signature')
+        //       is a method ('func_head::assert_constructor_result')
 
         const bool names_method{
             tc.generics().has_func(name) or

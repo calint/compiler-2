@@ -699,7 +699,6 @@ class assembler_rv32i final : public assembler {
                  {
                      .target{std::string{target}},
                      .scratch{std::string{scratch}},
-                     .conditional{true},
                  },
                  index);
     }
@@ -712,7 +711,6 @@ class assembler_rv32i final : public assembler {
                  {
                      .target{std::string{target}},
                      .scratch{std::string{scratch}},
-                     .conditional{},
                  });
     }
 
@@ -969,7 +967,8 @@ class assembler_rv32i final : public assembler {
         return true;
     }
 
-    // in bytes, so 'instructions_in' counts a pseudo as the ones it expands to
+    // in bytes, so 'instruction_count_of' counts a pseudo as the ones it
+    // expands to
     [[nodiscard]] auto instruction_size() const -> size_t override {
         return one_instruction_bytes;
     }
@@ -1175,15 +1174,14 @@ class assembler_rv32i final : public assembler {
         const int64_t target{symbol_value(symbols, jump.target, line_index)};
         const jump_reach reach_form{reach(l)};
 
-        if (not jump.conditional) {
-            return long_jump(reach_form, jump, target - address);
-        }
-
         const branch_condition* const taken{
             records_.find<branch_condition>(l),
         };
 
-        assert(taken != nullptr);
+        // an unconditional jump
+        if (taken == nullptr) {
+            return long_jump(reach_form, jump, target - address);
+        }
 
         if (reach_form == jump_reach::branch) {
             return {
@@ -1410,7 +1408,12 @@ class assembler_rv32i final : public assembler {
 
         const std::string_view indent{leading_whitespace(l.text)};
 
-        if (not l.jump->conditional) {
+        const branch_condition* const taken{
+            records_.find<branch_condition>(l),
+        };
+
+        // an unconditional jump
+        if (taken == nullptr) {
             write_long_jump(os, indent, l);
             return;
         }
@@ -1419,12 +1422,6 @@ class assembler_rv32i final : public assembler {
         const std::string skip_label{
             std::format(".Lbaz_jump.{}", skip_count++),
         };
-
-        const branch_condition* const taken{
-            records_.find<branch_condition>(l),
-        };
-
-        assert(taken != nullptr);
 
         const branch_condition skipped{
             .code{inverse_branch(taken->code)},
@@ -1724,7 +1721,7 @@ class assembler_rv32i final : public assembler {
             target.code_size = landing_size_bytes_;
         }
 
-        l.code_size = skip_size_bytes(*l.jump) + jump_size_bytes(grown);
+        l.code_size = skip_size_bytes(l) + jump_size_bytes(grown);
     }
 
     [[nodiscard]] static auto grown_reach(const line& l) -> jump_reach {
@@ -2100,11 +2097,11 @@ class assembler_rv32i final : public assembler {
 
     // the form a jump has grown to follows from its size
     [[nodiscard]] static auto reach(const line& l) -> jump_reach {
-        if (l.jump->conditional and l.code_size == one_instruction_bytes) {
+        if (is_branch(l) and l.code_size == one_instruction_bytes) {
             return jump_reach::branch;
         }
 
-        const size_t skip_bytes{skip_size_bytes(*l.jump)};
+        const size_t skip_bytes{skip_size_bytes(l)};
 
         for (const jump_reach grown :
              {jump_reach::jal, jump_reach::far, jump_reach::borrowed}) {
@@ -2134,7 +2131,7 @@ class assembler_rv32i final : public assembler {
         // the distance counts from the 'jal', which follows the skip
         if (reach_form == jump_reach::jal) {
             const int64_t skip_bytes{
-                static_cast<int64_t>(skip_size_bytes(*l.jump)),
+                static_cast<int64_t>(skip_size_bytes(l)),
             };
 
             return fits(distance - skip_bytes, jal_min_, jal_max_);
@@ -2192,8 +2189,8 @@ class assembler_rv32i final : public assembler {
     }
 
     // a grown conditional jump starts with an inverted branch around the jump
-    [[nodiscard]] static auto skip_size_bytes(const jump_info& jump) -> size_t {
-        return jump.conditional ? one_instruction_bytes : 0;
+    [[nodiscard]] static auto skip_size_bytes(const line& l) -> size_t {
+        return is_branch(l) ? one_instruction_bytes : 0;
     }
 
     // 'Nf' and 'Nb' refer to the nearest numeric label 'N' after or before

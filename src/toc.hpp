@@ -2780,7 +2780,8 @@ class parse_toc final : public toc {
     // a top-level definition starts, see 'definition_order'
     auto begin_definition() -> void { tables().order.begin_definition(); }
 
-    // a number or a character, untyped, or a named constant with its type
+    // a number or a character, untyped, or a named constant, typed or not;
+    // none for any other token, also 'true'
     [[nodiscard]] auto constant_value_of(const token& tk) const
         -> std::optional<folded_value> {
 
@@ -3127,8 +3128,8 @@ class compile_toc final : public toc {
     size_t inlined_body_count_{};
 
     // what a dry run and a version that is not kept put back: the peaks that
-    // compiling raises and whether the code after is reached, which an error
-    // unwinding an inlined body ends ('pop_scope')
+    // compiling raises, the count of inlined bodies and whether the code after
+    // is reached, which an error unwinding an inlined body ends ('pop_scope')
     struct compile_state {
         size_t max_scope_count{};
         size_t inlined_body_count{};
@@ -3794,8 +3795,9 @@ class compile_toc final : public toc {
 //      reads the written type arguments of a call through it, else deduces
 //      them from the arguments and the destination
 //   2. a 'parse_toc::generic_scope' makes them names while the text of the
-//      definition is parsed again, 'type_table' holds the type parameters of
-//      the innermost instance, a constant is in a block of the scopes
+//      definition is parsed again: a type parameter in 'type_table', which
+//      sees those of the innermost instance only, a constant in a block of
+//      the scopes
 //
 
 // a generic argument of the wrong kind, e.g. a constant for a type
