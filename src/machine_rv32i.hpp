@@ -1091,7 +1091,8 @@ class machine_rv32i : public machine {
                           start.register_name(), frame_overflow_failure_);
     }
 
-    // a 'noinline' body saves the return address below 'sp'
+    // a 'noinline' body saves the return address on the stack, its frame is
+    // in the variables
     auto emit_frame_entry() -> void override {
         assembler_.addi(1, "sp", "sp", -frame_save_bytes_);
         assembler_.sw(1, "ra", 0, "sp");
@@ -1883,16 +1884,14 @@ class machine_rv32i : public machine {
     }
 
     // run-time count: the addresses are pointer registers and 'count' is a
-    // byte count, 'result' is 1 when every access matched, else 0
+    // byte count, 'result' is 1 when every access matched, else 0; the scope
+    // of 'equal_elements' protects 'result' and frees what is allocated here
     auto compare_runtime_count(const emit_site site, const bulk_operation& bulk,
                                const operand& result) -> void {
 
         const operand& left{bulk.pointer(0)};
         const operand& right{bulk.pointer(1)};
         const operand& count{bulk.count()};
-
-        operation_scope scope{*this, right, left};
-        scope.protect(result);
 
         const std::array<operand, 3> in_use{left, right, count};
 
@@ -2127,15 +2126,13 @@ class machine_rv32i : public machine {
     }
 
     // run-time count: the addresses are pointer registers and 'count' is a
-    // byte count
+    // byte count; the scope of 'copy_elements' frees what is allocated here
     auto copy_runtime_count(const emit_site site, const bulk_operation& bulk)
         -> void {
 
         const operand& src{bulk.pointer(0)};
         const operand& dst{bulk.pointer(1)};
         const operand& count{bulk.count()};
-
-        const operation_scope scope{*this, dst, src};
 
         const operand value{alloc_word_register(site)};
 

@@ -669,6 +669,13 @@ class machine {
     // registers allocated within the scope and restores what was protected.
     // it restores allocator bookkeeping only, not register values, and what
     // was allocated before the scope must not be freed within it
+    //
+    // note: the front end holds the registers of its operands, but not those
+    //       of the source of 'copy_value' and of the receiver address of
+    //       'call_function'; protecting keeps these, and the registers the
+    //       backend writes by name, e.g. 'a0' of a helper call, so an
+    //       operation of held operands may leave it out, e.g. 'copy_block'
+    //       of x86_64
     class operation_scope final {
         machine& machine_;
         uint32_t saved_mask_{};

@@ -412,14 +412,19 @@ address of argument 'a' to parameter 'p'
                        a frame slot of a noinline call (4.1); 'frame capacity
                        check', 'stack capacity check' its checks
 allocate scratch register -> r15, free scratch register r15
-                       the registers a step holds; 'named register rdi' one
-                       an instruction requires, 'backend register rbx' one
-                       the backend holds; a copy reads the registers freed
-                       just before it and may load into them; on x86_64 the
-                       dividend of '/' and '%' may load straight into 'rax',
-                       above the line that allocates it
+                       the registers a step holds; 'named register rdi' one an
+                       instruction or a call requires, e.g. 's11' or 'r11' for
+                       the receiver of a noinline method (4.1), 'backend
+                       register rbx' one the backend holds; a copy reads the
+                       registers freed just before it and may load into them;
+                       on x86_64 the dividend of '/' and '%' may load straight
+                       into 'rax', above the line that allocates it
 x: i64 (8 B @ [rbp + 8])
-                       a variable, its size and where it is stored
+                       a variable, its size and where it is stored; in a
+                       noinline body 'in: rec (address @ [s1])' a parameter
+                       whose address is stored there, so an access loads the
+                       address first, and 'self: rec (@ [s11])' the receiver,
+                       whose address the register holds (4.1)
 kept the second of two versions of 6 and 4 instructions
                        the version kept (5); 'kept the first of two versions,
                        inside a version' a choice not measured (5.2)
@@ -479,7 +484,8 @@ The front end holds registers, the backend names and picks them
 
 1. A register has one of three holders: a scratch register
    ('machine::alloc_scratch_register'); a named register fixed by an
-   instruction, e.g. 'rcx' of a shift count on x86_64
+   instruction or the calling convention, e.g. 'rcx' of a shift count on
+   x86_64 or the receiver register of a noinline method (4.1)
    ('machine::alloc_named_register'); or the backend's own, the variables
    base and the frame base of a noinline body.
 2. Registers are freed in the reverse order of their allocation by the
@@ -1019,8 +1025,10 @@ address    | result address         |    the callee's frame base
    address, not at the stack pointer. The frame base is 'rbx' or 's1'; 'main' uses the
    variables base, 'rbp' or 's0'. A body's frame size is the peak of its
    storage, a constant named after the body ('frame_size_label').
-3. 'machine::call_function' saves the registers allocated at the call, sets
-   the frame base, calls and restores them.
+3. 'machine::call_function' saves the registers allocated at the call on the
+   stack, loads the receiver's address, sets the frame base, calls and
+   restores them. The return address is on the stack too, on rv32i the body
+   saves 'ra' there.
 4. '--checks=frame' checks that the callee frame fits in '--vars'
    ('machine::check_frame_capacity'); '--checks=stack' on the bare-metal
    targets checks that the call fits in the stack
@@ -1573,7 +1581,8 @@ What depends on the target, and nothing else does:
    device. Affects the result.
 
 On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
-any other returns -9 without a system call (2860, 2862, 6960).
+any other returns -9 without a system call (2860, 2862, 6960). A descriptor or
+a sector led by 'i8' or 'i16' is computed at 'i32'.
 
 So under 'noub' the result of an accepted program does not depend on the
 target when it writes its types, stays within the limits and keeps what item

@@ -10,6 +10,18 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 714, walk of a bytecode interpreter) the hint of a narrowed
+    operand can change the result: 'digits[at] = '0' + rest % 10' of an 'i32'
+    'rest' says "'rest' of type 'i32' is narrowed to 'i8', use 'i8(...)'";
+    ''0' + i8(rest) % 10' compiles and cuts 'rest' before the '%', 1234 prints
+    as '123*'; meant is 'i8('0' + rest % 10)', which the tutorial shows now;
+    left of '/', '%' and '>>' the hint could name the whole list
+    ('expr_arith::assert_not_narrowed' knows the operator, the thrower
+    'statement::throw_narrowed' does not); the expected files of up to 45
+    tests change
+[ ] easy: (round 714, walk of a bytecode interpreter) 'dat q = []rec{{1, 5}}'
+    says "an array needs a constant size, e.g. '[4]'", and '[4]rec{...}' then
+    "expected a definition"; neither names the form 'rec[]{...}'
 [ ] easy: (round 699, walk of the built-ins) consistency topic: a
     multiline braced constructor call in a member initializer has no
     trailing comma, e.g. 'operands_{tc, ...}' in

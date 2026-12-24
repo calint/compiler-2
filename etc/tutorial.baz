@@ -370,7 +370,8 @@ func strings() {
     # it zeroes the rest; it is not an argument, that is a named array:
     # 'write(1, "baz\n")' is a compile error
     # no built-in writes a number: a function puts its digits into an 'i8'
-    # array and writes that
+    # array and writes that, a digit is 'i8('0' + n % 10)'; 'i8(n) % 10' would
+    # cut 'n' to 8 bits before the division
     # a '\' at the end of a line continues the string on the next line without
     # the line end, the indentation of that line is part of the string
 

@@ -464,7 +464,7 @@ class machine_x86_64 final : public machine {
             return;
         }
 
-        const operation_scope named{*this};
+        const operation_scope scope{*this, dst};
 
         reserve_named_register(site, "rcx");
 
@@ -482,7 +482,6 @@ class machine_x86_64 final : public machine {
 
         // the count is 'cl' at any width of 'dst', not a narrower source that
         // 'emit_op' extends
-        const operation_scope lowering{*this, dst};
         const operand lowered{lower_address(site, dst)};
 
         emit(site.indent, code, lowered, sized_register("rcx", size_byte_));
