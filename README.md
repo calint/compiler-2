@@ -90,9 +90,9 @@ the binary image itself.
   * a statement that is never reached, e.g. one after `break`
 * keywords: `func`, `noinline`, `mut`, `type`, `dat`, `var`, `let`, `foo`,
   `loop`, `if`, `else`, `continue`, `break`, `return`, `self`, `and`, `or`,
-  `not`, `true`, `false`, `include`; the built-in names `i8`, `i16`, `i32`,
-  `i64`, `int`, `bool` and `void` name no variable, function or type of the
-  program
+  `not`, `true`, `false`, `include`; the built-in types `i8`, `i16`, `i32`,
+  `i64`, `int`, `bool` and `void` and the built-in functions (below) name no
+  variable, function or type of the program, a field may have such a name
 * operator precedence from lowest to highest: `+ -`, `* / %`, `|`, `&`, `^`,
   `<< >>`; unlike C, bitwise operators and shifts bind tighter than
   arithmetic: `a * b >> 16` is `a * (b >> 16)`
@@ -289,10 +289,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9470           8423          27094
+C/C++ Header                    64           9465           8429          27085
 C++                              1            232            145            875
 -------------------------------------------------------------------------------
-SUM:                            65           9702           8568          27969
+SUM:                            65           9697           8574          27960
 -------------------------------------------------------------------------------
 ```
 

@@ -834,7 +834,9 @@ class stmt_identifier final : public statement {
         }
 
         // note: a parameter that would name a constant argument is read-only
-        //       or 'mut', which takes no constant, so this is the only check
+        //       or 'mut', which takes no constant, so this is the only check;
+        //       only an assignment comes here, the other actions take an
+        //       array, which no constant is
 
         if (info.is_const()) {
             throw compile_error{tok(),

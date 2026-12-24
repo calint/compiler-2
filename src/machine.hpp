@@ -291,8 +291,8 @@ class machine {
         // 'checked' is known not to be negative, e.g. a start checked by the
         // walk of its address
         bool checked_lower_checked{};
-        // the count is known not to be negative, e.g. checked for the first
-        // array of a copy
+        // the count, if any, is known not to be negative, e.g. checked for the
+        // first array of a copy
         bool count_lower_checked{};
         // the limit of the value tested: the array length, less the constant
         // part of a range ('up_to')
@@ -953,11 +953,11 @@ class machine {
         -> void = 0;
 
     // 'size_bytes' is not 0, 'alignment' is the alignment known for both
-    // addresses; the copy goes up from the lowest address, so the blocks may
-    // be the same, apart or overlap with 'dst' below 'src', e.g.
-    // 'array_copy(a[1], a, n)'; without the 'overlap' check 'dst' may start
-    // inside 'src', e.g. 'array_copy(a, a[1], n)', and the result follows the
-    // part widths of the target (README chapter 8)
+    // addresses, whose registers the caller holds; the copy goes up from the
+    // lowest address, so the blocks may be the same, apart or overlap with
+    // 'dst' below 'src', e.g. 'array_copy(a[1], a, n)'; without the 'overlap'
+    // check 'dst' may start inside 'src', e.g. 'array_copy(a, a[1], n)', and
+    // the result follows the part widths of the target (README chapter 8)
     virtual auto copy_block(const emit_site site, const operand& dst,
                             const operand& src, const size_t size_bytes,
                             const size_t alignment) -> void = 0;
@@ -970,7 +970,9 @@ class machine {
                                const runtime_check& overlap) -> void = 0;
 
     // a 'src' narrower than 'dst' is sign extended, a wider one loses its
-    // high bits; the source of an arithmetic operation is read the same way
+    // high bits; the source of an arithmetic operation is read the same way;
+    // the caller may have freed the registers of the address 'src', not those
+    // of 'dst'
     virtual auto copy_value(const emit_site site, const operand& dst,
                             const operand& src) -> void = 0;
 
@@ -1226,8 +1228,6 @@ class machine {
         assert(not range.count or (range.count->is_register() and
                                    range.count->type_ref().size_bytes() ==
                                        default_type().size_bytes()));
-
-        assert(not range.count_lower_checked or range.count);
 
         comment(site, "bounds check begin");
 

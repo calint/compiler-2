@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 713 (2026-12-24, bug hunt: how arguments, receivers and
+    result destinations are bound and forwarded; design: whole values, the
+    built-ins on memory, 'dat' and assignments; a maintainer's walk adding a
+    built-in 'swap' to a copy)
+    => bug hunt: no defect; 1837 generated programs against a byte-exact
+       model, 10400 runs on four targets and seven option sets, 704 builds of
+       bounds checks through three levels of calls
+    => design: 'stmt_builtin_io' held the buffer path twice, in a 'place' and
+       as its argument; 'path_argument' only passed the position that the
+       constructor of 'expr_any' takes now itself; 'is_single_operand' tested
+       for a string or list that its caller excludes; 'count_lower_checked'
+       needed a mask at the caller and an assert, though a range without a
+       count never reads it; no listing changes
+    => walk: said now: a node that writes a place calls 'record_write'
+       ('statement.hpp'), who holds the address registers of 'copy_block' and
+       'copy_value', a missing override is a crash without a message (7.3),
+       the names of the built-in functions are reserved (README.md)
+    round not clean (clean count 0)
 [x] easy: round 712 (2026-12-24, bug hunt: definite assignment and results;
     design: how a name becomes an operand; newcomer walk of a decimal big
     number on x86_64, rv32i and rv32i-qemu)

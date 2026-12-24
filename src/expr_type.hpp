@@ -430,8 +430,8 @@ inline auto emit_write_plan(compile_toc& tc, const write_plan& plan,
 
 // a path taken whole: the copy of an instance, e.g. the 'p' of 'q = p', the
 // source of a whole array copy, e.g. the 'a' of 'var b = a', or a path a call
-// reads as a place, a method receiver or the array of a built-in
-// ('path_argument'); compiled, it copies the bytes of its value
+// reads as a place, a method receiver or the array of a built-in; compiled, it
+// copies the bytes of its value
 class expr_path final : public statement {
     stmt_identifier path_;
 

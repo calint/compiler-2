@@ -188,7 +188,11 @@ class stmt_identifier;
 //                  'visit_reads' and 'visit_call_effects' walk the
 //                  operands, 'stmt_identifier' adds its own read,
 //                  'stmt_call' what its callee reads and writes,
-//                  'stmt_builtin_io' the buffer it fills
+//                  'stmt_builtin_io' the buffer it fills;
+//                  the operands tell only what is read: a node that writes
+//                  a place calls 'stmt_identifier::record_write' at the
+//                  parse, else a read-only name is written and a call does
+//                  not see the write; nothing checks that it does
 //   a value        'fold': 'expr_zero', 'expr_bool', 'stmt_identifier',
 //                  'stmt_builtin_array_length' and 'stmt_builtin_convert',
 //                  forwarded by 'expr_arith' and 'expr_any';

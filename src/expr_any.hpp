@@ -23,6 +23,7 @@
 #include "machine.hpp"
 #include "operand.hpp"
 #include "parse_lookahead.hpp"
+#include "stmt_identifier.hpp"
 #include "token.hpp"
 #include "ub_order.hpp"
 #include "ub_reads.hpp"
@@ -186,11 +187,12 @@ class expr_any final : public statement {
     }
 
     // a path parsed apart, e.g. a method receiver or the array argument of a
-    // built-in
-    expr_any(const token& pos_tk, expr_path path)
-        : statement{pos_tk}, form_{single_value{
-                                 .value{std::move(path)},
-                             }} {
+    // built-in; the whitespace before it belongs to its first token
+    explicit expr_any(stmt_identifier path)
+        : statement{path.tok().start_position()},
+          form_{single_value{
+              .value{expr_path{std::move(path)}},
+          }} {
 
         set_type(single().get_type());
     }
@@ -431,12 +433,8 @@ class expr_any final : public statement {
     }
 
     // one operand alone, e.g. '0x80000000', '-5' or 'k', not 'a + 1' or
-    // '(a + 1)'
+    // '(a + 1)'; not asked of a string or a list
     [[nodiscard]] auto is_single_operand() const -> bool {
-        if (not std::holds_alternative<single_value>(form_)) {
-            return false;
-        }
-
         const expr_arith* const arith{
             std::get_if<expr_arith>(&value_variant()),
         };

@@ -1362,7 +1362,8 @@ makes each node four classes kept in step.
 
 Cost: a missing override shows when the compiler runs, not when it builds. A
 default that no node should reach is 'std::unreachable()', so a missing
-override fails a test that reaches it.
+override fails a test that reaches it, as a crash without a message; the
+stack in a debugger, of a './make.sh build', tells the node.
 
 ### 7.4 Generic definitions are text parsed again
 

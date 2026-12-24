@@ -11,7 +11,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 
 #include "ident_info.hpp"
 #include "machine.hpp"
@@ -126,7 +125,7 @@ class stmt_builtin_io final : public statement {
         // 'b' of 'read(0, b, n)' is written
         assert_not_written_later(tc, *this, "argument");
 
-        const place buffer{assert_buffer(tc)};
+        const ident_info buffer_info{assert_buffer(tc)};
 
         comment_source(tc);
 
@@ -135,7 +134,7 @@ class stmt_builtin_io final : public statement {
         x.call_target(
             {tok(), tc.indent()}, io_.function,
             [&](const std::span<const operand> args) -> void {
-                compile_arguments(tc, buffer, args);
+                compile_arguments(tc, buffer_info, args);
             },
             [&](const operand& result) -> void {
                 get_unary_ops().compile(x, tc.indent(), result,
@@ -214,24 +213,24 @@ class stmt_builtin_io final : public statement {
     }
 
   private:
-    // the place of the buffer after the checks that need no code, made before
+    // what the buffer names after the checks that need no code, made before
     // the arguments are compiled: whole sectors for a sector function and a
     // constant range in its bounds
-    [[nodiscard]] auto assert_buffer(const toc& tc) const -> place {
+    [[nodiscard]] auto assert_buffer(const toc& tc) const -> ident_info {
         // note: the parse took a path to a whole array ('assert_buffer_path'),
         //       not an address, which would bypass the bounds check
 
-        std::optional<place> buffer{as_place(tc, buffer_path())};
+        const ident_info buffer_info{make_ident_info(tc, buffer_path())};
 
-        assert(buffer and buffer->info.is_array());
+        assert(buffer_info.is_array());
 
         if (io_.is_sector) {
-            assert_sector_buffer(buffer->info);
+            assert_sector_buffer(buffer_info);
         }
 
-        assert_constant_range_in_bounds(tc, *buffer);
+        assert_constant_range_in_bounds(tc, buffer_info);
 
-        return std::move(*buffer);
+        return buffer_info;
     }
 
     // 'builtin_arguments' took an array or an element of one, the buffer must
@@ -256,9 +255,8 @@ class stmt_builtin_io final : public statement {
     // of 'array_copy', e.g. 'write(1, a, 5)' of 'a = i8[4]', a run-time one is
     // left to the bounds check at run time
     auto assert_constant_range_in_bounds(const toc& tc,
-                                         const place& buffer) const -> void {
-
-        const ident_info& buffer_info{buffer.info};
+                                         const ident_info& buffer_info) const
+        -> void {
 
         // a run-time count is checked at run time, a constant start then
         // alone as that of an empty range, e.g. the -1 of 'write(1, a, n, -1)'
@@ -294,7 +292,7 @@ class stmt_builtin_io final : public statement {
                         ? std::format("count {}", count)
                         : std::format("a sector of {} elements", count),
                 },
-                .array_name{buffer.ident->path_text()},
+                .array_name{buffer_path().path_text()},
             },
             x.address_space_bytes());
     }
@@ -324,7 +322,7 @@ class stmt_builtin_io final : public statement {
     // every argument into the register of the call the target takes it in,
     // 'args', in the order of the arguments, then the range check and the
     // byte count; the count and start are in elements
-    auto compile_arguments(compile_toc& tc, const place& buffer,
+    auto compile_arguments(compile_toc& tc, const ident_info& buffer_info,
                            const std::span<const operand> args) const -> void {
 
         // the descriptor, or the sector of a sector function
@@ -351,11 +349,9 @@ class stmt_builtin_io final : public statement {
 
         first_arg.compile(tc, destination::of_register(first_reg));
 
-        const ident_info& buffer_info{buffer.info};
-
         // the array address in argument order, moved to the start after the
         // count, which the range check needs
-        buffer.ident->load_address(tc, tok(), buffer_reg);
+        buffer_path().load_address(tc, tok(), buffer_reg);
 
         const size_t element_size_bytes{buffer_info.type_ref().size_bytes()};
         const type& default_type{tc.builtins().default_type()};

@@ -285,14 +285,12 @@ class bulk_operands final {
 
             // 'checked' is known not to be negative when it is a run-time
             // start, which the walk of the address checked, or a count whose
-            // sign an earlier range tested; the flag of the count needs a
-            // range with a count ('machine::check_bounds')
+            // sign an earlier range tested
             if (range) {
                 range->checked_lower_checked =
                     start.has_value() or count_lower_checked;
 
-                range->count_lower_checked =
-                    count_lower_checked and range->count.has_value();
+                range->count_lower_checked = count_lower_checked;
             }
 
             return range;

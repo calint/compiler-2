@@ -49,7 +49,8 @@
 //   'noinline_call'   passes addresses to the body that is emitted once
 //   'constructor_call_tag'
 //                     selects the 'stmt_call' constructor for 'point.at(1, 2)'
-//   free functions    'assert_call_in_func', 'path_argument'
+//   'assert_call_in_func'
+//                     a free function, a call runs only inside a function
 //   'builtin_arguments'
 //                     the arguments of a built-in that parses like a call,
 //                     e.g. 'exit(0)'
@@ -1595,13 +1596,6 @@ inline auto assert_call_in_func(const toc& tc, const token& call_tk) -> void {
     }
 }
 
-// a path as an argument, e.g. the receiver of a method or the array of
-// 'array_length'; the whitespace before it belongs to its first token
-[[nodiscard]] inline auto path_argument(stmt_identifier path) -> expr_any {
-    const token pos_tk{path.tok().start_position()};
-    return {pos_tk, expr_path{std::move(path)}};
-}
-
 // the arguments of a built-in that parses like a call, e.g. '(1, buf, 4)' of
 // 'write(1, buf, 4)'; each is a value at the default type, those at
 // 'array_indexes' array paths ('stmt_identifier::parse_array_argument'); the
@@ -1700,7 +1694,7 @@ class builtin_arguments final {
             array.assert_array();
         }
 
-        args_.push_back(path_argument(std::move(array)));
+        args_.emplace_back(std::move(array));
     }
 
     // up to and including the ')', which follows the argument numbered
@@ -1964,7 +1958,7 @@ class stmt_call final : public statement {
         }
 
         // the receiver is the first argument, the call begins at it
-        args_.push_back(path_argument(std::move(receiver)));
+        args_.emplace_back(std::move(receiver));
 
         std::optional<generic_call> deduction{
             resolve_callee(tc, tz, name, expected_type),
@@ -2576,7 +2570,7 @@ class stmt_call final : public statement {
 
         stmt_identifier array{parse_array_param_argument(tc, tz, param_name)};
 
-        args_.push_back(path_argument(std::move(array)));
+        args_.emplace_back(std::move(array));
     }
 
     // the argument at 'arg_index', counted without a receiver, of a call that
