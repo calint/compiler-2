@@ -9191,3 +9191,6 @@ SRC=9061 && EXP=0 && RUN
 
 # a call in a conversion takes no register besides that of the destination
 SRC=9070 && EXP=0 && RUN
+
+# a 'dat' takes the values of a 'var', field by field
+SRC=9071 && EXP=0 && RUN

@@ -225,8 +225,8 @@ struct const_info {
     folded_value constant{};
 };
 
-// what a variable is declared by: 'var', 'dat' or the signature of a function,
-// a parameter or the result
+// what a variable is: a parameter or the result of a function, or any other,
+// e.g. of a 'var', a 'let' that does not fold, a 'dat' or a 'foo'
 enum class var_kind : uint8_t { var, param, result };
 
 // whether a jump to the end of a loop, e.g. a 'break', or a 'continue' was
@@ -782,8 +782,8 @@ struct placed_dat {
 };
 
 // the 'dat' declarations and the read-only constants of the program; the dats
-// are placed here once, in declaration order, the storage and the data section
-// read their offsets
+// are placed here once, in declaration order: 'stmt_def_dat' keeps the offset
+// for the compile, the data section reads the padding
 class data_table final {
     std::vector<placed_dat> dats_;
     std::vector<machine::read_only_constant> constants_;
@@ -3343,6 +3343,7 @@ class compile_toc final : public toc {
     //                  '.Lbaz_equal.0' (x86_64), on rv32i '.Lbaz_jump.0' the
     //                  skip of a grown branch and '.Lbaz_landing.NAME' the
     //                  landing that restores the 't0' a far jump borrowed
+    //   1, 2, ...      rv32i: the other jumps inside one operation, repeated
     //
     // e.g. 'if.7.5.36.13' is the 'if' at 7:5 inlined by the call at 36:13;
     // inside a noinline body for array lengths the lengths follow the

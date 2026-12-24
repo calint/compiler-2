@@ -10,6 +10,14 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 724, walk of a text tool) 'if word == "abc"' and
+    'if c == "a"' say "a string is not a number, it fills a whole array of
+    'i8', e.g. 'a = "abc"'", which does not lead to a named array with '==' or
+    to 'a' in single quotes; a hint of its own where the string is a side of
+    a comparison ('parse_statement.hpp', 12 expected files have the text)
+[ ] easy: (round 724, walk of 'toc.hpp') the label '.convert_loop' in
+    'baz_report_line' of x86_64 follows none of the forms of 1.6.1 of the
+    manual, '.Lbaz_convert.0' would (listings with '--checks=line' change)
 [ ] easy: (round 720, walk of a game) 'sector_read(0, r)' of a record 'r'
     says "'r' is not an array" without the way out, an array of one:
     'var r = rec[1]' (the tutorial says it)
@@ -33,10 +41,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
     'bulk_operands.hpp' and 'stmt_builtin_io.hpp'; either the AGENTS.md
     trailing comma rule covers them (a pass over all sources) or it names
     them as an exception
-[ ] easy: (round 695, hunt of global storage) two small outputs:
-    1. a field initialized with '""' ('rec{1, "", {}}') emits an empty
-       'db ``' or '.ascii ""' line; it assembles and runs
-    2. 'var x' without '=' reports the error at the start of the next line
+[ ] easy: (round 695, hunt of global storage) 'var x' without '=' reports the
+    error at the start of the next line
 [p] easy: (round 693, design of calls) need approval: the result
     destination is a reference of the alias checks also when the call
     widens its result, where the body writes a register (inline) or a
@@ -189,28 +195,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     2. './run.sh baz.baz' in the root links the program to './baz' and so
        replaces the compiler, a rebuild restores it; a guard is one more
        special case, another output name changes the documented 'NAME'
-[ ] easy: (round 643, a walk of a 'dat' table searched by a generic
-    'find') the data section comments a scalar field of an instance by its
-    type only: 'dat pts = point[]{{1, 2}, {3, 4}}' lists "[0]", "int",
-    ".word 1", "int", ".word 2", so a reader cannot tell 'x' from 'y'
-    while the code of a 'var' says "copy field 'x'";
-    'stmt_def_dat::compile_data_instance' knows the field ('f.name').
-    proposed: "x: int" ('compile_data_elem' takes an optional field name);
-    changes listings
 [p] easy: (round 642, design of 'expr_any' and 'expr_type') need approval
     (file renames): the class 'expr_type' is an instance literal or a type
     name alone, not a type; proposed: rename it 'expr_instance' with
     'expr_type.hpp' and 'expr_type_impl.hpp' (symbol rename first, then
     the files)
-[ ] hard: (round 642, design of 'expr_any' and 'expr_type')
-    'stmt_def_dat::fold_data' and 'compile_data_instance' repeat the layout
-    walk of 'expr_type::plan_writes' and 'expr_any::plan_writes' (padding
-    before each field, remaining fields and padding, remaining elements,
-    the same comment texts); a 'dat' could walk the 'write_plan' instead
-    ('value_write' folded, 'bytes_write', 'zero_fill' to data); open:
-    constant elements are packed into bytes ('constant_bytes'), so the
-    typed 'dd 2, 3, 5' lines would change in the listings; measure before
-    deciding
 [ ] easy: (round 642, a walk of a record holding an array of records) rv32i
     listing text of the bulk walks: 'write_compare_result' prints "all
     matched or empty: true" also after a compare of a known size, which is

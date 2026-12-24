@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 724 (2026-12-24, bug hunt: generics against programs expanded
+    by hand, included files, nested versions; design: values and expressions;
+    newcomer walk of a CSV reader and a markdown converter on x86_64 and
+    rv32i, a check of README.md and of 'toc.hpp')
+    => design: a 'dat' folded its initializer into a tree of its own and
+       walked it with the layout rules of a 'var' written a second time; it
+       makes the same 'write_plan', folds each value and emits the steps as
+       data; the typed data lines stay, 173 source lines fewer; this
+       resolves the items of rounds 642 (hard) and 643 and a part of 695,
+       which are removed; every image and verdict is equal, the comments of
+       the data section name the fields and are those of a 'var', a program
+       with two errors in a 'dat' may name the other one; test 9071
+    => walk: no defect; the tutorial says that a string is no side of '==' and
+       that a pipe gives what is there, not all that fits; three comments of
+       'toc.hpp'; two items in 'etc/todo.txt'
+    => bug hunt: no defect; 16000 programs with generics are accepted or
+       rejected as, and give the same instructions as, their expansion by
+       hand, 43000 deductions follow the table of 2.10.2, 40000 programs
+       spread over included files give the error and the place a model of 2.9
+       predicts; the report of what is never instantiated is exact
+    round not clean (clean count 0)
 [x] easy: round 723 (2026-12-24, bug hunt: registers near exhaustion, the
     lists of '--checks' and the order of faults; design: the tables of
     'toc.hpp', the generics and the no-UB checks; a contributor's walk adding

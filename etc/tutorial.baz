@@ -371,6 +371,7 @@ func strings() {
     # a string initializes an 'i8' array of its size, assigned to a longer one
     # it zeroes the rest; it is not an argument, that is a named array:
     # 'write(1, "baz\n")' is a compile error
+    # nor a side of a comparison: 'word == "baz\n"' is a compile error
     # no built-in writes a number: a function puts its digits into an 'i8'
     # array and writes that, a digit is 'i8('0' + n % 10)'; 'i8(n) % 10' would
     # cut 'n' to 8 bits before the division
@@ -399,7 +400,7 @@ func reading() {
     # a read may give fewer than the count, e.g. one line of a terminal (always
     # at most one on the bare-metal targets), so a fixed amount is read in a
     # 'loop' that adds up the results and passes the sum as the start index
-    # a pipe or a file on x86_64 and rv32i gives all that fits, across line
+    # a pipe or a file on x86_64 and rv32i gives what is there, across line
     # ends, so a program that takes lines reads one byte at a time up to '\n'
     # the uart of the bare-metal targets does not echo what is typed and
     # passes a backspace on as a byte ('\x7f'), 'text.input' in

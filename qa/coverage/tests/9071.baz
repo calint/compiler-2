@@ -1,0 +1,19 @@
+# a 'dat' is written by the plan of a 'var': padding, an empty string, short
+# lists, a folded condition and the fields left out hold the same values
+
+type rec { tag i8, name i8[3], n i32, on bool, half i16 }
+
+dat one = rec{1, "", 7, 1 == 1}
+dat table = rec[3]{{1, "ab", -2, true, -300}, {3}}
+
+func main() {
+    var v_one = rec{1, "", 7, 1 == 1}
+    var v_table = rec[3]{{1, "ab", -2, true, -300}, {3}}
+
+    if one != v_one { exit(1) }
+    if not arrays_equal(table, v_table, 3) { exit(2) }
+    if one.name[0] != 0 or one.n != 7 or not one.on { exit(3) }
+    if table[0].name[1] != 'b' or table[0].half != -300 { exit(4) }
+    if table[1].tag != 3 or table[1].n != 0 { exit(5) }
+    if table[2].tag != 0 or table[2].on { exit(6) }
+}
