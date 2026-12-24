@@ -109,7 +109,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.68.5.end:
     func.assert..68.5.end:
@@ -151,7 +151,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.72.5.end:
     func.assert..72.5.end:
@@ -183,7 +183,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.75.5.end:
     func.assert..75.5.end:
@@ -373,7 +373,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.102.5.end:
     func.assert..102.5.end:
@@ -407,7 +407,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.105.5.end:
     func.assert..105.5.end:
@@ -553,7 +553,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.118.5.end:
     func.assert..118.5.end:
@@ -609,7 +609,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.125.5.end:
     func.assert..125.5.end:
@@ -634,7 +634,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.126.5.end:
     func.assert..126.5.end:
@@ -660,7 +660,7 @@ main:
             # [codegen-inefficiencies.baz:28:39] a0 = 1
             # [codegen-inefficiencies.baz:28:39] src: folded constant '1'
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
             # [codegen-inefficiencies.baz:28:34] free named register a0
         if.28.24.127.5.end:
     func.assert..127.5.end:
@@ -670,7 +670,7 @@ main:
     # [codegen-inefficiencies.baz:131:10] a0 = 0
     # [codegen-inefficiencies.baz:131:10] src: folded constant '0'
     li a0, 0
-    j .Lbaz_exit
+    j baz_exit
     # [codegen-inefficiencies.baz:131:5] free named register a0
 #
 # [codegen-inefficiencies.baz:44:15] noinline print_num(num)
@@ -738,7 +738,7 @@ func.print_num:
         # [codegen-inefficiencies.baz:54:31] t2 % 10
         # [codegen-inefficiencies.baz:54:31] src: folded constant '% 10'
         li a1, 10
-        call .Lbaz_divide
+        call baz_divide
         sub t1, t1, a1
         # [codegen-inefficiencies.baz:54:27] free scratch register t2
         # [codegen-inefficiencies.baz:54:18] allocate scratch register -> t2
@@ -754,7 +754,7 @@ func.print_num:
         # [codegen-inefficiencies.baz:55:17] src: folded constant '/ 10'
         lw a0, 24(s1)
         li a1, 10
-        call .Lbaz_divide
+        call baz_divide
         sw a0, 24(s1)
         if.56.9:
         # [codegen-inefficiencies.baz:56:12] ? n == 0
@@ -776,7 +776,7 @@ func.print_num:
     li a0, 1
     addi a1, s1, 4
     li a2, 20
-    call a7, .Lbaz_write
+    call a7, baz_write
     # [codegen-inefficiencies.baz:58:5] free named register a2
     # [codegen-inefficiencies.baz:58:5] free named register a1
     # [codegen-inefficiencies.baz:58:5] free named register a0
@@ -785,7 +785,7 @@ func.print_num:
     ret
 # free backend register s1
 .equ size.func.print_num, 32
-.Lbaz_divide:
+baz_divide:
     beqz a1, 5f
     srai a4, a0, 31
     srai a3, a1, 31
@@ -817,10 +817,10 @@ func.print_num:
     ret
 5:
     li a0, 253
-.Lbaz_exit:
+baz_exit:
     li a7, 93
     ecall
-.Lbaz_write:
+baz_write:
     addi a5, a0, -1
     li a4, 2
     bgeu a5, a4, 5f

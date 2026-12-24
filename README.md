@@ -116,7 +116,8 @@ the binary image itself.
   `truncate -s 8M sdcard.img`; a sector is its value modulo 2^32 on every
   target, e.g. -2 is 2^32 - 2, and x86_64 panics on one outside -2^31 to
   2^32 - 1, which a 32 bit register cannot hold
-* read and write sectors from and to sd card on fpga hardware using `rv32i-fpga`
+* read and write sectors from and to sd card on fpga hardware using
+  `rv32i-fpga`; `rv32i-qemu` has no card and panics
 
 ## Howto
 
@@ -148,7 +149,15 @@ the binary image itself.
     * `rv32i-qemu`: `baz` writes the image `NAME-TARGET.bin` (`NAME.s` is not
       assembled or linked), runs on the qemu `virt` machine
     * `rv32i-fpga`: `baz` writes the image `NAME-TARGET.bin` (`NAME.s` is not
-      assembled or linked), runs on the fpga soft core emulator
+      assembled or linked), runs on the fpga soft core emulator with a
+      temporary sd card of zeros; `./run-rv32i-fpga.sh NAME-rv32i-fpga.bin
+      sdcard.img` runs the image with a card that keeps what is written
+  * ends with `returned: CODE`, the exit code of the program; `run.sh` itself
+    exits with 0 when the program was run
+  * on `rv32i-qemu` and `rv32i-fpga` the terminal is the uart: what is typed
+    is not echoed and ctrl-d ends the input; the end of a pipe or a file does
+    not, the program waits for more, so scripted input ends with the byte 4,
+    e.g. `printf 'n\nq\n\004' | ./run.sh NAME.baz --target=rv32i-fpga`
   * `./run.sh myprogram.baz --checks=upper,line`
   * `./run.sh myprogram.baz --target=rv32i-qemu --stack=0x20000`
 * a first program: `hello.baz` in the repository root with
@@ -163,6 +172,11 @@ the binary image itself.
 
   runs with `./run.sh hello.baz`, `./run.sh hello.baz --target=rv32i` and so
   on for each target; the program ends with exit code 0 at the end of `main`
+* on a tang nano board that has the soft core (see Related),
+  [`scripts/fpga-flash.sh`](scripts/fpga-flash.sh) `20k|9k NAME.baz` compiles
+  with `--vars=0x20000 --checks=noub,line` and flashes the image, and
+  [`scripts/fpga-connect-serial.sh`](scripts/fpga-connect-serial.sh) opens the
+  terminal; they need `openFPGALoader` and `picocom`
 * `baz` exits with 0 on success and 1 on an error
 * [`etc/tutorial.baz`](etc/tutorial.baz) is a tour of the language from the
   easiest to the most difficult concepts
@@ -289,10 +303,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9430           8432          26985
+C/C++ Header                    64           9430           8420          26951
 C++                              1            232            145            875
 -------------------------------------------------------------------------------
-SUM:                            65           9662           8577          27860
+SUM:                            65           9662           8565          27826
 -------------------------------------------------------------------------------
 ```
 

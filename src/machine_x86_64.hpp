@@ -66,21 +66,11 @@ class machine_x86_64 final : public machine {
     static constexpr int syscall_lseek_{8};
     static constexpr int syscall_pread_{17};
     static constexpr int syscall_pwrite_{18};
-    // the routines of the built-ins, see 'emit_io_routines' and
-    // 'emit_sector_routines'
-    static constexpr std::string_view read_label_{"baz_read"};
-    static constexpr std::string_view write_label_{"baz_write"};
-    static constexpr std::string_view sector_read_label_{"baz_sector_read"};
-    static constexpr std::string_view sector_write_label_{"baz_sector_write"};
-    // the routine that the handlers with a line jump to
-    static constexpr std::string_view report_line_label_{"baz_report_line"};
     // the line and the exit code a handler passes to 'report_line_label_'; a
     // handler does not return, so the variables and frame bases are free, and
     // its 'syscall' keeps them
     static constexpr std::string_view report_line_register_{"rbp"};
     static constexpr std::string_view report_exit_code_register_{"rbx"};
-    // the routine an exit jumps to with the exit code in 'rdi'
-    static constexpr std::string_view exit_label_{"baz_exit"};
 
     //
     // code-size thresholds, each with its reason or measurement
@@ -1987,14 +1977,6 @@ class machine_x86_64 final : public machine {
             .target_calls{
                 .arguments{"rdi", "rsi", "rdx"},
                 .result{"rax"},
-            },
-            .routines{
-                .exit{exit_label_},
-                .report_line{report_line_label_},
-                .read{read_label_},
-                .write{write_label_},
-                .sector_read{sector_read_label_},
-                .sector_write{sector_write_label_},
             },
             .report_line_register{report_line_register_},
             .report_exit_code_register{report_exit_code_register_},

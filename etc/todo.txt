@@ -10,6 +10,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 720, walk of a game) 'sector_read(0, r)' of a record 'r'
+    says "'r' is not an array" without the way out, an array of one:
+    'var r = rec[1]' (the tutorial says it)
 [ ] easy: (round 714, walk of a bytecode interpreter) the hint of a narrowed
     operand can change the result: 'digits[at] = '0' + rest % 10' of an 'i32'
     'rest' says "'rest' of type 'i32' is narrowed to 'i8', use 'i8(...)'";
@@ -303,6 +306,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     on rv32i; naming it 'int' on x86_64 too changes the expected '.out' of
     18 tests that print "of type 'i64'" (not checked which of them come
     from an untyped value)
+    => round 720 (walk of a game): the hint is not portable either: 'f(a)' of
+       'func f(n)' and an 'i32' 'a' says "use 'i64(...)'" on x86_64, which
+       rv32i then rejects; 'int(...)' serves on every target
 [ ] easy: (round 640, a walk of a generic sum over arrays) the type mismatch
     of an array argument names the element types as if they were values:
     "expected type 'i8' for parameter 'a', got 'i32'" for 'sum<i8>(w)'
@@ -2108,7 +2114,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     where the boundary splits a part; measure first
 [ ] medium: (round 598, code quality study) division and remainder by a
     constant power of two are not reduced to shifts: 'q % 4' is
-    'li a1, 4; call .Lbaz_divide' on rv32i (242 instructions) and
+    'li a1, 4; call baz_divide' on rv32i (242 instructions) and
     'mov r15, 4; cqo; idiv r15' on x86_64; gcc -O0 emits 3 to 5
     instructions; 18 sites in 10 of the 15 programs; on rv32i 29% of the
     executed instructions of 8408 and 13.7% of 8410 to 8414; the signed
@@ -2143,7 +2149,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     the helpers in 8410 to 8414); the listing must still assemble equal
     with llvm, which does not relax
     => checked (2026-11-26): "2614 sites in the 15 programs and roome, the
-       helper calls 'call a7, .Lbaz_write' included (1334 of them)"
+       helper calls 'call a7, baz_write' included (1334 of them)"
 [ ] medium: (round 598, code quality study) 'foo' steps the element address
     and the index and compares the index, also when the body does not read
     'i'; rv32i loads a constant length each iteration ('addi; addi; li;
@@ -2521,8 +2527,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
        wrong code that every target shares is seen only through the model
        fuzzers
 [ ] medium: --checks=overflow: rv32i multiply: loop on the operand with fewer
-    significant bits (swap) in '.Lbaz_multiply_checked' and
-    '.Lbaz_multiply'; a constant factor under the check always calls the
+    significant bits (swap) in 'baz_multiply_checked' and
+    'baz_multiply'; a constant factor under the check always calls the
     helper, a shift and add sequence with a carry test would be shorter
 [ ] medium: --checks=overflow: 0736.baz needs every rv32i scratch register and
     fails to compile under the check ('out of scratch registers');

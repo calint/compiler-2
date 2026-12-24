@@ -248,7 +248,7 @@ CLI_ROUTINE_INDENT() {
     for target in rv32i rv32i-qemu rv32i-fpga; do
         baz_at "$target" --checks=noub,line 3136.baz >gen.s 2>err
         [[ ! -s err ]]
-        grep -q '^\.Lbaz_multiply_checked:$' gen.s
+        grep -q '^baz_multiply_checked:$' gen.s
         awk '/^main:$/ { in_main = 1; next }
             in_main && !/^ *#/ && !/^ *[A-Za-z_.$0-9]+:$/ && !/^\./ && !/^$/ && !/^    [^ ]/ { bad = 1 }
             END { exit !in_main || bad }' gen.s

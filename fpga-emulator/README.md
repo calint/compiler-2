@@ -9,7 +9,13 @@ Emulates the FPGA program.
 `./osqa ../prog-rv32i-fpga.bin sdcard.img` to run an image that
 `baz --target=rv32i-fpga` wrote, with an SD card image, which must exist,
 e.g. made with `truncate -s 8M sdcard.img`;
-`../run-rv32i-fpga.sh` does the same with a temporary card.
+`../run-rv32i-fpga.sh` does the same with a temporary card, or with the one
+given as its second argument.
+
+The emulator exits with the exit code of the program. `CPU error: N` is an
+access or an instruction the soft core does not run, e.g. 1305 is a
+'sector_read' and 1304 a 'sector_write' past the end of the card image; it then
+exits with N modulo 256.
 
 ## todo
 

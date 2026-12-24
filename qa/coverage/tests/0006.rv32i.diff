@@ -14,7 +14,7 @@
 149d143
 <     j if.19.5.code
 164d157
-<     j .Lbaz_exit
+<     j baz_exit
 182,183c175,176
 < #   removed jumps to next code: 0
 < #    removed unreachable jumps: 0

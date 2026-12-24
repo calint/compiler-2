@@ -379,10 +379,10 @@ init.L.C       the read-only bytes of a constant '{...}', 'str.L.C' a string
 func.NAME..L.C a body inlined by the call at L:C, '.end'
 func.NAME      a noinline body, 'func.NAME..len.4' for array lengths,
                'size.func.NAME' its frame size; 'f<i8>' is 'f..i8'
-baz_NAME       a failure handler or an x86_64 routine, e.g.
+baz_NAME       a failure handler, a routine or its data, e.g.
                'baz_bounds_panic'; with '--checks=line' a stub per line,
                e.g. baz_bounds_line_9
-.Lbaz_NAME     an rv32i routine; numbered, a jump inside one operation;
+.Lbaz_NAME.N   a jump inside one operation; on rv32i
                '.Lbaz_jump.0' the skip of a grown branch, '.Lbaz_landing.NAME'
                where a far jump that borrowed 't0' restores it
 ```

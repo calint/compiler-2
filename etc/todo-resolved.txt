@@ -1,6 +1,25 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 720 (2026-12-24, bug hunt: 'i64', sectors, 'dat' and global
+    initializers, 'read' with short input; design: the interface between the
+    front end and the backends; a walk of an interactive game with a high
+    score on the sd card, 'roome/src' and the readme of the emulator)
+    => design: each backend declared the labels of the six shared routines
+       and passed them through 'target_description' as 'routine_labels', which
+       differed only by a prefix; they are constants of 'machine' beside the
+       failure handlers, 'baz_NAME' is a handler, a routine or its data on
+       every target and '.Lbaz_NAME.N' a jump inside one operation; only label
+       names of rv32i listings change (11 tests)
+    => walk: no defect; README.md says that the end of a pipe does not end the
+       input of the uart targets, how a card is kept and how a program gets on
+       the board, the tutorial how a program reads lines; two messages are in
+       'etc/todo.txt'
+    => bug hunt: no defect; 45000 generated programs with 'i64' values past 32
+       bits, 11700 runs with sectors and the card compared, 8600 with globals
+       of every form dumped, changed and dumped again, 20000 of 'read' with
+       short input, all equal to a model
+    round not clean (clean count 0)
 [x] easy: round 719 (2026-12-24, bug hunt: frames, recursion and code made
     in versions; design: the source text and the statements; a walk of the
     tokenizer, 'machine.hpp', the assemblers and the rest of 'src')

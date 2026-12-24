@@ -47,8 +47,8 @@
 //   operations   'binary_operation', 'emit_binary_instruction',
 //                'emit_multiply' through 'multiply_by_shifts_and_adds'
 //                (signed digits), 'shift_by_constant', 'shift_by_register'
-//   helpers      '.Lbaz_multiply' and, with '--checks=overflow',
-//                '.Lbaz_multiply_checked' in place of 'mul', '.Lbaz_divide'
+//   helpers      'baz_multiply' and, with '--checks=overflow',
+//                'baz_multiply_checked' in place of 'mul', 'baz_divide'
 //                in place of 'div' and 'rem', which rv32i lacks without the
 //                M extension,
 //                'helper_specs_', 'call_arithmetic_helper',
@@ -244,17 +244,17 @@ class machine_rv32i : public machine {
         std::to_array<helper_spec>({
             {
                 .routine{helper_routine::multiply},
-                .label{".Lbaz_multiply"},
+                .label{"baz_multiply"},
                 .clobbers{multiply_clobbers_},
             },
             {
                 .routine{helper_routine::multiply_checked},
-                .label{".Lbaz_multiply_checked"},
+                .label{"baz_multiply_checked"},
                 .clobbers{multiply_checked_clobbers_},
             },
             {
                 .routine{helper_routine::divide},
-                .label{".Lbaz_divide"},
+                .label{"baz_divide"},
                 .clobbers{divide_clobbers_},
             },
         }),
@@ -430,13 +430,9 @@ class machine_rv32i : public machine {
         operand right;
     };
 
-    // the routine a program calls to exit, the target emits its body
-    static constexpr std::string_view exit_label_{".Lbaz_exit"};
-    // the shared tail of the handlers that report a line, and its powers of
-    // ten
-    static constexpr std::string_view report_line_label_{".Lbaz_report_line"};
+    // the powers of ten of 'emit_report_line_routine'
     static constexpr std::string_view decimal_places_label_{
-        ".Lbaz_decimal_places",
+        "baz_decimal_places",
     };
     // the line and the exit code a handler passes to 'report_line_label_';
     // saved registers, which a system call and the write routine of a
@@ -1015,17 +1011,6 @@ class machine_rv32i : public machine {
     static constexpr size_t register_bits_{
         std::numeric_limits<uint32_t>::digits,
     };
-    // the routines of 'read' and 'write', see 'emit_io_routines'
-    static constexpr std::string_view read_label_{".Lbaz_read"};
-    static constexpr std::string_view write_label_{".Lbaz_write"};
-    // the sector routines, see 'emit_sector_routines': a routine takes the
-    // sector in 'a0', the address in 'a1' and the size in 'a2', returns
-    // through 'a7', which it may change, and changes only 'a0' and
-    // 'io_routine_clobbered_' else
-    static constexpr std::string_view sector_read_label_{".Lbaz_sector_read"};
-    static constexpr std::string_view sector_write_label_{
-        ".Lbaz_sector_write",
-    };
 
     //
     // overridden methods
@@ -1188,7 +1173,7 @@ class machine_rv32i : public machine {
     }
 
     // writes the line number of 'report_line_register_' in decimal: each
-    // power of ten of '.Lbaz_decimal_places' gives a digit by repeated
+    // power of ten of 'baz_decimal_places' gives a digit by repeated
     // subtraction, leading zeros are skipped
     //
     // note: a line number is at least 1, so a digit is written
@@ -1268,9 +1253,10 @@ class machine_rv32i : public machine {
                           limit.register_name(), stack_overflow_failure_);
     }
 
-    // the functions are routines, see 'emit_io_routines'; the sector functions
-    // take the sector in 'a0' where 'read' has the descriptor, there is no
-    // result
+    // the functions are routines, see 'emit_io_routines'; a sector routine
+    // takes the sector in 'a0', the address in 'a1' and the size in 'a2',
+    // returns through 'a7', which it may change, and changes only 'a0' and
+    // 'io_routine_clobbered_' else
     auto emit_target_call(const emit_site site, const target_call function)
         -> void override {
 
@@ -1429,14 +1415,6 @@ class machine_rv32i : public machine {
             .target_calls{
                 .arguments{"a0", "a1", "a2"},
                 .result{"a0"},
-            },
-            .routines{
-                .exit{exit_label_},
-                .report_line{report_line_label_},
-                .read{read_label_},
-                .write{write_label_},
-                .sector_read{sector_read_label_},
-                .sector_write{sector_write_label_},
             },
             .report_line_register{report_line_register_},
             .report_exit_code_register{report_exit_code_register_},

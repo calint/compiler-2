@@ -1,7 +1,7 @@
 52d51
 <     j if.7.5.code
 63d61
-<     j .Lbaz_exit
+<     j baz_exit
 113c111
 < #   removed jumps to next code: 0
 ---

@@ -5,7 +5,7 @@
     srai t0, t0, 1
     lh a0, -2028(s0)
     mv a1, t0
-    call .Lbaz_multiply
+    call baz_multiply
     sh a0, -2028(s0)
 === 10:     var s = i8(i16(a) + b) # folds
     lb t0, -2032(s0)
@@ -27,5 +27,5 @@
     sh t0, -2028(s0)
     lh a0, -2028(s0)
     li a1, 3
-    call .Lbaz_divide
+    call baz_divide
     sh a0, -2028(s0)

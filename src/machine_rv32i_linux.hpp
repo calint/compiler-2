@@ -45,21 +45,21 @@ class machine_rv32i_linux final : public machine_rv32i {
         emit_io_syscall(syscall_read_);
     }
 
-    // the registers as 'sector_read_label_' says; an operating system
+    // the registers as 'emit_target_call' says; an operating system
     // transfers the sectors of the image file: the image file is opened at
     // the first transfer and kept above the standard descriptors, its
-    // descriptor and last sector kept in '.Lbaz_sd_card', a sector past the
+    // descriptor and last sector kept in 'baz_sd_card', a sector past the
     // end, a failed open or a short transfer panics
     auto emit_sector_routines(const bool read_used, const bool write_used)
         -> void override {
 
         // the part the routines share, and their data
         constexpr std::string_view sector_transfer_label{
-            ".Lbaz_sector_transfer",
+            "baz_sector_transfer",
         };
 
-        constexpr std::string_view sd_card_label{".Lbaz_sd_card"};
-        constexpr std::string_view sd_card_name_label{".Lbaz_sd_card_name"};
+        constexpr std::string_view sd_card_label{"baz_sd_card"};
+        constexpr std::string_view sd_card_name_label{"baz_sd_card_name"};
         // 'AT_FDCWD', 'O_RDWR', 'SEEK_END' and 'F_DUPFD' of linux
         constexpr int current_directory{-100};
         constexpr int read_write{2};

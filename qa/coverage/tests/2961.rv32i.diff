@@ -1,9 +1,9 @@
 83d82
 <     j baz_bounds_panic_file_0
 91d89
-<     j .Lbaz_report_line
+<     j baz_report_line
 133d130
-<     j .Lbaz_exit
+<     j baz_exit
 159c156
 < #   removed jumps to next code: 0
 ---

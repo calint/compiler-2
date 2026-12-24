@@ -3353,11 +3353,9 @@ class compile_toc final : public toc {
     //   func.NAME      a noinline body, 'func.NAME..len.4' for array lengths,
     //                  'size.func.NAME' its frame size; 'f<i8>' is 'f..i8'
     //                  ('stmt_def_func::body_label', 'label_name')
-    //   baz_NAME       a failure handler on both targets and a routine of
-    //                  the x86_64 runtime, e.g. 'baz_bounds_panic',
-    //                  'baz_report_line'
-    //   .Lbaz_NAME     a routine of the rv32i runtime, e.g. '.Lbaz_divide';
-    //                  numbered, a jump target inside one operation, e.g.
+    //   baz_NAME       a failure handler, a routine of the runtime or its
+    //                  data, e.g. 'baz_bounds_panic', 'baz_report_line'
+    //   .Lbaz_NAME.N   a jump target inside one operation, e.g.
     //                  '.Lbaz_equal.0' (x86_64), on rv32i '.Lbaz_jump.0' the
     //                  skip of a grown branch and '.Lbaz_landing.NAME' the
     //                  landing that restores the 't0' a far jump borrowed

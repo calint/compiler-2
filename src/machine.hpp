@@ -79,22 +79,6 @@ struct target_call_names {
     std::string_view result;
 };
 
-// the routines of every target, emitted after the code when it uses them, see
-// 'emit_used_routines'
-struct routine_labels {
-    // ends the program with the code in 'exit_code_register'
-    std::string_view exit;
-    // prints the line in 'report_line_register' and exits with the code in
-    // 'report_exit_code_register', see 'emit_failure_handler'
-    std::string_view report_line;
-    // 'read' and 'write', which serve only the descriptors of
-    // 'machine::emit_io_routines'
-    std::string_view read;
-    std::string_view write;
-    std::string_view sector_read;
-    std::string_view sector_write;
-};
-
 // the facts of a target that the shared code and the front end read, one
 // table per backend; a target that differs passes a copy with its change,
 // e.g. the stack limit of a bare-metal machine
@@ -133,9 +117,8 @@ struct target_description {
     // the registers of the arguments and the result of 'read', 'write', the
     // sector functions and 'exit'
     target_call_names target_calls{};
-    routine_labels routines{};
     // the registers a failure that reports its line passes the line and the
-    // exit code to 'routine_labels::report_line' in
+    // exit code to 'machine::report_line_label_' in
     std::string_view report_line_register;
     std::string_view report_exit_code_register;
 };
@@ -839,6 +822,21 @@ class machine {
     static constexpr std::string_view variables_label_{"vars"};
     static constexpr std::string_view variables_end_label_{"vars.end"};
 
+    // the routines of every target, emitted after the code when it uses them,
+    // see 'emit_used_routines'
+
+    // ends the program with the code in 'exit_code_register'
+    static constexpr std::string_view exit_label_{"baz_exit"};
+    // prints the line in 'report_line_register' and exits with the code in
+    // 'report_exit_code_register', see 'emit_failure_handler'
+    static constexpr std::string_view report_line_label_{"baz_report_line"};
+    // 'read' and 'write', which serve only the descriptors of
+    // 'emit_io_routines'
+    static constexpr std::string_view read_label_{"baz_read"};
+    static constexpr std::string_view write_label_{"baz_write"};
+    static constexpr std::string_view sector_read_label_{"baz_sector_read"};
+    static constexpr std::string_view sector_write_label_{"baz_sector_write"};
+
     // the handlers of the failed checks, a check site passes its entry, so
     // the label, the name and whether it takes the line come together
     static constexpr failure_handler bounds_failure_{
@@ -1501,8 +1499,8 @@ class machine {
 
         copy_value(site, code, exit_code);
 
-        emit_no_return_jump(site.indent, target_.routines.exit);
-        mark_used(target_.routines.exit);
+        emit_no_return_jump(site.indent, exit_label_);
+        mark_used(exit_label_);
     }
 
     // the register 'exit' takes its code in, where the front end computes it
@@ -1758,7 +1756,7 @@ class machine {
     // the entry of the program, e.g. its section and '_start'
     virtual auto emit_entry() -> void = 0;
 
-    // the routine at 'routine_labels::exit', after its label
+    // the routine at 'exit_label_', after its label
     virtual auto emit_exit_routine() -> void = 0;
 
     // the compare and branch of 'check_frame_capacity', between its begin and
@@ -1771,7 +1769,7 @@ class machine {
     // reserved, none by default; 'return_function' is its exit
     virtual auto emit_frame_entry() -> void {}
 
-    // the routines at 'routine_labels::read' and 'write', each only when it is
+    // the routines at 'read_label_' and 'write_label_', each only when it is
     // used: 'read' serves only 'stdin_descriptor_' and 'write' only
     // 'stdout_descriptor_' and 'stderr_descriptor_', compared at the full
     // width of the register, any other descriptor returns 'bad_descriptor_'
@@ -1802,11 +1800,11 @@ class machine {
                                     const std::string_view message) -> void = 0;
 
     // writes the line in 'report_line_register' to stderr, after the label
-    // 'routine_labels::report_line'; it may change any register but
+    // 'report_line_label_'; it may change any register but
     // 'report_exit_code_register', which the exit after it reads
     virtual auto emit_report_line_routine() -> void = 0;
 
-    // the routines at 'routine_labels::sector_read' and 'sector_write', each
+    // the routines at 'sector_read_label_' and 'sector_write_label_', each
     // only when it is used
     virtual auto emit_sector_routines(const bool read_used,
                                       const bool write_used) -> void = 0;
@@ -1827,7 +1825,7 @@ class machine {
     virtual auto emit_target_call(const emit_site site,
                                   const target_call function) -> void = 0;
 
-    // the routines of the target besides 'routine_labels' that the code
+    // the routines that only this target has, e.g. a division, that the code
     // marked used, before the sector routines and 'exit', which they may use,
     // none by default
     virtual auto emit_target_routines() -> void {}
@@ -1922,7 +1920,7 @@ class machine {
             };
 
             emit_panic(handler.label, message, handler.exit_code,
-                       exit_code_register(), target_.routines.exit);
+                       exit_code_register(), exit_label_);
 
             return;
         }
@@ -2082,27 +2080,6 @@ class machine {
         push_allocation(site, register_name, register_pool::holder_kind::named);
     }
 
-    // the routine that a call of 'function' calls
-    [[nodiscard]] auto routine_label(const target_call function) const
-        -> std::string_view {
-
-        const routine_labels& routines{target_.routines};
-
-        if (function == target_call::read) {
-            return routines.read;
-        }
-
-        if (function == target_call::write) {
-            return routines.write;
-        }
-
-        if (function == target_call::sector_read) {
-            return routines.sector_read;
-        }
-
-        return routines.sector_write;
-    }
-
     // only a target that 'is_stack_bounded' is asked
     [[nodiscard]] auto stack_limit_address() const -> size_t {
         assert(target_.stack_limit_address);
@@ -2194,6 +2171,27 @@ class machine {
         operand moved{address};
         moved.increment_offset(address_offset(offset));
         return moved;
+    }
+
+    // the routine that a call of 'function' calls
+    [[nodiscard]] static auto routine_label(const target_call function)
+        -> std::string_view {
+
+        if (function == target_call::read) {
+            return read_label_;
+        }
+
+        if (function == target_call::write) {
+            return write_label_;
+        }
+
+        if (function == target_call::sector_read) {
+            return sector_read_label_;
+        }
+
+        assert(function == target_call::sector_write);
+
+        return sector_write_label_;
     }
 
   public:
@@ -2395,7 +2393,7 @@ class machine {
 
         emit_panic(entry_label, failure_message(handler.name, file_ix),
                    handler.exit_code, target_.report_exit_code_register,
-                   target_.routines.report_line);
+                   report_line_label_);
     }
 
     // the text of a message in read-only data, then back to the code
@@ -2464,23 +2462,21 @@ class machine {
     // the routines that the code marked used; a routine may mark another one
     // it calls, see 'emit_runtime'
     auto emit_used_routines() -> void {
-        const routine_labels& routines{target_.routines};
-
-        if (is_used(routines.report_line)) {
+        if (is_used(report_line_label_)) {
             const operand code{
                 make_register_operand(target_.report_exit_code_register,
                                       default_type()),
             };
 
-            label(0, routines.report_line);
+            label(0, report_line_label_);
             emit_report_line_routine();
             exit({token{}, 1}, code);
         }
 
         emit_target_routines();
 
-        const bool is_sector_read_used{is_used(routines.sector_read)};
-        const bool is_sector_write_used{is_used(routines.sector_write)};
+        const bool is_sector_read_used{is_used(sector_read_label_)};
+        const bool is_sector_write_used{is_used(sector_write_label_)};
 
         if (is_sector_read_used or is_sector_write_used) {
             emit_sector_routines(is_sector_read_used, is_sector_write_used);
@@ -2489,8 +2485,8 @@ class machine {
         // note: after the routines that may mark 'exit' used, e.g. the report
         //       of a line
 
-        if (is_used(routines.exit)) {
-            label(0, routines.exit);
+        if (is_used(exit_label_)) {
+            label(0, exit_label_);
             emit_exit_routine();
         }
 
@@ -2499,8 +2495,8 @@ class machine {
         //       unless a helper or a sector routine comes between them, and
         //       after what calls 'write', e.g. a panic on a bare-metal target
 
-        const bool is_read_used{is_used(routines.read)};
-        const bool is_write_used{is_used(routines.write)};
+        const bool is_read_used{is_used(read_label_)};
+        const bool is_write_used{is_used(write_label_)};
 
         if (is_read_used or is_write_used) {
             emit_io_routines(is_read_used, is_write_used);

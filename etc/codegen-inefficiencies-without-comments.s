@@ -40,7 +40,7 @@ main:
         bne t0, zero, if.28.24.68.5.end
         if.28.24.68.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.68.5.end:
     func.assert..68.5.end:
     func.assert..69.5:
@@ -60,7 +60,7 @@ main:
         bne t0, zero, if.28.24.72.5.end
         if.28.24.72.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.72.5.end:
     func.assert..72.5.end:
     li t0, 74
@@ -75,7 +75,7 @@ main:
         bne t0, zero, if.28.24.75.5.end
         if.28.24.75.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.75.5.end:
     func.assert..75.5.end:
     li t0, 65518
@@ -140,7 +140,7 @@ main:
         bne t0, zero, if.28.24.102.5.end
         if.28.24.102.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.102.5.end:
     func.assert..102.5.end:
     cmp.104.14:
@@ -156,7 +156,7 @@ main:
         bne t0, zero, if.28.24.105.5.end
         if.28.24.105.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.105.5.end:
     func.assert..105.5.end:
     lw t0, -2032(s0)
@@ -216,7 +216,7 @@ main:
         bne t0, zero, if.28.24.118.5.end
         if.28.24.118.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.118.5.end:
     func.assert..118.5.end:
     addi t1, s0, -1948
@@ -242,7 +242,7 @@ main:
         bne t0, zero, if.28.24.125.5.end
         if.28.24.125.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.125.5.end:
     func.assert..125.5.end:
     cmp.126.12:
@@ -255,7 +255,7 @@ main:
         bne t0, zero, if.28.24.126.5.end
         if.28.24.126.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.126.5.end:
     func.assert..126.5.end:
     cmp.127.12:
@@ -269,11 +269,11 @@ main:
         bne t0, zero, if.28.24.127.5.end
         if.28.24.127.5.code:
             li a0, 1
-            j .Lbaz_exit
+            j baz_exit
         if.28.24.127.5.end:
     func.assert..127.5.end:
     li a0, 0
-    j .Lbaz_exit
+    j baz_exit
 func.print_num:
     addi sp, sp, -16
     sw ra, 0(sp)
@@ -294,13 +294,13 @@ func.print_num:
         li t1, 48
         lw a0, 24(s1)
         li a1, 10
-        call .Lbaz_divide
+        call baz_divide
         sub t1, t1, a1
         add t2, s1, t0
         sb t1, 4(t2)
         lw a0, 24(s1)
         li a1, 10
-        call .Lbaz_divide
+        call baz_divide
         sw a0, 24(s1)
         if.56.9:
         cmp.56.12:
@@ -312,12 +312,12 @@ func.print_num:
     li a0, 1
     addi a1, s1, 4
     li a2, 20
-    call a7, .Lbaz_write
+    call a7, baz_write
     lw ra, 0(sp)
     addi sp, sp, 16
     ret
 .equ size.func.print_num, 32
-.Lbaz_divide:
+baz_divide:
     beqz a1, 5f
     srai a4, a0, 31
     srai a3, a1, 31
@@ -349,10 +349,10 @@ func.print_num:
     ret
 5:
     li a0, 253
-.Lbaz_exit:
+baz_exit:
     li a7, 93
     ecall
-.Lbaz_write:
+baz_write:
     addi a5, a0, -1
     li a4, 2
     bgeu a5, a4, 5f

@@ -7,7 +7,7 @@
 42d40
 <             j loop.6.5.end
 86d83
-<     j .Lbaz_exit
+<     j baz_exit
 110c107
 < #   removed jumps to next code: 0
 ---

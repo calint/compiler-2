@@ -394,6 +394,11 @@ func reading() {
     # a read may give fewer than the count, e.g. one line of a terminal (always
     # at most one on the bare-metal targets), so a fixed amount is read in a
     # 'loop' that adds up the results and passes the sum as the start index
+    # a pipe or a file on x86_64 and rv32i gives all that fits, across line
+    # ends, so a program that takes lines reads one byte at a time up to '\n'
+    # the uart of the bare-metal targets does not echo what is typed and
+    # passes a backspace on as a byte ('\x7f'), 'text.input' in
+    # 'roome/src/lib.baz' echoes and edits a line
     # 'main' does not call this function because it waits for input
 }
 
@@ -404,13 +409,14 @@ func sectors() {
     # 'sector_read' and 'sector_write' transfer one 512 byte sector of the sd
     # card, the optional start index says where in the array the sector is
     # the array holds at least a sector and its element size divides 512
-    # a user type serves too: a field starts at a multiple of the size of its
+    # the elements may be of a user type, a single record is an array of one,
+    # 'var rec = record[1]': a field starts at a multiple of the size of its
     # built-in type, a nested instance at one of its largest built-in type,
     # which also rounds up the size of the whole, e.g. '{ a i8, b i32 }' is 8
     # bytes; 'int' is 8 bytes on x86_64 and 4 on rv32i, so a record kept on
     # the card writes its types
     # the fpga reads its card, x86_64 and rv32i the file 'sdcard.img', see
-    # '--sdcard'; rv32i-qemu has no card
+    # '--sdcard'; rv32i-qemu has no card, a transfer there panics
     # the sector is an unsigned 32 bit number; a value of 32 bits or less is
     # taken modulo 2^32, so on rv32i, where 'int' is 32 bits, the sectors from
     # 2^31 (1 TB) are written as negative numbers, e.g. -1 is the sector
