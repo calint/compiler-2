@@ -767,34 +767,6 @@ auto print_option_error(const std::string_view message) -> void {
     return opts;
 }
 
-// a line of the source, 'begin' is the index of its first character
-struct source_line {
-    size_t begin{};
-    std::string_view text;
-};
-
-// the line of the character at 'index' without its line end, the character can
-// be the line end itself
-[[nodiscard]] auto line_at(const std::string_view src, const size_t index)
-    -> source_line {
-
-    const size_t before_index{
-        index == 0 ? std::string_view::npos : src.rfind('\n', index - 1),
-    };
-
-    const size_t begin{
-        before_index == std::string_view::npos ? 0 : before_index + 1,
-    };
-    // note: +1 because the line starts after the line end
-
-    const size_t end{std::min(src.find('\n', index), src.size())};
-
-    return {
-        .begin{begin},
-        .text{src.substr(begin, end - begin)},
-    };
-}
-
 // an error at the end of the source is shown after its last character that
 // is not a space, a tab or a line end, e.g. after the last token or comment of
 // an unclosed block
@@ -858,18 +830,21 @@ struct source_line {
 
 // the source line of the error with a '^' under its first character and a '~'
 // under the rest of the token, a position without a token has only the '^'
-auto print_source_line(const std::string_view src, const size_t start_index,
-                       const size_t end_index) -> void {
+auto print_source_line(const source_files& files, const source_span& where)
+    -> void {
 
-    assert(start_index <= src.size());
+    const std::string_view src{files.text(where.file_ix)};
 
-    const source_line located{line_at(src, start_index)};
-    const size_t line_bgn{located.begin};
-    std::string_view line{located.text};
+    const source_span located{
+        files.line_span(where.file_ix, where.start_index),
+    };
+
+    const size_t line_bgn{located.start_index};
+    std::string_view line{files.text_at(located)};
 
     // a carriage return without a line feed after it is the lone one of the
     // error, 'assert_source_well_formed', and stays shown
-    const bool has_line_feed{line_bgn + line.size() < src.size()};
+    const bool has_line_feed{located.end_index < src.size()};
 
     if (has_line_feed and line.ends_with('\r')) {
         line.remove_suffix(1);
@@ -882,16 +857,17 @@ auto print_source_line(const std::string_view src, const size_t start_index,
     assert(not line.empty());
 
     const std::string padding{
-        aligned_fill(src.substr(line_bgn, start_index - line_bgn), ' '),
+        aligned_fill(src.substr(line_bgn, where.start_index - line_bgn), ' '),
     };
 
-    const size_t mark_end{std::min(end_index, line_bgn + line.size())};
+    const size_t mark_end{std::min(where.end_index, line_bgn + line.size())};
 
     // note: no token and no position starts in a line end
-    assert(start_index <= mark_end);
+    assert(where.start_index <= mark_end);
 
     std::string mark{
-        aligned_fill(src.substr(start_index, mark_end - start_index), '~'),
+        aligned_fill(
+            src.substr(where.start_index, mark_end - where.start_index), '~'),
     };
 
     // a position without a token still has the caret
@@ -909,12 +885,14 @@ auto print_located(const source_files& files, const source_span& where,
                    const std::string_view text) -> void {
 
     const source_locations locations{files};
-    const std::string_view src{files.text(where.file_ix)};
-    const source_span shown{located_in_text(src, where)};
+
+    const source_span shown{
+        located_in_text(files.text(where.file_ix), where),
+    };
 
     std::println(stderr, "{}: {}", locations.for_error(shown), text);
 
-    print_source_line(src, shown.start_index, shown.end_index);
+    print_source_line(files, shown);
 }
 
 // the calls and generic instances the error was found through,
@@ -930,14 +908,17 @@ auto print_call_frames(const source_files& files,
         const compile_error::call_frame& frame{run.front()};
         const size_t count{std::ranges::size(run)};
         const source_span& where{frame.where};
-        const std::string_view src{files.text(where.file_ix)};
+
+        const source_span located{
+            files.line_span(where.file_ix, where.start_index),
+        };
 
         std::string text{frame.relation};
 
         // the source line shows a call or an alias that is the whole line,
         // read like the frame text: its spacing and comment do not count
         const std::string line{
-            one_line_source::of(line_at(src, where.start_index).text),
+            one_line_source::of(files.text_at(located)),
         };
 
         if (frame.text != line) {

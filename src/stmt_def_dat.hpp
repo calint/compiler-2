@@ -1,11 +1,19 @@
 #pragma once
 
+#include <array>
+#include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <ostream>
+#include <ranges>
+#include <span>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <variant>
+#include <vector>
 
 #include "compile_error.hpp"
 #include "expr_any.hpp"
@@ -18,18 +26,56 @@
 #include "tokenizer.hpp"
 #include "type.hpp"
 
-// e.g. 'dat x = i32(0)': the initializer is parsed like the one of a 'var' and
-// written by the same 'write_plan', made at the parse with each value folded, a
-// value that is not constant is rejected; the plan is emitted as typed data
-// lines such as 'dd 2, 3, 5, 7'; the data ends below the variables, so a 'dat'
-// is addressed from their base like a global ('storage_layout::place_dat')
+// e.g. 'dat x = i32(0)': the initializer is parsed like the one of a 'var',
+// then folded at the parse into an 'elem' tree of constants, a value that is
+// not constant is rejected; the tree is emitted as typed data lines such as
+// 'dd 2, 3, 5, 7', while the 'write_plan' of a 'var', made at compile time,
+// packs constant elements into bytes; the data ends below the variables, so a
+// 'dat' is addressed from their base like a global
+// ('storage_layout::place_dat')
 class stmt_def_dat final : public statement {
+    // the folded initializer at the type it fills, e.g. '3', '"hi"',
+    // '{1, 2}' of an array or '{1, 2}' of an instance
+    struct elem {
+        // a value of a built-in type
+        struct scalar {
+            token src_loc_tk;
+            int64_t value{};
+        };
+
+        // an 'i8' array filled with the bytes of a string, the rest zero;
+        // 'src_loc_tk' is the string literal
+        struct string {
+            token src_loc_tk;
+            size_t array_count{};
+        };
+
+        // the listed elements of an array, the rest zero
+        struct elements {
+            token src_loc_tk;
+            size_t array_count{};
+            std::vector<elem> items;
+        };
+
+        // the listed fields of an instance, the rest zero
+        struct fields {
+            token src_loc_tk;
+            std::vector<elem> values;
+        };
+
+        std::variant<scalar, string, elements, fields> form{scalar{}};
+
+        [[nodiscard]] auto tok() const -> const token& {
+            return std::visit(
+                [](const auto& f) -> const token& { return f.src_loc_tk; },
+                form);
+        }
+    };
+
     // the name, the '=' and the type and size the initializer gives
     initializer_declaration declaration_;
     expr_any initializer_;
-    // the steps lie one after the other, no byte of the dat is left out, a
-    // 'value_write' is folded to a 'bytes_write'
-    write_plan plan_;
+    elem root_elem_{};
     // past the start of the dats, given by the parse
     size_t offset_bytes_{};
 
@@ -37,7 +83,7 @@ class stmt_def_dat final : public statement {
     stmt_def_dat(parse_toc& tc, const token& src_loc_tk, tokenizer& tz)
         : statement{src_loc_tk}, declaration_{tc, tz, "dat"},
           initializer_{declaration_.parse_value(tc, tz)},
-          plan_{plan_data(tc, declaration_.type_ref(), initializer_)} {
+          root_elem_{fold_data(tc, declaration_.type_ref(), initializer_)} {
 
         set_type(declaration_.type_ref());
 
@@ -87,20 +133,11 @@ class stmt_def_dat final : public statement {
     // declares the name
     auto compile_data(compile_toc& tc) const -> void {
         const token& name_tk{declaration_.name_tk()};
-        const array_shape shape{declaration_.declared_var().shape};
-
-        const std::string size_text{
-            shape.is_array() ? std::format("[{}]", shape.element_count()) : "",
-        };
 
         machine& x{tc.machine()};
 
-        x.comment({name_tk, 0}, "{}: {}{}", name_tk.text(), get_type().name(),
-                  size_text);
-
-        for (const write_step& step : plan_) {
-            compile_data_step(x, step, step.at.type_in(get_type()));
-        }
+        x.comment({name_tk, 0}, name_tk.text());
+        compile_data_elem(x, get_type(), root_elem_);
     }
 
   private:
@@ -108,75 +145,262 @@ class stmt_def_dat final : public statement {
     // statics
     //
 
-    // 'part_type' is the type of the part, of an array that of its elements
-    static auto compile_data_step(machine& x, const write_step& step,
-                                  const type& part_type) -> void {
+    // an element of any form at the type 'tp', the element type of an array;
+    // a field or an element of it in turn
+    static auto compile_data_elem(machine& x, const type& tp, const elem& el)
+        -> void {
 
-        if (const write_comment* const comment{
-                std::get_if<write_comment>(&step.action),
+        if (const elem::scalar* const value{
+                std::get_if<elem::scalar>(&el.form),
             }) {
 
-            x.comment({comment->src_loc_tk, 0}, comment->text);
+            x.comment({value->src_loc_tk, 0}, "{}", tp.name());
+
+            x.emit_data_array(tp.size_bytes(),
+                              std::array<int64_t, 1>{value->value});
+
             return;
         }
 
-        if (const zero_fill* const zero{std::get_if<zero_fill>(&step.action)}) {
-            x.comment({zero->src_loc_tk, 0}, zero->comment);
-            x.emit_zero_data(zero->size_bytes);
+        if (const elem::fields* const instance{
+                std::get_if<elem::fields>(&el.form),
+            }) {
+
+            compile_data_instance(x, tp, *instance);
             return;
         }
 
-        // note: 'plan_data' folded every 'value_write'
-        const bytes_write& data{std::get<bytes_write>(step.action)};
+        // only 'i8[]' can be initialized with a string
+        if (const elem::string* const str{
+                std::get_if<elem::string>(&el.form),
+            }) {
 
-        x.comment({data.src_loc_tk, 0}, part_type.name());
-
-        // a string is emitted as it is written
-        if (data.src_loc_tk.is_string()) {
-            x.emit_string_data(data.bytes);
+            compile_data_string(x, tp, *str);
             return;
         }
 
-        x.emit_data_array(part_type.size_bytes(),
-                          constants_of(data.bytes, part_type));
+        compile_data_list(x, tp, std::get<elem::elements>(el.form));
     }
 
-    // the steps that write 'value' at the type 'tp', the element type of an
-    // array, each value folded
-    [[nodiscard]] static auto plan_data(const toc& tc, const type& tp,
-                                        const expr_any& value) -> write_plan {
+    static auto compile_data_instance(machine& x, const type& tp,
+                                      const elem::fields& instance) -> void {
 
-        write_plan plan;
-        value.plan_writes(tc, part_location{}, value.array_count(), plan);
+        // bytes emitted so far: the listed fields and the padding before each
+        size_t written_bytes{};
 
-        for (write_step& step : plan) {
-            const value_write* const write{
-                std::get_if<value_write>(&step.action),
-            };
+        const std::span<const type_field> flds{tp.fields()};
 
-            if (write == nullptr) {
-                continue;
+        for (const auto [e, f] : std::views::zip(instance.values, flds)) {
+            const size_t padding_bytes{f.offset - written_bytes};
+
+            if (padding_bytes != 0) {
+                x.comment({e.tok(), 0}, "zero padding: {} B", padding_bytes);
+                x.emit_zero_data(padding_bytes);
             }
 
-            const statement& item{*write->item};
-            const type& part_type{step.at.type_in(tp)};
+            written_bytes = f.end();
 
-            const std::optional<folded_value> folded{
-                item.fold_checked(tc, tc.use_at(part_type)),
-            };
+            compile_data_elem(x, f.type_ref(), e);
+        }
 
-            // e.g. 'dat p = q', a copy, which only the run time makes
-            if (not folded) {
-                throw_not_constant(item);
+        // zero out remaining fields and the padding after the last field
+        const size_t remaining_bytes{tp.size_bytes() - written_bytes};
+
+        if (remaining_bytes == 0) {
+            return;
+        }
+
+        const std::string_view what{
+            instance.values.size() == flds.size()
+                ? "padding"
+                : "remaining fields and padding",
+        };
+
+        x.comment({instance.src_loc_tk, 0}, "zero {}: {} B", what,
+                  remaining_bytes);
+
+        x.emit_zero_data(remaining_bytes);
+    }
+
+    // the listed elements then zeros up to the length of the array
+    static auto compile_data_list(machine& x, const type& tp,
+                                  const elem::elements& list) -> void {
+
+        x.comment({list.src_loc_tk, 0}, "{}[{}]", tp.name(), list.array_count);
+
+        if (tp.is_builtin()) {
+            compile_data_scalars(x, tp, list);
+        } else {
+            // note: arrays do not nest, an element of a user type is an
+            //       instance
+
+            for (const auto [i, e] : std::views::enumerate(list.items)) {
+                x.comment({e.tok(), 0}, "[{}]", i);
+                compile_data_instance(x, tp, std::get<elem::fields>(e.form));
             }
+        }
 
-            step.action = bytes_write{
-                .src_loc_tk{item.tok()},
-                .bytes{bytes_of(folded->value, part_type)},
+        compile_zero_elements(x, list.src_loc_tk, tp,
+                              list.array_count - list.items.size());
+    }
+
+    // the listed elements of a built-in type on one data line, e.g. 'dat
+    // primes = []{2, 3, 5}'; 'compile_data_list' adds the zeros
+    static auto compile_data_scalars(machine& x, const type& tp,
+                                     const elem::elements& list) -> void {
+
+        std::vector<int64_t> values;
+        values.reserve(list.items.size());
+
+        for (const elem& item : list.items) {
+            values.push_back(std::get<elem::scalar>(item.form).value);
+        }
+
+        // e.g. 'dat a = i8[4]' lists no element
+        if (not values.empty()) {
+            x.emit_data_array(tp.size_bytes(), values);
+        }
+    }
+
+    // the bytes of the string then zeros up to the length of the array
+    static auto compile_data_string(machine& x, const type& tp,
+                                    const elem::string& str) -> void {
+
+        x.comment({str.src_loc_tk, 0}, "{}[{}]", tp.name(), str.array_count);
+
+        const std::string bytes{str.src_loc_tk.literal_bytes()};
+
+        // note: the parse rejected a string longer than its array
+        assert(bytes.size() <= str.array_count);
+
+        x.emit_string_data(bytes);
+
+        compile_zero_elements(x, str.src_loc_tk, tp,
+                              str.array_count - bytes.size());
+    }
+
+    // the elements after the listed ones are zero, as in a 'var'
+    static auto compile_zero_elements(machine& x, const token& src_loc_tk,
+                                      const type& tp, const size_t count)
+        -> void {
+
+        if (count == 0) {
+            return;
+        }
+
+        const size_t size_bytes{product_storage_size(tp.size_bytes(), count)};
+
+        x.comment({src_loc_tk, 0}, "zero remaining elements: {} * {} B = {} B",
+                  count, tp.size_bytes(), size_bytes);
+
+        x.emit_zero_data(size_bytes);
+    }
+
+    // the constants of 'value' at the type 'tp', the element type of an
+    // array, e.g. '{1, 2 * 3}' of 'point'
+    [[nodiscard]] static auto fold_data(const toc& tc, const type& tp,
+                                        const expr_any& value) -> elem {
+
+        if (not value.is_array()) {
+            return fold_data_value(tc, tp, value);
+        }
+
+        // e.g. 'dat b = a', a copy of the array 'a', which only the run time
+        // makes
+        if (value.is_whole_array_copy()) {
+            // note: the parse rejected a source that is not an array
+            //       ('expr_path::parse_whole_array'), a dat folds right after
+            //       its parse with the same names
+
+            assert(make_ident_info(tc, *value.operand_path()).is_array());
+
+            throw_not_constant(value);
+        }
+
+        // note: the declaration or the type of the field gave the size
+        assert(value.array_count());
+
+        // a string is emitted as it is written
+        if (value.is_string()) {
+            return {
+                .form{
+                    elem::string{
+                        .src_loc_tk{value.array_token()},
+                        .array_count{*value.array_count()},
+                    },
+                },
             };
         }
 
-        return plan;
+        elem::elements list{
+            .src_loc_tk{value.array_token()},
+            .array_count{*value.array_count()},
+            .items{},
+        };
+
+        for (const expr_any& listed : value.elements()) {
+            list.items.emplace_back(fold_data(tc, tp, listed));
+        }
+
+        return {
+            .form{std::move(list)},
+        };
+    }
+
+    // the constants of the single value 'value' at the type 'tp'
+    [[nodiscard]] static auto fold_data_value(const toc& tc, const type& tp,
+                                              const expr_any& value) -> elem {
+
+        const statement& single{value.single()};
+
+        if (tp.is_builtin()) {
+            const std::optional<folded_value> folded{
+                single.fold_checked(tc, tc.use_at(tp)),
+            };
+
+            const std::optional<int64_t> constant{
+                folded_value::value_of(folded),
+            };
+
+            if (not constant) {
+                throw_not_constant(single);
+            }
+
+            return {
+                .form{
+                    elem::scalar{
+                        .src_loc_tk{single.tok()},
+                        .value{*constant},
+                    },
+                },
+            };
+        }
+
+        // e.g. 'dat p = q', a copy of the instance 'q', which only the run time
+        // makes
+        const expr_type* const instance{value.instance_literal()};
+
+        if (instance == nullptr) {
+            throw_not_constant(single);
+        }
+
+        elem::fields fields{
+            .src_loc_tk{single.tok()},
+            .values{},
+        };
+
+        const std::span<const type_field> flds{tp.fields()};
+
+        for (const auto [f, field_value] :
+             std::views::zip(flds, instance->field_values())) {
+
+            fields.values.emplace_back(
+                fold_data(tc, f.type_ref(), field_value));
+        }
+
+        return {
+            .form{std::move(fields)},
+        };
     }
 
     [[noreturn]] static auto throw_not_constant(const statement& value)

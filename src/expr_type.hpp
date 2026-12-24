@@ -17,11 +17,9 @@
 
 #include "access_path.hpp"
 #include "compile_error.hpp"
-#include "constant_arith.hpp"
 #include "decouple.hpp"
 #include "expr_arith.hpp"
 #include "ident_info.hpp"
-#include "machine.hpp"
 #include "operand.hpp"
 #include "parse_lookahead.hpp"
 #include "statement.hpp"
@@ -44,13 +42,11 @@
 //                            not take
 //   'full_list', 'close_full_list', 'parse_braced_items'
 //                            the items of a list in braces
-//   'bytes_of', 'constants_of'
-//                            constants packed into bytes and back
 //   'part_location'          a part of a destination, a field or an element
 //   'value_write', 'bytes_write', 'zero_fill', 'write_comment', 'write_step',
 //   'write_plan', 'emit_bytes_write', 'emit_write_plan'
 //                            the steps that write a value in parts, read by
-//                            the compile, by the aliasing check and by a 'dat'
+//                            the compile and by the aliasing check
 //   'expr_path'              a path taken whole, copied as bytes
 //   'expr_call_result'       the result of a call taken whole
 //   'expr_type'              an instance literal or a type name alone
@@ -247,46 +243,6 @@ parse_braced_items(tokenizer& tz, std::vector<token>& delims_tk,
     return close_full_list(tz, delims_tk, *full);
 }
 
-// the little endian bytes of the constant 'value' at the type 'tp', e.g. of an
-// element
-[[nodiscard]] inline auto bytes_of(const int64_t value, const type& tp)
-    -> std::string {
-
-    const uint64_t bits{static_cast<uint64_t>(value)};
-
-    std::string bytes;
-
-    for (size_t i{}; i < tp.size_bytes(); ++i) {
-        bytes += static_cast<char>(bits >> (machine::bits_per_byte * i));
-    }
-
-    return bytes;
-}
-
-// the constants at the type 'tp' that 'bytes_of' packed one after the other
-[[nodiscard]] inline auto constants_of(const std::string_view bytes,
-                                       const type& tp) -> std::vector<int64_t> {
-
-    std::vector<int64_t> values;
-
-    for (size_t start{}; start < bytes.size(); start += tp.size_bytes()) {
-        uint64_t bits{};
-
-        for (size_t i{}; i < tp.size_bytes(); ++i) {
-            const uint64_t byte{
-                static_cast<unsigned char>(bytes.at(start + i)),
-            };
-
-            bits |= byte << (machine::bits_per_byte * i);
-        }
-
-        values.push_back(
-            constant_arith::wrap_to_width(static_cast<int64_t>(bits), tp));
-    }
-
-    return values;
-}
-
 // where a part of a value is in its destination, e.g. the field 'a' and the
 // element 3 for 'q.a[3]' of 'q'
 class part_location final {
@@ -347,21 +303,6 @@ class part_location final {
         return result;
     }
 
-    // the type of the part inside a destination of 'dst_type', of an array the
-    // type of its elements
-    [[nodiscard]] auto type_in(const type& dst_type) const -> const type& {
-        const type* result{&dst_type};
-
-        // note: an index keeps the type, that of an array is the element type
-        for (const part_step& step : steps_) {
-            if (step.field != nullptr) {
-                result = &step.field->type_ref();
-            }
-        }
-
-        return *result;
-    }
-
     // the destination of the part inside 'dst'
     [[nodiscard]] auto within(const destination& dst) const -> destination {
         destination result{dst};
@@ -387,9 +328,10 @@ struct value_write {
 // constant bytes stored at the part, e.g. the elements of '{1, 2}' or the
 // characters of a string
 struct bytes_write {
-    // the string literal, else the constant or the '{' of the list
     token src_loc_tk;
     std::string bytes;
+    // the label of the read-only constant, "str" or "init"
+    std::string_view constant_kind;
 };
 
 // bytes that no listed value writes are zeroed, e.g. padding, unlisted fields
@@ -420,22 +362,17 @@ struct write_step {
 // the steps that write a value, in the order they are emitted, e.g. 'q =
 // {{x}, y}' with 'q' of 'type st {a i8[4], b i8}': 'x' at 'a[0]', zero
 // 'a[1]' to 'a[3]', then 'y' at 'b'; the compile emits it and the aliasing
-// check of an assignment reads it, so what is checked is what is emitted; a
-// 'dat' emits it as data
+// check of an assignment reads it, so what is checked is what is emitted
 using write_plan = std::vector<write_step>;
 
 // stores the bytes of 'bytes' at 'part_dst'
 inline auto emit_bytes_write(compile_toc& tc, const bytes_write& bytes,
                              const destination& part_dst) -> void {
 
-    const std::string_view label_kind{
-        bytes.src_loc_tk.is_string() ? "str" : "init",
-    };
-
     const auto add_constant{
         [&](const std::string_view laid_out) -> std::string {
-            return tc.add_read_only_constant(label_kind, bytes.src_loc_tk,
-                                             std::string{laid_out});
+            return tc.add_read_only_constant(
+                bytes.constant_kind, bytes.src_loc_tk, std::string{laid_out});
         },
     };
 

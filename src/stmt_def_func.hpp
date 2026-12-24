@@ -15,7 +15,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include "compile_error.hpp"
@@ -37,6 +36,7 @@
 //   'func_head'              'func [noinline] [mut] name[.method] [<T type>] ('
 //   'assert_plain_result_type', 'read_func_result'
 //                            the result 'name [type]' as written
+//   'assert_body_brace'      the '{' of the body follows
 //   'frame_slot'             a slot of the frame of a noinline call
 //   'stmt_def_func'          a function, of the user code or an instance
 //   'func_instantiator'      records the generic definitions and makes their
@@ -490,6 +490,25 @@ inline auto assert_plain_result_type(const parse_toc& tc, const tokenizer& tz,
     };
 }
 
+// a function body starts with a '{', unlike the block of an 'if'; what follows
+// the ')', e.g. in 'func f() -> int {' or 'func f(): int {', is told how a
+// result is named
+inline auto assert_body_brace(const tokenizer& tz) -> void {
+    const char next{tz.peek_char_after_whitespace()};
+
+    if (next == '{') {
+        return;
+    }
+
+    if (next == '-' or next == ':') {
+        throw compile_error{tz, "expected '{' to begin block, a result is "
+                                "named after the ')', e.g. 'func f() res "
+                                "i32 {'"};
+    }
+
+    throw compile_error{tz, "expected '{' to begin block"};
+}
+
 // a slot of the frame of a noinline call: the address of the result, or of
 // the argument of the parameter at 'param_index'; the address of a receiver
 // may be passed in a register instead
@@ -530,17 +549,6 @@ class stmt_def_func final : public statement {
     body_uses body_uses_;
     // false while the body is parsed, its record is then incomplete
     bool is_body_parsed_{};
-
-    // how the body reaches the result and the parameters: a parsed body only
-    // names them, a compiled noinline body has their addresses in its frame
-    // and the receiver's in 'receiver_register' when it is passed in one
-    struct names_only {};
-
-    struct through_frame {
-        std::optional<operand> receiver_register;
-    };
-
-    using var_access = std::variant<names_only, through_frame>;
 
   public:
     // a function of the user code, or an instance of a generic definition,
@@ -872,13 +880,15 @@ class stmt_def_func final : public statement {
             stmt_def_func_param{self_tk, head_.receiver_type(), head_.mut_tk});
     }
 
-    // the result and the parameters in the order of 'frame_slots', placed by
-    // 'placement_of'; one array length per array parameter, none where no
+    // the result and the parameters in the order of 'frame_slots', each reached
+    // through the address in its slot, a receiver through the one in
+    // 'receiver_register'; the parse has no register, it only names them and
+    // reads no address; one array length per array parameter, none where no
     // call gives it: in the parse and in 'check_body' none is known; a call
     // in 'check_body' that passes an array parameter on asks for a body with
     // that length unknown, e.g. 'len.u.8'
     auto add_signature_vars(
-        toc& tc, const var_access& access,
+        toc& tc, const std::optional<operand>& receiver_register,
         const std::span<const std::optional<size_t>> array_lengths) const
         -> void {
 
@@ -888,7 +898,7 @@ class stmt_def_func final : public statement {
 
         for (const frame_slot& slot : frame_slots()) {
             const var_placement placement{
-                placement_of(access, slot),
+                placement_of(slot, receiver_register),
             };
 
             // note: a slot without a parameter is the result
@@ -995,11 +1005,7 @@ class stmt_def_func final : public statement {
 
             add_constants(tc);
 
-            add_signature_vars(tc,
-                               through_frame{
-                                   .receiver_register{receiver_register},
-                               },
-                               array_lengths);
+            add_signature_vars(tc, receiver_register, array_lengths);
         }
 
         code_.compile(tc, destination{});
@@ -1136,9 +1142,11 @@ class stmt_def_func final : public statement {
         // note: 'read_func_result' only keeps a result with a name
         assert(not result_ or result_->name_tk.is_word());
 
-        add_signature_vars(tc, names_only{}, unknown_array_lengths());
+        add_signature_vars(tc, std::nullopt, unknown_array_lengths());
 
-        code_ = {tc, tz, block_braces::required};
+        assert_body_brace(tz);
+
+        code_ = {tc, tz};
 
         head_.assert_main_has_no_result(result_);
 
@@ -1359,29 +1367,14 @@ class stmt_def_func final : public statement {
         return label;
     }
 
-    // a parsed body names its result and parameters in place, a compiled
-    // noinline body reaches each through the address in its frame slot, the
-    // receiver through the address in the receiver register
-    [[nodiscard]] static auto placement_of(const var_access& access,
-                                           const frame_slot& slot)
+    // see 'add_signature_vars'
+    [[nodiscard]] static auto
+    placement_of(const frame_slot& slot,
+                 const std::optional<operand>& receiver_register)
         -> var_placement {
 
-        const through_frame* const frame{std::get_if<through_frame>(&access)};
-
-        if (frame == nullptr) {
-            return in_storage{
-                .address{},
-                .holds_address{},
-            };
-        }
-
-        if (slot.is_in_register) {
-            // note: 'compile_in_frame' holds the receiver register for a
-            //       receiver passed in a register
-
-            assert(frame->receiver_register);
-
-            return at_address_register{*frame->receiver_register};
+        if (slot.is_in_register and receiver_register) {
+            return at_address_register{*receiver_register};
         }
 
         return in_storage{
@@ -1787,10 +1780,7 @@ class stmt_def_func_generic final : public statement {
         assert_generic_signature(tc, head, signature);
         head.assert_signature(list, signature.result);
 
-        // the body reads the '{'
-        if (tz.peek_char_after_whitespace() != '{') {
-            throw_no_body_brace(tz);
-        }
+        assert_body_brace(tz);
 
         return signature;
     }

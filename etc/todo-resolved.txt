@@ -1,6 +1,34 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 725 (2026-12-24, bug hunt: definite assignment, storage under
+    two names, the order of evaluation, 'dat' values; design: functions,
+    calls, paths, control flow and the driver; newcomer walk of a hash and of
+    base64 on x86_64, rv32i and rv32i-fpga, the files round 724 changed and
+    outdated todo items)
+    => design: a block took whether its braces are required, which only the
+       body of a function did, whose definition tests it now for a plain and
+       a generic one; what follows a name of a path is one optional '.' and
+       name, before a variant of three structs; the parse and the compile
+       of a body reach the parameters in one way, before a variant of two;
+       the driver takes a source line from the table of 'source_files', not
+       from a search of its own (items of rounds 631 and 417, removed); no
+       listing or message changes
+    => taken back: the 'dat' written by the 'write_plan' of a 'var' (round
+       724); an item of round 395 asked for approval of just this and was
+       overlooked; it waits again in 'etc/todo.txt' with its measurements,
+       commit dd8585ea holds the change; test 9071 stays; listings and
+       messages are those of round 723
+    => walk: no defect; the tutorial has a section on bits and unsigned
+       values (logical shift, rotation, wrapping sum, a byte from 0 to 255,
+       unsigned comparison); seven todo items corrected, two done parts
+       removed; two messages noted at the items of rounds 714 and 597
+    => bug hunt: no defect; the verdicts of 22000 functions on definite
+       assignment and of 125000 bodies on shared storage and order are those
+       of a model written from chapters 3 and 4, 525000 runs over storage
+       filled with garbage give its bytes, padding included; 15 seeded faults
+       were found; its 'dat' part ran on the form of round 724
+    round not clean (clean count 0)
 [x] easy: round 724 (2026-12-24, bug hunt: generics against programs expanded
     by hand, included files, nested versions; design: values and expressions;
     newcomer walk of a CSV reader and a markdown converter on x86_64 and

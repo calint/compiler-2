@@ -188,6 +188,50 @@ func sized_types() {
 }
 
 #
+# bits and unsigned values
+#
+
+func bits_and_unsigned_values() {
+    var x = i32(0xedb88320)
+    assert(x < 0)
+    # a constant above the largest value of the type is written with a
+    # conversion, which keeps its bits, here those of a negative number
+
+    var top = x >> 28 & 0xf
+    assert(top == 14)
+    # '>>' copies the sign into the upper bits, a mask of the bits that are
+    # left removes the copies: 'x >> 8 & 0xffffff' of an 'i32'
+
+    var n = i32(7)
+    var rest = x >> n & 0x7fffffff >> (n - 1)
+    assert(rest == 0x1db7106)
+    # the same for a run-time count from 1 to 31; a count of 0 would shift
+    # the mask by -1, see 'shift' in the checks below
+
+    var rotated = rest | x << (32 - n)
+    assert(rotated == i32(0x41db7106))
+    # a rotation to the right by 'n'
+
+    var sum = i32(rotated + rotated)
+    assert(sum == i32(0x83b6e20c))
+    # a sum modulo 2^32, without the conversion it is an overflow
+
+    var b = i8(0xe9)
+    var code = int(b) & 0xff
+    assert(b == -23 and code == 233)
+    # a byte as a number from 0 to 255: the byte is widened first
+    # 'b & 0xff' alone is computed as an 'i8', which 0xff does not fit, and
+    # 'b & i8(0xff)' is 'b' again since 'i8(0xff)' is -1
+
+    var one = i32(1)
+    let sign = i32(0x80000000)
+    assert(x < one)
+    assert(x ^ sign > one ^ sign)
+    # an unsigned comparison: with the sign bits flipped the signed order is
+    # the unsigned one
+}
+
+#
 # booleans
 #
 
@@ -405,6 +449,8 @@ func reading() {
     # the uart of the bare-metal targets does not echo what is typed and
     # passes a backspace on as a byte ('\x7f'), 'text.input' in
     # 'roome/src/lib.baz' echoes and edits a line
+    # the uart also gives '\r' as '\n' and takes the byte 4 as ctrl-d, so
+    # binary data does not arrive as it was sent
     # 'main' does not call this function because it waits for input
 }
 
@@ -1011,6 +1057,7 @@ func main() {
     literals()
     arithmetic()
     sized_types()
+    bits_and_unsigned_values()
     booleans()
     control_flow()
     scopes()

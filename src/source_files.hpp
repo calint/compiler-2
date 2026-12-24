@@ -54,12 +54,7 @@ class source_files final {
     [[nodiscard]] auto column(const size_t file_ix, const size_t char_ix) const
         -> size_t {
 
-        const size_t line_begin{
-            files_.at(file_ix).line_begins.at(line(file_ix, char_ix) - 1),
-        };
-        // note: -1 because the lines start at 1
-
-        return char_ix - line_begin + 1;
+        return char_ix - line_span(file_ix, char_ix).start_index + 1;
         // note: +1 because the columns start at 1
     }
 
@@ -130,6 +125,28 @@ class source_files final {
             std::distance(src.line_begins.begin(), after));
     }
 
+    // the line of the character without its line feed, which the character can
+    // be itself
+    [[nodiscard]] auto line_span(const size_t file_ix,
+                                 const size_t char_ix) const -> source_span {
+
+        const file& src{files_.at(file_ix)};
+
+        // the 1-based number is the index of the next line
+        const size_t next_line{line(file_ix, char_ix)};
+
+        const bool is_last{next_line == src.line_begins.size()};
+
+        return {
+            .file_ix{file_ix},
+            .start_index{src.line_begins.at(next_line - 1)},
+            .end_index{
+                is_last ? src.text.size() : src.line_begins.at(next_line) - 1,
+            },
+            // note: -1 for the line feed
+        };
+    }
+
     // reads the file and returns its index; the first file loaded is the main
     // file, 'included_at' is none for it; 'include' loads a file once
     auto load(std::string name, const std::optional<source_span> included_at)
@@ -192,6 +209,13 @@ class source_files final {
 
     [[nodiscard]] auto text(const size_t file_ix) const -> std::string_view {
         return files_.at(file_ix).text;
+    }
+
+    [[nodiscard]] auto text_at(const source_span& where) const
+        -> std::string_view {
+
+        return text(where.file_ix)
+            .substr(where.start_index, where.end_index - where.start_index);
     }
 
   private:

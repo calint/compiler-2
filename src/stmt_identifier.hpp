@@ -15,7 +15,6 @@
 #include <string_view>
 #include <tuple>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include "compile_error.hpp"
@@ -421,26 +420,15 @@ class stmt_identifier final : public statement {
     // definite assignment traces
     bool names_result_{};
 
-    // e.g. '.add' in 'lst.add(x)', the path is the receiver
-    struct method_tokens {
+    // a '.' and the field or the method after it, e.g. the '.x' of 'p.x' or the
+    // '.add' of 'lst.add(x)'
+    struct dotted_name {
         token dot_tk;
         token name_tk;
     };
 
-    // none when the path is not the receiver of a method call
-    std::optional<method_tokens> method_;
-
-    // e.g. the '.x' of 'p.x'
-    struct path_field {
-        token dot_tk;
-        token name_tk;
-    };
-
-    // nothing follows the element, the path ends
-    struct path_end {};
-
-    // what follows an element of the path, see 'read_continuation'
-    using path_continuation = std::variant<path_end, path_field, method_tokens>;
+    // the method the path is the receiver of, none when it is not one
+    std::optional<dotted_name> method_;
 
   public:
     // a path of names, fields and indexes from 'tk', which is read
@@ -1269,19 +1257,17 @@ class stmt_identifier final : public statement {
         return not path_type.has_field(name_tk.text());
     }
 
-    // what follows the path read so far, resolved as 'prefix': nothing, a '.'
-    // and a field, or a '.' and a method name, which ends the path as its
-    // receiver; reads the '.' and the name
-    [[nodiscard]] static auto read_continuation(const parse_toc& tc,
-                                                tokenizer& tz,
-                                                const ident_info& prefix)
-        -> path_continuation {
+    // the '.' and the name after the path read so far, resolved as 'prefix',
+    // none when no '.' follows
+    [[nodiscard]] static auto read_dotted_name(tokenizer& tz,
+                                               const ident_info& prefix)
+        -> std::optional<dotted_name> {
 
         // e.g. the '.entities' of 'rooms[i].entities[j]'
         const std::optional<token> dot_tk{tz.accept_char_token('.')};
 
         if (not dot_tk) {
-            return path_end{};
+            return std::nullopt;
         }
 
         const token next_tk{tz.next_token()};
@@ -1297,15 +1283,7 @@ class stmt_identifier final : public statement {
             parse_toc::assert_valid_name(next_tk);
         }
 
-        // e.g. the '.add' of 'lst.add(1)'
-        if (is_method_name(tc, tz, prefix, next_tk)) {
-            return method_tokens{
-                .dot_tk{*dot_tk},
-                .name_tk{next_tk},
-            };
-        }
-
-        return path_field{
+        return dotted_name{
             .dot_tk{*dot_tk},
             .name_tk{next_tk},
         };

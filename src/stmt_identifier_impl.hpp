@@ -14,7 +14,6 @@
 #include <string_view>
 #include <tuple>
 #include <utility>
-#include <variant>
 
 #include "access_path.hpp"
 #include "compile_error.hpp"
@@ -69,12 +68,12 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
     while (true) {
         parse_element(tc, tz, tk, fld, prefix);
 
-        const path_continuation next{read_continuation(tc, tz, prefix)};
-
-        const path_field* const field{std::get_if<path_field>(&next)};
+        const std::optional<dotted_name> next{read_dotted_name(tz, prefix)};
 
         // the path ends here or at a method name, the receiver is the path
-        const bool is_last{field == nullptr};
+        const bool is_last{
+            not next or is_method_name(tc, tz, prefix, next->name_tk),
+        };
 
         narrow_to_element(tc, prefix, starts_range(is_last));
 
@@ -82,24 +81,16 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
             prefix = prefix.as_element();
         }
 
-        // the path so far is resolved as the receiver
-        if (const method_tokens* const method{
-                std::get_if<method_tokens>(&next),
-            }) {
-
-            method_ = *method;
-            break;
-        }
-
         if (is_last) {
+            method_ = next;
             break;
         }
 
-        assert_element_selected(prefix, tk, field->name_tk);
-        assert_not_method_call(prefix, tz, field->name_tk);
+        assert_element_selected(prefix, tk, next->name_tk);
+        assert_not_method_call(prefix, tz, next->name_tk);
 
-        elem_delims_tk_.emplace_back(field->dot_tk);
-        tk = field->name_tk;
+        elem_delims_tk_.emplace_back(next->dot_tk);
+        tk = next->name_tk;
 
         const type& parent_type{prefix.type_ref()};
 
