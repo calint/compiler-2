@@ -137,11 +137,6 @@ class tokenizer final {
             std::format("a trailing ',' is not allowed in {}", list)};
     }
 
-    // a marker at the cursor, without text or whitespace
-    [[nodiscard]] auto cur_position_token() const -> token {
-        return token::position(file_ix_, char_ix_);
-    }
-
     // the token of the character 'ch' when it is next, otherwise an error
     // with 'message' at the token found instead
     [[nodiscard]] auto expect_char_token(const char ch,
@@ -189,13 +184,6 @@ class tokenizer final {
         return finish_token(ws_before, bgn_ix);
     }
 
-    // the whitespace before a value, as the own token of a wrapper node (see
-    // 'statement')
-    [[nodiscard]] auto next_whitespace_token() -> token {
-        const std::string_view ws_before{next_whitespace()};
-        return {file_ix_, ws_before, char_ix_, "", ""};
-    }
-
     // the character after the whitespace, comments and newlines included,
     // without reading; '\0' at the end of the source
     [[nodiscard]] auto peek_char_after_whitespace() const -> char {
@@ -215,9 +203,10 @@ class tokenizer final {
         return probe.next_token();
     }
 
-    // the position of the next token, past the whitespace and comments
+    // a marker where the next token starts, past the whitespace and comments,
+    // which that token holds
     [[nodiscard]] auto peek_token_position() const -> token {
-        return past_whitespace().cur_position_token();
+        return token::position(file_ix_, past_whitespace().char_ix_);
     }
 
     // undoes the read of 'tk' after a look at what follows it, e.g. by

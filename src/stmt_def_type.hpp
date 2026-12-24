@@ -321,7 +321,7 @@ class stmt_def_type_generic final : public statement {
             };
         }
 
-        generic.fields_tk = tz.cur_position_token();
+        generic.fields_tk = tz.peek_token_position();
 
         tc.add_generic_type(std::move(generic));
 

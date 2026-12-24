@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 719 (2026-12-24, bug hunt: frames, recursion and code made
+    in versions; design: the source text and the statements; a walk of the
+    tokenizer, 'machine.hpp', the assemblers and the rest of 'src')
+    => design: the whitespace before a value was held by a token of its own
+       in four wrapper nodes and by the first token of the value in the
+       others; it is always the first token now, 'next_whitespace_token' and
+       'cur_position_token' are gone, with a parameter of 'expr_bool' that
+       only carried such a token; no listing, message or
+       '--reproduce-source' changes
+    => walk: no defect; six comments, e.g. 'access_path.hpp' defined aliasing
+       as its opposite; every name, number and error text of chapters 2, 5
+       and 7 of the manual that was looked at holds
+    => bug hunt: no defect; 16000 runs of generated programs of 3 to 8
+       functions with 'noinline' toggled, 111000 verdicts of the shared
+       storage rule against a model, 36000 runs at the smallest '--vars' and
+       '--stack' in a simulator that checks every store; against the builds of
+       before nothing is rejected that was accepted
+    round not clean (clean count 0)
 [x] easy: round 718 (2026-12-24, bug hunt: narrow values in registers and
     conversions after round 717; design: calls and the checks they need; a
     walk of the expression, 'ub_*' and built-in files)

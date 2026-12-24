@@ -194,9 +194,10 @@ class compile_error final : public std::exception {
 // a character that a terminal reads as a control or that looks like a space
 // or like nothing is escaped as the control bytes are, e.g. U+009B starts a
 // control sequence, the em space U+2003 makes 'var\xe2\x80\x83x' read
-// 'var x', U+202E reverses the rest of the line; the ranges are the spaces
-// of Unicode other than ' ', the braille blank and the characters Unicode
-// ignores by default ('Default_Ignorable_Code_Point')
+// 'var x', U+202E reverses the rest of the line; the ranges are the C1
+// controls, the spaces of Unicode other than ' ', the characters Unicode
+// ignores by default ('Default_Ignorable_Code_Point') and other blanks and
+// format controls, e.g. the braille blank
 [[nodiscard]] inline auto is_escaped_code_point(const uint32_t code_point)
     -> bool {
 

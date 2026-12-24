@@ -335,7 +335,7 @@ class generic_call {
         const char next{tz.peek_char_after_whitespace()};
 
         if (next != '{' and next != '[') {
-            std::ignore = expr_bool{tc, tz.next_whitespace_token(), tz};
+            std::ignore = expr_bool{tc, tz};
             return;
         }
 

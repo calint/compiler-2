@@ -199,7 +199,7 @@ struct func_head {
         -> func_head {
 
         func_head head{};
-        head.start_tk = tz.cur_position_token();
+        head.start_tk = tz.peek_token_position();
         head.read_name(tz);
         head.noinline_tk = head.read_modifier(tz, "noinline");
         head.mut_tk = head.read_modifier(tz, "mut");

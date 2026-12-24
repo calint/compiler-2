@@ -175,7 +175,7 @@ class initializer_declaration final {
 
         // 'expr_bool' parses any arithmetic too, as a comparison shorthand;
         // only the parse tells '(a + 1)' from '(a == 1)'
-        expr_bool condition{tc, tz.next_whitespace_token(), tz};
+        expr_bool condition{tc, tz};
 
         // none for a comparison, 'not', 'and' or 'or'
         const std::optional<expr_arith> arith{condition.release_lone_operand()};

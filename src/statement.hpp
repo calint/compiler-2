@@ -41,9 +41,9 @@ class one_line_source final {
     //
 
     // 'text' on one line: whitespace and source comments become single
-    // spaces, string and character literals are kept as written; a '#'
-    // inside a literal does not start a comment and a quote inside a comment
-    // does not start a literal
+    // spaces, string and character literals are kept as written but for a
+    // line continuation, which is dropped; a '#' inside a literal does not
+    // start a comment and a quote inside a comment does not start a literal
     //   'a  =  b # note'  =>  'a = b'
     [[nodiscard]] static auto of(const std::string_view text) -> std::string {
         std::string collapsed;
@@ -170,12 +170,11 @@ class stmt_identifier;
 // 'stmt_identifier', 'stmt_call' and the built-ins, the 'stmt_' prefix names a
 // node, not a statement
 //
-// the whitespace before a value is held by a wrapper ('expr_any',
-// 'expr_bool', 'expr_bool_op', 'stmt_array_size') in a whitespace-only
-// token, while a list ('expr_arith') is a position and its first element
-// holds it; a parse step named 'parse_' makes a node or a part that holds one,
-// e.g. 'parse_condition', one named 'read_' takes tokens only, e.g.
-// 'read_open_paren'
+// the whitespace before a value is held by its first token; the own token of a
+// node that only wraps others ('expr_any', 'expr_bool', 'expr_bool_op',
+// 'expr_arith', 'stmt_block') is only a position; a parse step named 'parse_'
+// makes a node or a part that holds one, e.g. 'parse_condition', one named
+// 'read_' takes tokens only, e.g. 'read_open_paren'
 //
 // the virtuals in groups, with the classes that override them, the default
 // is 'std::unreachable()' where no other class reaches it:
@@ -277,15 +276,15 @@ class statement {
     }
 
     // the unary ops and the own token; an override writes its parts after
-    // them, or alone where the own token is a part's, e.g. 'stmt_assign_var'
+    // them, or alone where the own token is a part's or a position, e.g.
+    // 'stmt_assign_var' or 'expr_any'
     virtual auto source_to(std::ostream& os) const -> void {
         uops_.source_to(os);
         token_.source_to(os);
     }
 
     // where a message or a listing comment points; 'expr_any', whose own
-    // token is the whitespace before its value, answers the token of that
-    // value
+    // token is a position, answers the token of its value
     [[nodiscard]] virtual auto tok() const -> const token& { return token_; }
 
     // definite assignment: checks the reads of the result and records its

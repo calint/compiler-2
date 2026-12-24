@@ -168,11 +168,11 @@ inline constexpr std::array<builtin_function, 8> builtin_functions{
            });
 }
 
-// a word of the source with the whitespace and comments around it and its
-// place (file and indexes; 'source_files' finds the line and column), kept
-// by the node that parsed it, so the source is written back from the tokens
-// ('source_to') and an error points at one (README 7.2); a default token
-// ('token{}') has no place
+// a word, a string or a delimiter of the source with the whitespace and
+// comments around it and its place (file and indexes; 'source_files' finds the
+// line and column), kept by the node that parsed it, so the source is written
+// back from the tokens ('source_to') and an error points at one (README 7.2);
+// a default token ('token{}') has no place
 class token final {
     static constexpr size_t no_file{std::string_view::npos};
     // the index of the source file of the token, 'no_file' without a place

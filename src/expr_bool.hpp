@@ -142,7 +142,7 @@ class expr_bool_op final : public statement {
     // 'result_type' is the type a generic call that is the whole operand
     // takes for its result, null when it deduces it from its arguments
     expr_bool_op(parse_toc& tc, tokenizer& tz, const type* const result_type)
-        : statement{tz.next_whitespace_token()}, nots_{tz},
+        : statement{tz.peek_token_position()}, nots_{tz},
           lhs_{tc, tz, expr_arith::options::plain(result_type)},
           comparison_{parse_comparison(tc, tz)} {
 
@@ -154,7 +154,6 @@ class expr_bool_op final : public statement {
     //
 
     auto source_to(std::ostream& os) const -> void override {
-        statement::source_to(os);
         nots_.source_to(os);
         lhs_.source_to(os);
 
@@ -1011,17 +1010,18 @@ class expr_bool final : public statement {
     // 'result_type' is the type of the destination when the condition is a
     // generic call alone, which takes it for its result, e.g. the 'make()'
     // of 'b = make()'; null otherwise
-    expr_bool(parse_toc& tc, const token& src_loc_tk, tokenizer& tz,
+    expr_bool(parse_toc& tc, tokenizer& tz,
               const type* const result_type = nullptr)
-        : statement{src_loc_tk} {
+        : statement{tz.peek_token_position()} {
 
         parse_list(tc, tz, result_type);
     }
 
-    // e.g. '(a == b and c == d)' after its 'not's, the '(' has been read
-    expr_bool(parse_toc& tc, const token& src_loc_tk, tokenizer& tz,
-              condition_nots nots, const token& open_paren_tk)
-        : statement{src_loc_tk}, nots_{std::move(nots)},
+    // e.g. '(a == b and c == d)' after its 'not's, located at its '(', which
+    // has been read
+    expr_bool(parse_toc& tc, tokenizer& tz, condition_nots nots,
+              const token& open_paren_tk)
+        : statement{open_paren_tk.start_position()}, nots_{std::move(nots)},
           parens_{
               .open_tk{open_paren_tk},
               .close_tk{},
@@ -1036,7 +1036,6 @@ class expr_bool final : public statement {
     //
 
     auto source_to(std::ostream& os) const -> void override {
-        statement::source_to(os);
         nots_.source_to(os);
         token::source_to(os, parens_.open_tk);
 
@@ -1455,13 +1454,10 @@ class expr_bool final : public statement {
         // the 'not's before a parenthesis, e.g. 'not not (a == b)'
         condition_nots nots{tz};
 
-        // the list is located at its '(', which keeps the whitespace before it
-        const token pos_tk{tz.peek_token_position()};
-
         // note: 'is_list_next' saw the '('
         const token open_paren_tk{tz.seen_char_token('(')};
 
-        bools_.emplace_back(std::in_place_type<expr_bool>, tc, pos_tk, tz,
+        bools_.emplace_back(std::in_place_type<expr_bool>, tc, tz,
                             std::move(nots), open_paren_tk);
     }
 

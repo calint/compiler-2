@@ -60,7 +60,8 @@ class stmt_def_type_field final : public statement {
         // a field has no initializer to give an unsized array its length
         if (not size_->has_value()) {
             throw compile_error{
-                size_->tok(), "expected a constant array size greater than 0"};
+                size_->close_bracket_tk(),
+                "expected a constant array size greater than 0"};
         }
     }
 

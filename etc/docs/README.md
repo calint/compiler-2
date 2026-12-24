@@ -320,9 +320,10 @@ elements is accepted ('etc/todo.txt').
 ### 1.6 Reports
 
 After the code, as comments: the noinline functions, the generic functions
-never instantiated, the jump optimizations, the removed reloads, copies and tests,
-and the usage ('report_renderer' in 'program.hpp'). '--report=registers'
-adds the use of registers at the busiest point ('register_report.hpp').
+never instantiated, the jump optimizations, the removed reloads, copies and
+tests, and the usage ('report_renderer' in 'program.hpp').
+'--report=registers' adds the use of registers at the busiest point
+('register_report.hpp').
 
 A noinline function is one line, e.g. 'fib: 1 body, 3 calls, 74
 instructions'; 'no reuse' when each body serves one call, so inlining it
@@ -1445,8 +1446,7 @@ classes; a node can reach every table its phase reads.
 
 'main.cpp' includes the headers and './make.sh build' compiles it in one
 call ('CMakeLists.txt' serves only the profile build of 'scripts/perf.sh').
-The include
-cycles between the node classes are broken in 'decouple.hpp',
+The include cycles between the node classes are broken in 'decouple.hpp',
 'parse_statement.hpp', 'expr_type_impl.hpp' and 'stmt_identifier_impl.hpp'.
 For the same reason three headers define members of an earlier class:
 'tokenizer.hpp', 'register_report.hpp' and 'stmt_identifier.hpp'. A forward

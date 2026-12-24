@@ -7,9 +7,9 @@
 #include <string>
 #include <vector>
 
-// aliasing: two accesses that cannot be the same bytes because they name
-// different variables or their paths select different fields or different
-// constant elements
+// aliasing: two accesses may be the same bytes, unless they name different
+// variables or their paths select different fields or different constant
+// elements
 
 // one step of the path from a root variable to what is accessed: a field, or
 // the range of indexes an index selects, e.g. 'es[1].items[i]' is three

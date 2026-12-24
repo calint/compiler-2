@@ -45,7 +45,6 @@ class expr_any;
 // note: its members are defined after 'expr_any', which holds one, where a
 //       'unique_ptr' of 'expr_any' is complete
 class stmt_array_size final : public statement {
-    token open_bracket_tk_;
     std::unique_ptr<expr_any> value_;
     int64_t folded_{};
     token close_bracket_tk_;
@@ -86,10 +85,6 @@ class stmt_array_size final : public statement {
     }
 
     [[nodiscard]] auto has_value() const -> bool { return value_ != nullptr; }
-
-    [[nodiscard]] auto open_bracket_tk() const -> const token& {
-        return open_bracket_tk_;
-    }
 
   private:
     // the size at 'i64', empty when it is not a constant
@@ -168,7 +163,7 @@ class expr_any final : public statement {
     // point' and 'var a = i8[4]'
     expr_any(parse_toc& tc, tokenizer& tz, const type& tp,
              const literal_typing typing, const array_shape dst_shape = {})
-        : statement{tz.next_whitespace_token()}, dst_shape_{dst_shape},
+        : statement{tz.peek_token_position()}, dst_shape_{dst_shape},
           form_{parse_form(tc, tz, tp, typing)} {
 
         set_type(tp);
@@ -188,7 +183,7 @@ class expr_any final : public statement {
     }
 
     // a path parsed apart, e.g. a method receiver or the array argument of a
-    // built-in; the whitespace before it belongs to its first token
+    // built-in
     explicit expr_any(stmt_identifier path)
         : statement{path.tok().start_position()},
           form_{single_value{
@@ -203,8 +198,6 @@ class expr_any final : public statement {
     //
 
     auto source_to(std::ostream& os) const -> void override {
-        statement::source_to(os);
-
         if (const string_array* const str{std::get_if<string_array>(&form_)}) {
             str->string_tk.source_to(os);
             return;
@@ -337,7 +330,7 @@ class expr_any final : public statement {
                 return *prefix->element_type_tk;
             }
 
-            return prefix->size.open_bracket_tk();
+            return prefix->size.tok();
         }
 
         if (const element_list* const list{std::get_if<element_list>(&form_)}) {
@@ -520,7 +513,7 @@ class expr_any final : public statement {
 
         assert(prefix != nullptr);
 
-        return prefix->size.open_bracket_tk();
+        return prefix->size.tok();
     }
 
   private:
@@ -1158,7 +1151,7 @@ class expr_any final : public statement {
                                               const type* const result_type)
         -> expr_variant {
 
-        expr_bool value{tc, tz.next_whitespace_token(), tz, result_type};
+        expr_bool value{tc, tz, result_type};
 
         value.assert_boolean_operands();
 
@@ -1332,7 +1325,7 @@ class expr_any final : public statement {
 
 inline stmt_array_size::stmt_array_size(parse_toc& tc, tokenizer& tz,
                                         const token& open_bracket_tk)
-    : statement{tz.next_whitespace_token()}, open_bracket_tk_{open_bracket_tk} {
+    : statement{open_bracket_tk} {
 
     if (tz.peek_char_after_whitespace() != ']') {
         parse_value(tc, tz);
@@ -1347,8 +1340,6 @@ inline stmt_array_size::stmt_array_size(stmt_array_size&&) noexcept = default;
 inline stmt_array_size::~stmt_array_size() = default;
 
 inline auto stmt_array_size::source_to(std::ostream& os) const -> void {
-    open_bracket_tk_.source_to(os);
-
     statement::source_to(os);
 
     if (value_) {

@@ -103,7 +103,8 @@ class assembler {
     // in the record of its line, an unconditional jump has no record
     struct jump_info {
         std::string target;
-        // a free register for targets that need one to reach far
+        // a free register for targets that need one to reach far, empty when
+        // none is free
         std::string scratch;
     };
 

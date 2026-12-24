@@ -43,8 +43,8 @@ class stmt_block final : public statement {
     std::optional<token> close_brace_tk_;
 
   public:
-    // without '{' the block is one statement, an error when braces are
-    // required, e.g. the 'exit(1)' of 'if a == 1 exit(1)'
+    // without '{' the block is one statement, e.g. the 'exit(1)' of
+    // 'if a == 1 exit(1)', an error when braces are required
     stmt_block(parse_toc& tc, tokenizer& tz, const block_braces braces = {})
         : statement{tz.peek_token_position()},
           open_brace_tk_{tz.accept_char_token('{')} {

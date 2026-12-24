@@ -68,18 +68,15 @@ class stmt_if final : public statement {
         // statics
         //
 
-        // the condition holds the whitespace before it; a '{' there means
-        // the condition is missing, e.g. 'if {x = 1}'
+        // a '{' means the condition is missing, e.g. 'if {x = 1}'
         [[nodiscard]] static auto parse_condition(parse_toc& tc, tokenizer& tz)
             -> expr_bool {
-
-            const token ws_tk{tz.next_whitespace_token()};
 
             if (tz.peek_char_after_whitespace() == '{') {
                 throw compile_error{tz, "expected a condition before '{'"};
             }
 
-            expr_bool condition{tc, ws_tk, tz};
+            expr_bool condition{tc, tz};
 
             condition.assert_boolean_operands();
 
