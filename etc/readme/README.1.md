@@ -174,6 +174,18 @@ the binary image itself.
 
   runs with `./run.sh hello.baz`, `./run.sh hello.baz --target=rv32i` and so
   on for each target; the program ends with exit code 0 at the end of `main`
+* a `--vars` and `--stack` that are enough for a program with `noinline`
+  functions on a bare-metal target, along its deepest chain of calls:
+  * `--vars`: the variables of `main`, at most the `max body vars size` at the
+    end of the listing, then for each call the frame of the function,
+    `size.func.NAME` in the listing, rounded up to 4 bytes
+  * `--stack`: 48 bytes, then for each call 16 bytes and the registers it
+    saves, 4 bytes each, rounded up to 16 together; `--report=registers` lists
+    the most registers a call of each function saves
+  * with `--checks=frame,stack` a call that does not fit panics with `frame
+    overflow` or `stack overflow`
+  * with `--checks=stack` a `--stack` that is no multiple of 4096 costs one
+    more instruction per call
 * on a tang nano board that has the soft core (see Related),
   [`scripts/fpga-flash.sh`](scripts/fpga-flash.sh) `20k|9k NAME.baz` compiles
   with `--vars=0x20000 --checks=noub,line` and flashes the image, and

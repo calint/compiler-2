@@ -15,19 +15,19 @@
 <     j if.19.5.code
 167d160
 <     j baz_exit
-190,191c183,184
+195,196c188,189
 < #   removed jumps to next code: 0
 < #    removed unreachable jumps: 0
 ---
 > #   removed jumps to next code: 4
 > #    removed unreachable jumps: 1
-193,194c186,187
+198,199c191,192
 < # inverted branches over jumps: 0
 < # removed reloads after stores: 0
 ---
 > # inverted branches over jumps: 1
 > # removed reloads after stores: 1
-202c195
-< #                 instructions: 55
+207c200
+< #                 instructions: 59
 ---
-> #                 instructions: 48
+> #                 instructions: 52

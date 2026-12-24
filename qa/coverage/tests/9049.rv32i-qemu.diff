@@ -8,15 +8,15 @@
 <             j loop.8.5.end
 71d68
 <     j baz_exit
-97c94
+102c99
 < #   removed jumps to next code: 0
 ---
 > #   removed jumps to next code: 2
-100c97
+105c102
 < # inverted branches over jumps: 0
 ---
 > # inverted branches over jumps: 1
-109c106
-< #                 instructions: 26
+114c111
+< #                 instructions: 30
 ---
-> #                 instructions: 23
+> #                 instructions: 27

@@ -4,15 +4,15 @@
 <     j if.6.5.else
 64d61
 <     j baz_exit
-87c84
+92c89
 < #   removed jumps to next code: 0
 ---
 > #   removed jumps to next code: 2
-89c86
+94c91
 < # removed same target branches: 0
 ---
 > # removed same target branches: 1
-99c96
-< #                 instructions: 22
+104c101
+< #                 instructions: 26
 ---
-> #                 instructions: 19
+> #                 instructions: 23

@@ -14,6 +14,8 @@ class machine_rv32i_qemu final : public machine_rv32i_bare_metal {
     static constexpr int line_status_offset_{5};
     static constexpr int line_status_data_ready_{0x01};
     static constexpr int line_status_transmit_empty_{0x20};
+    // the byte sent last has left the uart too
+    static constexpr int line_status_transmitter_idle_{0x40};
     // 'lui' of the test finisher address 0x100000
     static constexpr int test_finisher_upper_{0x100};
     // the finisher takes the exit code in the upper 16 bits
@@ -36,10 +38,17 @@ class machine_rv32i_qemu final : public machine_rv32i_bare_metal {
     // overridden methods
     //
 
-    // ends qemu with the exit code 'a0' as its status
+    // ends qemu with the exit code 'a0' as its status, after the uart has sent
+    // its last bytes, which qemu drops when it ends, e.g. where the reader of
+    // a pipe is slow
     auto emit_exit_routine() -> void override {
         assembler_rv32i& output{assembler()};
 
+        emit_uart_setup();
+        output.label(0, "1");
+        output.lbu(1, "a4", line_status_offset_, "a3");
+        output.andi(1, "a4", "a4", line_status_transmitter_idle_);
+        output.beqz(1, "a4", "1b");
         output.slli(1, "a0", "a0", finisher_code_shift_);
         output.li(1, "t0", finisher_pass_);
         output.or_op(1, "a0", "a0", "t0");

@@ -2,11 +2,11 @@
 <     j if.7.5.code
 63d61
 <     j baz_exit
-113c111
+118c116
 < #   removed jumps to next code: 0
 ---
 > #   removed jumps to next code: 2
-125c123
-< #                 instructions: 47
+130c128
+< #                 instructions: 51
 ---
-> #                 instructions: 45
+> #                 instructions: 49

@@ -88,9 +88,8 @@ class assembler_rv32i final : public assembler {
     };
 
   private:
-    // a number, or a symbol resolved once addresses are known
+    // a number of any integer type, which keeps call sites free of casts
     struct immediate {
-        // numbers of any integer type keep call sites free of casts
         template <std::integral integral_t>
         explicit(false) immediate(const integral_t value)
             : number{static_cast<int64_t>(value)} {
@@ -98,12 +97,7 @@ class assembler_rv32i final : public assembler {
             assert(std::in_range<int64_t>(value));
         }
 
-        immediate() = default;
-
         int64_t number{};
-        std::string symbol;
-        // a symbol subtracted from 'symbol', e.g. a frame size from 'vars.end'
-        std::string subtracted;
     };
 
     // starts the comment of a line, the text before it is code
@@ -189,9 +183,12 @@ class assembler_rv32i final : public assembler {
         uint8_t rd{};
         uint8_t rs1{};
         uint8_t rs2{};
-        immediate value;
-        // label of branches, 'j' and 'call'
+        int64_t value{};
+        // label of branches, 'j', 'call' and 'la'
         std::string target;
+        // of 'la', a symbol whose value is subtracted from the address, e.g.
+        // a frame size from 'vars.end'
+        std::string subtracted;
     };
 
     // when a branch given to the jump resolver is taken: 'code' of the
@@ -358,15 +355,15 @@ class assembler_rv32i final : public assembler {
     }
 
     auto addi(const size_t indent, const std::string_view rd,
-              const std::string_view rs1, immediate value) -> void {
+              const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::addi, rd, rs1, std::move(value));
+        immediate_op(indent, op::addi, rd, rs1, value);
     }
 
     auto andi(const size_t indent, const std::string_view rd,
-              const std::string_view rs1, immediate value) -> void {
+              const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::andi, rd, rs1, std::move(value));
+        immediate_op(indent, op::andi, rd, rs1, value);
     }
 
     auto beq(const size_t indent, const std::string_view rs1,
@@ -436,6 +433,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{number_of(rs2)},
                                     .value{},
                                     .target{std::string{target}},
+                                    .subtracted{},
                                 });
     }
 
@@ -450,6 +448,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{},
                                     .value{},
                                     .target{std::string{target}},
+                                    .subtracted{},
                                 });
 
         mark_call(target);
@@ -463,6 +462,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{},
                                     .value{},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
@@ -474,6 +474,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{},
                                     .value{},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
@@ -483,7 +484,7 @@ class assembler_rv32i final : public assembler {
 
     auto immediate_op(const size_t indent, const op code,
                       const std::string_view rd, const std::string_view rs1,
-                      immediate value) -> void {
+                      const immediate value) -> void {
 
         assert(info(code).operands == form::immediate or
                info(code).operands == form::shift);
@@ -493,8 +494,9 @@ class assembler_rv32i final : public assembler {
                                     .rd{number_of(rd)},
                                     .rs1{number_of(rs1)},
                                     .rs2{},
-                                    .value{std::move(value)},
+                                    .value{value.number},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
@@ -508,6 +510,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{},
                                     .value{},
                                     .target{std::string{target}},
+                                    .subtracted{},
                                 });
     }
 
@@ -519,6 +522,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{},
                                     .value{},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
@@ -528,41 +532,39 @@ class assembler_rv32i final : public assembler {
             const std::string_view symbol,
             const std::string_view subtracted = {}) -> void {
 
-        immediate address;
-        address.symbol = symbol;
-        address.subtracted = subtracted;
-
         add_instruction(indent, {
                                     .code{op::la},
                                     .rd{number_of(rd)},
                                     .rs1{},
                                     .rs2{},
-                                    .value{std::move(address)},
-                                    .target{},
+                                    .value{},
+                                    .target{std::string{symbol}},
+                                    .subtracted{std::string{subtracted}},
                                 });
     }
 
-    auto lbu(const size_t indent, const std::string_view rd, immediate offset,
-             const std::string_view base) -> void {
+    auto lbu(const size_t indent, const std::string_view rd,
+             const immediate offset, const std::string_view base) -> void {
 
-        load(indent, op::lbu, rd, std::move(offset), base);
+        load(indent, op::lbu, rd, offset, base);
     }
 
-    auto li(const size_t indent, const std::string_view rd, immediate value)
-        -> void {
+    auto li(const size_t indent, const std::string_view rd,
+            const immediate value) -> void {
 
         add_instruction(indent, {
                                     .code{op::li},
                                     .rd{number_of(rd)},
                                     .rs1{},
                                     .rs2{},
-                                    .value{std::move(value)},
+                                    .value{value.number},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
     auto load(const size_t indent, const op code, const std::string_view rd,
-              immediate offset, const std::string_view base) -> void {
+              const immediate offset, const std::string_view base) -> void {
 
         assert(info(code).operands == form::load);
 
@@ -571,28 +573,30 @@ class assembler_rv32i final : public assembler {
                                     .rd{number_of(rd)},
                                     .rs1{number_of(base)},
                                     .rs2{},
-                                    .value{std::move(offset)},
+                                    .value{offset.number},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
-    auto lui(const size_t indent, const std::string_view rd, immediate value)
-        -> void {
+    auto lui(const size_t indent, const std::string_view rd,
+             const immediate value) -> void {
 
         add_instruction(indent, {
                                     .code{op::lui},
                                     .rd{number_of(rd)},
                                     .rs1{},
                                     .rs2{},
-                                    .value{std::move(value)},
+                                    .value{value.number},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
-    auto lw(const size_t indent, const std::string_view rd, immediate offset,
-            const std::string_view base) -> void {
+    auto lw(const size_t indent, const std::string_view rd,
+            const immediate offset, const std::string_view base) -> void {
 
-        load(indent, op::lw, rd, std::move(offset), base);
+        load(indent, op::lw, rd, offset, base);
     }
 
     // copies 'rs' to 'rd' where 'rs' is written before it is read again: the
@@ -633,6 +637,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{},
                                     .value{},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
@@ -660,6 +665,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{number_of(rs2)},
                                     .value{},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
@@ -722,19 +728,20 @@ class assembler_rv32i final : public assembler {
                                     .rs2{},
                                     .value{},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
-    auto sb(const size_t indent, const std::string_view src, immediate offset,
-            const std::string_view base) -> void {
+    auto sb(const size_t indent, const std::string_view src,
+            const immediate offset, const std::string_view base) -> void {
 
-        store(indent, op::sb, src, std::move(offset), base);
+        store(indent, op::sb, src, offset, base);
     }
 
     auto slli(const size_t indent, const std::string_view rd,
-              const std::string_view rs1, immediate value) -> void {
+              const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::slli, rd, rs1, std::move(value));
+        immediate_op(indent, op::slli, rd, rs1, value);
     }
 
     auto slt(const size_t indent, const std::string_view rd,
@@ -744,15 +751,15 @@ class assembler_rv32i final : public assembler {
     }
 
     auto slti(const size_t indent, const std::string_view rd,
-              const std::string_view rs1, immediate value) -> void {
+              const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::slti, rd, rs1, std::move(value));
+        immediate_op(indent, op::slti, rd, rs1, value);
     }
 
     auto sltiu(const size_t indent, const std::string_view rd,
-               const std::string_view rs1, immediate value) -> void {
+               const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::sltiu, rd, rs1, std::move(value));
+        immediate_op(indent, op::sltiu, rd, rs1, value);
     }
 
     auto sltu(const size_t indent, const std::string_view rd,
@@ -762,19 +769,19 @@ class assembler_rv32i final : public assembler {
     }
 
     auto srai(const size_t indent, const std::string_view rd,
-              const std::string_view rs1, immediate value) -> void {
+              const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::srai, rd, rs1, std::move(value));
+        immediate_op(indent, op::srai, rd, rs1, value);
     }
 
     auto srli(const size_t indent, const std::string_view rd,
-              const std::string_view rs1, immediate value) -> void {
+              const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::srli, rd, rs1, std::move(value));
+        immediate_op(indent, op::srli, rd, rs1, value);
     }
 
     auto store(const size_t indent, const op code, const std::string_view src,
-               immediate offset, const std::string_view base) -> void {
+               const immediate offset, const std::string_view base) -> void {
 
         assert(info(code).operands == form::store);
 
@@ -783,8 +790,9 @@ class assembler_rv32i final : public assembler {
                                     .rd{},
                                     .rs1{number_of(base)},
                                     .rs2{number_of(src)},
-                                    .value{std::move(offset)},
+                                    .value{offset.number},
                                     .target{},
+                                    .subtracted{},
                                 });
     }
 
@@ -794,10 +802,10 @@ class assembler_rv32i final : public assembler {
         register_op(indent, op::sub, rd, rs1, rs2);
     }
 
-    auto sw(const size_t indent, const std::string_view src, immediate offset,
-            const std::string_view base) -> void {
+    auto sw(const size_t indent, const std::string_view src,
+            const immediate offset, const std::string_view base) -> void {
 
-        store(indent, op::sw, src, std::move(offset), base);
+        store(indent, op::sw, src, offset, base);
     }
 
     // the bytes from the start of the image to the end of the variables,
@@ -833,9 +841,9 @@ class assembler_rv32i final : public assembler {
     }
 
     auto xori(const size_t indent, const std::string_view rd,
-              const std::string_view rs1, immediate value) -> void {
+              const std::string_view rs1, const immediate value) -> void {
 
-        immediate_op(indent, op::xori, rd, rs1, std::move(value));
+        immediate_op(indent, op::xori, rd, rs1, value);
     }
 
     //
@@ -977,8 +985,7 @@ class assembler_rv32i final : public assembler {
 
         return stored->code == op::sw and loaded->code == op::lw and
                stored->rs1 != zero_register_ and stored->rs1 == loaded->rs1 and
-               stored->rs2 == loaded->rd and
-               stored->value.number == loaded->value.number;
+               stored->rs2 == loaded->rd and stored->value == loaded->value;
     }
 
     // a set instruction leaves no flags
@@ -1046,6 +1053,7 @@ class assembler_rv32i final : public assembler {
                                     .rs2{zero_register_},
                                     .value{},
                                     .target{std::string{target}},
+                                    .subtracted{},
                                 });
     }
 
@@ -1501,6 +1509,7 @@ class assembler_rv32i final : public assembler {
             .rs2{taken.rs2},
             .value{},
             .target{std::string{target}},
+            .subtracted{},
         });
     }
 
@@ -1576,7 +1585,6 @@ class assembler_rv32i final : public assembler {
 
         const op_info& details{info(ins.code)};
         const form operands{details.operands};
-        const int64_t value{immediate_value(symbols, ins.value, line_index)};
 
         if (operands == form::registers) {
             return {
@@ -1587,34 +1595,44 @@ class assembler_rv32i final : public assembler {
         if (operands == form::upper) {
             return {
                 encode_upper(details.encoding, ins.rd,
-                             static_cast<uint32_t>(value)),
+                             static_cast<uint32_t>(ins.value)),
             };
         }
 
         if (operands == form::store) {
-            return {encode_store(details.encoding, ins.rs1, ins.rs2, value)};
+            return {
+                encode_store(details.encoding, ins.rs1, ins.rs2, ins.value),
+            };
         }
 
         if (operands == form::load_immediate) {
-            return load_immediate(ins.rd, value);
-        }
-
-        if (operands == form::load_address) {
-            return pc_relative(info(op::addi).encoding, ins.rd, ins.rd,
-                               value - address);
+            return load_immediate(ins.rd, ins.value);
         }
 
         // note: the fields a form does not write are zero, e.g. the immediate
         //       of 'mv' and 'jr' or the registers of 'ecall' and 'ret'
 
         if (ins.target.empty()) {
-            return {encode_immediate(details.encoding, ins.rd, ins.rs1, value)};
+            return {
+                encode_immediate(details.encoding, ins.rd, ins.rs1, ins.value),
+            };
         }
 
-        // the remaining forms go to a label
+        // the remaining forms name a label
         const int64_t distance{
             symbol_value(symbols, ins.target, line_index) - address,
         };
+
+        if (operands == form::load_address) {
+            const int64_t subtracted{
+                ins.subtracted.empty()
+                    ? 0
+                    : symbol_value(symbols, ins.subtracted, line_index),
+            };
+
+            return pc_relative(info(op::addi).encoding, ins.rd, ins.rd,
+                               distance - subtracted);
+        }
 
         if (operands == form::jump) {
             return {encode_jal(distance)};
@@ -1671,9 +1689,7 @@ class assembler_rv32i final : public assembler {
         const form operands{info(ins.code).operands};
 
         if (operands == form::load_immediate) {
-            assert(ins.value.symbol.empty());
-
-            return li_value_size_bytes(ins.value.number);
+            return li_value_size_bytes(ins.value);
         }
 
         if (operands == form::load_address or operands == form::call) {
@@ -1722,68 +1738,29 @@ class assembler_rv32i final : public assembler {
     [[nodiscard]] static auto has_valid_immediate(const instruction& ins)
         -> bool {
 
-        const immediate& value{ins.value};
-        const bool symbolic{not value.symbol.empty()};
         const form operands{info(ins.code).operands};
 
         if (operands == form::immediate or operands == form::load or
             operands == form::store) {
 
-            return not symbolic and fits_immediate(value.number);
+            return fits_immediate(ins.value);
         }
 
         if (operands == form::shift) {
-            return not symbolic and fits(value.number, 0, shift_max_);
+            return fits(ins.value, 0, shift_max_);
         }
 
         if (operands == form::upper) {
-            return not symbolic and fits(value.number, 0, upper_mask_);
+            return fits(ins.value, 0, upper_mask_);
         }
 
         if (operands == form::load_immediate) {
-            return not symbolic and
-                   fits(value.number, std::numeric_limits<int32_t>::min(),
+            return fits(ins.value, std::numeric_limits<int32_t>::min(),
                         std::numeric_limits<uint32_t>::max());
-        }
-
-        if (operands == form::load_address) {
-            return symbolic;
         }
 
         // the remaining forms have no immediate
         return true;
-    }
-
-    [[nodiscard]] static auto immediate_text(const immediate& value)
-        -> std::string {
-
-        if (value.symbol.empty()) {
-            return std::format("{}", value.number);
-        }
-
-        if (not value.subtracted.empty()) {
-            return std::format("{} - {}", value.symbol, value.subtracted);
-        }
-
-        return value.symbol;
-    }
-
-    [[nodiscard]] static auto immediate_value(const symbol_table& symbols,
-                                              const immediate& value,
-                                              const size_t line_index)
-        -> int64_t {
-
-        if (value.symbol.empty()) {
-            return value.number;
-        }
-
-        const int64_t resolved{symbol_value(symbols, value.symbol, line_index)};
-
-        if (value.subtracted.empty()) {
-            return resolved;
-        }
-
-        return resolved - symbol_value(symbols, value.subtracted, line_index);
     }
 
     // the table is inside a function because 'op_info' default member
@@ -1872,25 +1849,28 @@ class assembler_rv32i final : public assembler {
         }
 
         if (operands == form::immediate or operands == form::shift) {
-            return std::format("{} {}, {}, {}", mnemonic, rd, rs1,
-                               immediate_text(ins.value));
+            return std::format("{} {}, {}, {}", mnemonic, rd, rs1, ins.value);
         }
 
-        if (operands == form::upper or operands == form::load_immediate or
-            operands == form::load_address) {
+        if (operands == form::upper or operands == form::load_immediate) {
+            return std::format("{} {}, {}", mnemonic, rd, ins.value);
+        }
 
-            return std::format("{} {}, {}", mnemonic, rd,
-                               immediate_text(ins.value));
+        if (operands == form::load_address and not ins.subtracted.empty()) {
+            return std::format("{} {}, {} - {}", mnemonic, rd, ins.target,
+                               ins.subtracted);
+        }
+
+        if (operands == form::load_address) {
+            return std::format("{} {}, {}", mnemonic, rd, ins.target);
         }
 
         if (operands == form::load) {
-            return std::format("{} {}, {}({})", mnemonic, rd,
-                               immediate_text(ins.value), rs1);
+            return std::format("{} {}, {}({})", mnemonic, rd, ins.value, rs1);
         }
 
         if (operands == form::store) {
-            return std::format("{} {}, {}({})", mnemonic, rs2,
-                               immediate_text(ins.value), rs1);
+            return std::format("{} {}, {}({})", mnemonic, rs2, ins.value, rs1);
         }
 
         if (operands == form::branch) {

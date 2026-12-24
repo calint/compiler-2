@@ -209,8 +209,8 @@ struct lea_request {
     // here, the caller checks it with the count after the later arguments
     std::optional<operand> start_register;
 
-    // the register the caller prefers the address to start in, none without
-    // a preference
+    // the register the caller loads the final address into, a fold of an
+    // earlier index may use it before; none when the caller has none
     std::optional<operand> address_register;
 };
 
@@ -271,7 +271,7 @@ class stmt_identifier final : public statement {
         token src_loc_tk_;
         std::reference_wrapper<machine::held_registers> held_;
         size_t owned_from_{};
-        // where the caller prefers the address, none without a preference
+        // see 'lea_request::address_register'
         std::optional<operand> address_register_;
         // the register of the last run-time index, reused by the next one
         // unless a fold made it the base ('fold_register')

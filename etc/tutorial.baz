@@ -847,6 +847,13 @@ func non_inlined() {
     # is evaluated into a temporary of the parameter's type before the call
     # a function that nothing calls is not emitted
 
+    # 'noinline' saves code when several calls share a long body, a short body
+    # or one that is called once is mostly smaller inlined; on rv32i a call is
+    # at least 3 instructions, about 10 with '--checks=noub', and 2 more for
+    # each argument, more when it saves registers, the body adds 5; the end of
+    # the listing has the calls and the instructions of each such function and
+    # marks one whose code no call shares with 'no reuse'
+
     # '--checks=frame' checks at run time that the frames of non-inlined calls
     # fit in the variable storage
 }

@@ -9194,3 +9194,6 @@ SRC=9070 && EXP=0 && RUN
 
 # a 'dat' takes the values of a 'var', field by field
 SRC=9071 && EXP=0 && RUN
+
+# the last bytes reach a reader that is slow
+SRC=9072 && DIFFPY

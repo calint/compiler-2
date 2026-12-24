@@ -1,0 +1,11 @@
+# the last bytes reach a reader that is slow, the program ends after them
+
+func main() {
+    var text = i8[4098]
+    foo text {
+        e = 'x'
+    }
+    text[4096] = 'o'
+    text[4097] = 'k'
+    write(1, text)
+}

@@ -1,10 +1,10 @@
 41d40
 <     j baz_exit
-64c63
+69c68
 < #   removed jumps to next code: 0
 ---
 > #   removed jumps to next code: 1
-76c75
-< #                 instructions: 13
+81c80
+< #                 instructions: 17
 ---
-> #                 instructions: 12
+> #                 instructions: 16

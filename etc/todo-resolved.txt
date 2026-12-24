@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 726 (2026-12-25, bug hunt: the bare-metal targets, the matrix
+    of options and realistic programs; design: the assemblers, the reports
+    and the small headers; newcomer walk of a stack machine made smaller with
+    the reports on rv32i-qemu, a check of chapters 4, 5, 7 and 9 of the manual
+    and of the files round 725 changed)
+    => design: an immediate of the rv32i assembler was a number or a symbol
+       less another one, though only 'la' ever had a symbol, and every form
+       tested which it was; it is a number, 'la' names its label as a branch
+       does; no listing or image changes, 20 source lines fewer
+    => walk: no defect; README.md says how '--vars' and '--stack' are sized
+       for a chain of 'noinline' calls, the tutorial what such a call costs;
+       the comment of 'lea_request::address_register'
+    => bug hunt: one defect: rv32i-qemu lost the last one or two bytes of the
+       output when the reader of a pipe was slow, since the exit ended qemu
+       before the uart had sent them; the exit routine waits until the uart
+       is idle (+4 instructions per program, no other target); test 9072
+    => without a defect: 2840 programs of 200 to 300 lines and 4369 with 'read'
+       and 'write' inside expressions on four targets, 600 that panic at the
+       smallest '--vars', '--stack' and '--memory', 61500 command lines, 9711
+       sources reproduced; eight seeded faults were found
+    round not clean (clean count 0)
 [x] easy: round 725 (2026-12-24, bug hunt: definite assignment, storage under
     two names, the order of evaluation, 'dat' values; design: functions,
     calls, paths, control flow and the driver; newcomer walk of a hash and of

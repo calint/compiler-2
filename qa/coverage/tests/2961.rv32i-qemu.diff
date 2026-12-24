@@ -4,11 +4,11 @@
 <     j baz_report_line
 134d131
 <     j baz_exit
-207c204
+212c209
 < #   removed jumps to next code: 0
 ---
 > #   removed jumps to next code: 3
-219c216
-< #                 instructions: 113
+224c221
+< #                 instructions: 117
 ---
-> #                 instructions: 110
+> #                 instructions: 114
