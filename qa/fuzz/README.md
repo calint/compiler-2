@@ -89,7 +89,9 @@ an included file (`split_include` in `fuzzlib.py`).
   INDEX` take them.
 - `fuzz-reduce.py FILE.baz --match=REGEX --options="--target=rv32i-fpga
   --checks=noub"` shrinks a program that makes the compiler print text,
-  `--accepted-by="--target=x86_64"` keeps it valid.
+  `--accepted-by="--target=x86_64"` keeps it valid, `--compiler=plain` uses
+  `./baz` instead of the sanitizer build. A wrong result of the program is
+  reduced by hand.
 - delete the files of a finding to see it reported again.
 - a fixed finding is reduced and added as a case of `qa/coverage/cases.sh`.
 

@@ -7,7 +7,6 @@
 #include <format>
 #include <functional>
 #include <optional>
-#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -597,16 +596,21 @@ struct func_instance {
 // of the generic types and the instances of the types; an instance of a
 // function is a function of 'function_table'
 class generic_registry final {
+    // a generic function that a call can instantiate
+    struct instantiable_func {
+        // see 'generic_func_info::report_name'
+        std::string report_name;
+        bool is_instantiated{};
+    };
+
     lut<generic_func_info> funcs_;
     lut<generic_type_info> types_;
     // the methods of the generic types, see 'add_method'
     std::vector<generic_func_info> methods_;
     std::vector<generic_type_instance> type_instances_;
-    // the report names of the generic functions a call can instantiate, in
-    // the order of definition, see 'uninstantiated_func_names'
-    std::vector<std::string> instantiable_funcs_;
-    // report names, see 'mark_func_instantiated'
-    std::set<std::string, std::less<>> instantiated_funcs_;
+    // by report name, in the order of definition, see
+    // 'uninstantiated_func_names'
+    lut<instantiable_func> instantiable_funcs_;
 
     std::reference_wrapper<const definition_order> order_;
 
@@ -622,7 +626,7 @@ class generic_registry final {
     // instance 'str', whose report name is 'text.append'
     auto add_func(std::string name, generic_func_info info) -> void {
         if (not info.receiver) {
-            instantiable_funcs_.push_back(info.report_name);
+            add_instantiable(info.report_name);
         }
 
         funcs_.put(std::move(name), std::move(info));
@@ -633,7 +637,7 @@ class generic_registry final {
         assert(not info.receiver);
 
         if (not info.signature.type_params.empty()) {
-            instantiable_funcs_.push_back(info.report_name);
+            add_instantiable(info.report_name);
         }
 
         methods_.push_back(info);
@@ -673,25 +677,25 @@ class generic_registry final {
 
     // a generic the current instance parse sees, see 'definition_order'
     [[nodiscard]] auto has_func(const std::string_view name) const -> bool {
-        if (not funcs_.has(name)) {
-            return false;
-        }
+        const generic_func_info* const info{funcs_.find(name)};
 
-        const generic_func_info& info{funcs_.get_const_ref(name)};
-
-        return info.is_type_member() or
-               order_.get().is_visible(info.definition);
+        return info != nullptr and (info->is_type_member() or
+                                    order_.get().is_visible(info->definition));
     }
 
     [[nodiscard]] auto has_type(const std::string_view name) const -> bool {
-        return types_.has(name) and
-               order_.get().is_visible(types_.get_const_ref(name).definition);
+        const generic_type_info* const info{types_.find(name)};
+        return info != nullptr and order_.get().is_visible(info->definition);
     }
 
     // the methods of all the instances of a generic type count as one, see
     // 'generic_func_info::report_name'
     auto mark_func_instantiated(const std::string_view name) -> void {
-        instantiated_funcs_.emplace(funcs_.get_const_ref(name).report_name);
+        const std::string_view report_name{
+            funcs_.get_const_ref(name).report_name,
+        };
+
+        instantiable_funcs_.get_ref(report_name).is_instantiated = true;
     }
 
     // in the order they are defined
@@ -717,12 +721,20 @@ class generic_registry final {
 
         std::vector<std::string> names;
 
-        for (const std::string& name : instantiable_funcs_) {
-            if (not instantiated_funcs_.contains(name)) {
-                names.push_back(name);
+        for (const instantiable_func& func : instantiable_funcs_.values()) {
+            if (not func.is_instantiated) {
+                names.push_back(func.report_name);
             }
         }
 
         return names;
+    }
+
+  private:
+    auto add_instantiable(const std::string& report_name) -> void {
+        instantiable_funcs_.put(report_name, {
+                                                 .report_name{report_name},
+                                                 .is_instantiated{},
+                                             });
     }
 };

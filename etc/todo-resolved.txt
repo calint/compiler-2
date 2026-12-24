@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 715 (2026-12-24, bug hunt: realistic programs in several
+    files with generic libraries; design: definitions, their instances and the
+    parse side of 'toc.hpp'; a contributor's walk from a failing program to
+    its cause, with three seeded bugs)
+    => design: a type parameter was stored as a defined type, with a position
+       and a definition number that nothing read, and a defined type with a
+       'is_receiver' that was always false, they are two structs in
+       'type_table' now; 'is_type_param' and 'type_param_named' were one
+       question; the generic functions of the usage report were kept in a
+       vector and a set; the tables look a name up once (item of round 656);
+       no listing or message changes
+    => walk: 'fuzz-reduce.py' ended in a traceback without the sanitizer build
+       and took an outdated compiler, it says so now; the manual says how to
+       add a case for a fixed bug and how to find the line of the listing at a
+       'pc' that the emulator prints
+    => bug hunt: no defect; 35 programs of 158 to 444 lines in 2 to 7 files
+       against Python models, 25000 runs on four targets and nine option sets,
+       2200 renamed, 2600 rewritten and 3500 mutated ones, 1700 inserted
+       errors and panics with their file and line
+    round not clean (clean count 0)
 [x] easy: round 714 (2026-12-24, bug hunt: programs that panic; design: who
     holds a register, the front end and the backends; newcomer walk of a
     bytecode interpreter in two files on x86_64, rv32i and rv32i-fpga)

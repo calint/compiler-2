@@ -11,6 +11,8 @@
 #                       [--compiler=asan|plain] [--out=FILE]
 # '--accepted-by' keeps the source valid: the compiler must also accept it
 # with those options; the reduced source is written to 'FILE.min.baz' (or --out)
+# '--compiler=plain' runs the './baz' of 'make.sh', the default 'asan' the build
+# of 'build-asan.sh'
 import os
 import re
 import shlex
@@ -50,6 +52,9 @@ def parse():
 def main():
     path, options = parse()
     compiler = fl.COMPILER_ASAN if options["compiler"] == "asan" else fl.COMPILER
+    fl.assert_fresh(compiler)
+    if options["accepted-by"] is not None:
+        fl.assert_fresh(fl.COMPILER)
     flags = without_image(shlex.split(options["options"]))
     with open(path, "rb") as f:
         text = f.read().decode("latin-1")

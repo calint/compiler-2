@@ -13,7 +13,12 @@ For a maintainer:
 4. test: after './make.sh -O3 build', 'qa/coverage/test-coverage.sh
    --target=x86_64 run' (under a minute) and 'qa/coverage/test-cli.sh';
    'qa/coverage/test-all.sh' runs every target and suite with a coverage and
-   sanitizer build, see its header for the tools it needs
+   sanitizer build, see its header for the tools it needs. A fixed bug gets
+   a case: the reduced program as 'qa/coverage/tests/NNNN.baz' with the next
+   free number, its line at the end of 'qa/coverage/cases.sh' (the kinds are
+   in its header); 'ONLY=NNNN' runs it alone, 'UPDATE=1' writes its expected
+   output, see the header of 'test-coverage.sh'. To see which listings a
+   change touches: 'qa/coverage/compare-listings.sh' with a build of before
 5. lint and format: 'qa/lint/clang-tidy.sh', 'qa/lint/cppcheck.sh',
    'qa/lint/check-all.sh' (the design rules), 'qa/lint/format-source.sh',
    'qa/lint/fix-source.py'; each script says what it does in its header
@@ -438,6 +443,15 @@ names an element already in its destination, e.g. the first 'a' of
 The variables the compiler adds are named by the byte offset of the call:
 'call-arg-OFFSET-I' and 'call-result-OFFSET-0'. The '-' keeps them apart
 from source names.
+
+The fpga emulator traps a misaligned access, which qemu user mode performs,
+and prints its 'pc'. The line of the listing at that address, e.g. 0x20:
+
+```text
+llvm-mc -triple=riscv32 -mattr=-m,-a,-f,-d,-c -g -filetype=obj NAME.s -o NAME.o
+ld.lld -m elf32lriscv -T qa/coverage/rv32i-image.ld -e _start -o NAME.elf NAME.o
+llvm-symbolizer -e NAME.elf 0x20
+```
 
 ### 1.7 Values known at compile time
 

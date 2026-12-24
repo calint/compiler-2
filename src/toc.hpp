@@ -632,14 +632,21 @@ class type_table final {
         const type* type_ptr{};
         // see 'definition_order'
         size_t definition{};
+    };
+
+    // what a name means in the instance being parsed only
+    struct param {
+        const type* type_ptr{};
         // the generic type of a method naming its instance, see
-        // 'is_type_param'
+        // 'type_param_named'
         bool is_receiver{};
     };
 
     lut<entry> entries_;
     // the type parameters of the instances being parsed, the innermost last
-    std::vector<lut<entry>> params_;
+    // note: the parameters of one instance are named apart, also from those of
+    //       the generic type of a method and from that type
+    std::vector<lut<param>> params_;
     std::reference_wrapper<const definition_order> order_;
 
   public:
@@ -651,7 +658,6 @@ class type_table final {
                          .src_loc_tk{src_loc_tk},
                          .type_ptr{&tp},
                          .definition{order_.get().current()},
-                         .is_receiver{},
                      });
     }
 
@@ -661,20 +667,26 @@ class type_table final {
                                             .src_loc_tk{},
                                             .type_ptr{&tp},
                                             .definition{},
-                                            .is_receiver{},
                                         });
     }
 
-    // e.g. 'T' names 'i8' in an instance of 'func f<T type>()', 'name_tk'
-    // is the parameter
-    auto add_param(const token& name_tk, const type& tp) -> void {
-        put_param(name_tk, tp, false);
+    // e.g. 'T' names 'i8' in an instance of 'func f<T type>()'; it hides a
+    // type of that name
+    auto add_param(const std::string_view name, const type& tp) -> void {
+        params_.back().put(std::string{name}, {
+                                                  .type_ptr{&tp},
+                                                  .is_receiver{},
+                                              });
     }
 
-    // e.g. 'list' names 'str' in a method of 'str', 'type str = list<...>',
-    // 'name_tk' is the name of the generic type
-    auto add_receiver(const token& name_tk, const type& tp) -> void {
-        put_param(name_tk, tp, true);
+    // e.g. 'list' names 'str' in a method of 'str', 'type str = list<...>'
+    auto add_receiver(const std::string_view generic_name, const type& tp)
+        -> void {
+
+        params_.back().put(std::string{generic_name}, {
+                                                          .type_ptr{&tp},
+                                                          .is_receiver{true},
+                                                      });
     }
 
     // the parameters of an enclosing instance are hidden until 'exit_params'
@@ -691,68 +703,60 @@ class type_table final {
     auto exit_params() -> void { params_.pop_back(); }
 
     [[nodiscard]] auto get(const std::string_view name) const -> const type& {
-        return *find(name).type_ptr;
+        if (const param* const bound{find_param(name)}) {
+            return *bound->type_ptr;
+        }
+
+        return *entries_.get_const_ref(name).type_ptr;
     }
 
     // a type the current instance parse sees, see 'definition_order'
     [[nodiscard]] auto has(const std::string_view name) const -> bool {
-        return is_param(name) or (entries_.has(name) and
-                                  order_.get().is_visible(
-                                      entries_.get_const_ref(name).definition));
+        if (find_param(name) != nullptr) {
+            return true;
+        }
+
+        const entry* const defined{entries_.find(name)};
+
+        return defined != nullptr and
+               order_.get().is_visible(defined->definition);
     }
 
     // a built-in type name, no type parameter is named like one
     [[nodiscard]] auto is_builtin(const std::string_view name) const -> bool {
-        return entries_.has(name) and
-               entries_.get_const_ref(name).type_ptr->is_builtin();
+        const entry* const defined{entries_.find(name)};
+        return defined != nullptr and defined->type_ptr->is_builtin();
     }
 
-    // a type parameter of the innermost instance being parsed, not the
-    // generic type of a method, which names its instance like a type name does
-    [[nodiscard]] auto is_type_param(const std::string_view name) const
-        -> bool {
-
-        return is_param(name) and
-               not params_.back().get_const_ref(name).is_receiver;
-    }
-
+    // where the type 'name', which 'exists', is defined
     [[nodiscard]] auto src_loc_tk_of(const std::string_view name) const
         -> const token& {
 
-        return find(name).src_loc_tk;
+        return entries_.get_const_ref(name).src_loc_tk;
+    }
+
+    // the type a type parameter of the innermost instance being parsed is
+    // bound to, e.g. 'U' bound to 'i8'; null for any other name, also for the
+    // generic type of a method, which names its instance like a type name does
+    [[nodiscard]] auto type_param_named(const std::string_view name) const
+        -> const type* {
+
+        const param* const bound{find_param(name)};
+
+        if (bound == nullptr or bound->is_receiver) {
+            return nullptr;
+        }
+
+        return bound->type_ptr;
     }
 
   private:
-    [[nodiscard]] auto find(const std::string_view name) const -> const entry& {
-        if (is_param(name)) {
-            return params_.back().get_const_ref(name);
-        }
-
-        return entries_.get_const_ref(name);
-    }
-
     // a type parameter of the innermost instance being parsed or the generic
-    // type of a method, see 'add_receiver'
-    [[nodiscard]] auto is_param(const std::string_view name) const -> bool {
-        return not params_.empty() and params_.back().has(name);
-    }
+    // type of a method, null for any other name
+    [[nodiscard]] auto find_param(const std::string_view name) const
+        -> const param* {
 
-    auto put_param(const token& name_tk, const type& tp, const bool is_receiver)
-        -> void {
-
-        // it hides a type of that name, see 'find'
-        // note: the parameters of one instance are named apart, also from
-        //       those of the generic type of a method and from that type
-
-        assert(not is_param(name_tk.text()));
-
-        params_.back().put(std::string{name_tk.text()},
-                           {
-                               .src_loc_tk{name_tk},
-                               .type_ptr{&tp},
-                               .definition{},
-                               .is_receiver{is_receiver},
-                           });
+        return params_.empty() ? nullptr : params_.back().find(name);
     }
 };
 
@@ -806,8 +810,10 @@ class function_table final {
 
     // a function the current instance parse sees, see 'definition_order'
     [[nodiscard]] auto has(const std::string_view name) const -> bool {
-        return funcs_.has(name) and
-               order_.get().is_visible(funcs_.get_const_ref(name).definition);
+        const func_info* const defined{funcs_.find(name)};
+
+        return defined != nullptr and
+               order_.get().is_visible(defined->definition);
     }
 };
 
@@ -1088,7 +1094,7 @@ class scope_stack final {
         -> name_meaning {
 
         // e.g. the 'U' of 'func f<U type>()' after 'let U = 5'
-        if (types_.get().is_type_param(name)) {
+        if (types_.get().type_param_named(name) != nullptr) {
             return {};
         }
 
@@ -2445,8 +2451,7 @@ class toc {
 //                  'assert_name_before_type',
 //                  'assert_valid_unqualified_name', 'assert_valid_name',
 //                  'constant_value_of', 'get_func_or_throw',
-//                  'get_type_or_default', 'get_type_or_throw', 'is_func',
-//                  'type_param_named'
+//                  'get_type_or_default', 'get_type_or_throw', 'is_func'
 //   body uses      'record_use', 'record_result_passed_as_mut'
 //   source         'parse_nesting_scope', 'source_of', 'where'
 class parse_toc final : public toc {
@@ -2545,7 +2550,8 @@ class parse_toc final : public toc {
         auto add_args(const std::span<const generic_arg> args) -> void {
             for (const generic_arg& arg : args) {
                 if (arg.is_type()) {
-                    tc_.tables().types.add_param(arg.param_tk, arg.type_ref());
+                    tc_.tables().types.add_param(arg.param_tk.text(),
+                                                 arg.type_ref());
                 } else {
                     tc_.add_generic_const(arg);
                 }
@@ -2557,17 +2563,13 @@ class parse_toc final : public toc {
         // names 'i8'; its constants are not added here, the body adds them
         // where it is parsed and compiled ('stmt_def_func::add_constants')
         auto add_receiver(const generic_type_instance& instance) -> void {
-            const generic_type_info& generic{
-                tc_.generics().get_type(instance.generic_name),
-            };
-
-            // note: a generic type is registered under its 'src_loc_tk'
-            tc_.tables().types.add_receiver(generic.src_loc_tk,
+            tc_.tables().types.add_receiver(instance.generic_name,
                                             *instance.type_ptr);
 
             for (const generic_arg& arg : instance.args) {
                 if (arg.is_type()) {
-                    tc_.tables().types.add_param(arg.param_tk, arg.type_ref());
+                    tc_.tables().types.add_param(arg.param_tk.text(),
+                                                 arg.type_ref());
                 }
             }
         }
@@ -2707,7 +2709,7 @@ class parse_toc final : public toc {
     // 'assert_valid_unqualified_name'
     auto assert_foo_names_not_type_params(const token& foo_tk) const -> void {
         for (const std::string_view name : reserved_names::foo_names) {
-            if (const type* const bound{type_param_named(name)}) {
+            if (const type* const bound{types().type_param_named(name)}) {
                 throw compile_error{
                     foo_tk,
                     std::format("'foo' declares {}, which names the "
@@ -2765,7 +2767,7 @@ class parse_toc final : public toc {
         // a value would hide a type parameter only in some places, e.g.
         // 'U(v)' still converts; rejected whatever the argument, so that no
         // instance decides it
-        if (const type* const bound{type_param_named(name_tk.text())}) {
+        if (const type* const bound{types().type_param_named(name_tk.text())}) {
             throw compile_error{
                 name_tk,
                 std::format("{} is a generic parameter, here the type {}, use "
@@ -2935,19 +2937,6 @@ class parse_toc final : public toc {
         -> std::string_view {
 
         return tables().locations.source_of(src_loc_tk);
-    }
-
-    // the type a type parameter of the instance being parsed is bound to,
-    // e.g. 'U' bound to 'i8'; null for any other name, also for the generic
-    // type of a method, which names its instance like a type name does
-    [[nodiscard]] auto type_param_named(const std::string_view name) const
-        -> const type* {
-
-        if (not types().is_type_param(name)) {
-            return nullptr;
-        }
-
-        return &types().get(name);
     }
 
     [[nodiscard]] auto types() const -> const type_table& {

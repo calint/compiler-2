@@ -275,7 +275,7 @@ enum class term_kind : uint8_t {
 
     // a type parameter hides a global of its name, e.g. the function 'T' in
     // the 'T(5)' of 'func f<T type>()'
-    const bool is_type_param{tc.type_param_named(text) != nullptr};
+    const bool is_type_param{tc.types().type_param_named(text) != nullptr};
 
     // e.g. 'let point = 3' makes 'point' in 'point + 1' the constant, not the
     // type; a type parameter names no value

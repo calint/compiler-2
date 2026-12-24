@@ -106,10 +106,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     followed by trailing spaces or tabs (an editor adding trailing
     whitespace) gives "unterminated string" at the opening quote; a hint
     naming the whitespace after the backslash
-[ ] easy: (round 656, design of the table of contents) 'type_table'
-    ('has', 'is_builtin', 'is_type_param', 'find', 'is_param') and
-    'function_table::has' still look a name up twice; 'lut::find' (round
-    656) does it once, as 'scope::find_var' and the others do now
 [ ] easy: (round 655, a walk of a matrix multiply on rv32i-qemu) the stack
     capacity check ('machine_rv32i::emit_stack_capacity_check') loads the
     stack limit as a bare decimal without a listing comment, 'li t0,
