@@ -51,8 +51,16 @@ class stmt_def_func_param final : public statement {
                 throw compile_error{name_tk, "expected a parameter name"};
             }
 
+            // e.g. 'mut a i8[]', a method has its 'mut' before the name
+            if (name_tk.is_text("mut")) {
+                throw compile_error{
+                    name_tk,
+                    "'mut' follows the name of a parameter, e.g. 'a mut i8[]'",
+                };
+            }
+
             // where it is read, also in a generic definition that no instance
-            // parses, e.g. the 'mut' of 'func f<T type>(a, mut b T)'
+            // parses, e.g. the 'if' of 'func f<T type>(a, if b T)'
             tc.assert_name_before_type(name_tk);
             tc.assert_valid_unqualified_name(name_tk);
 

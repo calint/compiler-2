@@ -330,7 +330,8 @@ func arrays() {
     }
     assert(partial == 4 + 5 + 6)
     # 'foo' with a count visits only the first elements, 'n' is still the
-    # size of the array
+    # size of the array; the count is read once, before the first element, a
+    # body that changes 'part' does not change how many are visited
 
     var copy = primes
     copy[0] = 0

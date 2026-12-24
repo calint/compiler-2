@@ -785,8 +785,8 @@ class expr_bool_op final : public statement {
         // the comparison is listed below the condition
         const compile_toc::indent_scope nested{tc, tc.indent() + 1};
 
-        const ident_info lhs_info{make_memory_operand_info(tc, lhs)};
-        const ident_info rhs_info{make_memory_operand_info(tc, rhs)};
+        const ident_info lhs_info{make_ident_info(tc, lhs)};
+        const ident_info rhs_info{make_ident_info(tc, rhs)};
 
         const std::optional<size_t> size_bytes{
             compared_size_bytes(rhs, lhs_info, rhs_info),
@@ -882,20 +882,6 @@ class expr_bool_op final : public statement {
 
         return stored and (stored->info.is_array() or
                            not stored->info.type_ref().is_builtin());
-    }
-
-    // the 'ident_info' of a side compared as memory, never a constant, which
-    // has no storage
-    [[nodiscard]] static auto
-    make_memory_operand_info(const toc& tc, const stmt_identifier& identifier)
-        -> ident_info {
-
-        ident_info info{make_ident_info(tc, identifier)};
-
-        // note: 'is_memory_operand' rejected constants
-        assert(not info.is_const());
-
-        return info;
     }
 
     // a side read as the left one is, which is no immediate: a variable where

@@ -691,8 +691,10 @@ class stmt_def_func final : public statement {
                 [&](const param_binding& binding) -> void {
                     const ident_info& bound{binding.info};
 
-                    // with the address the call computed when it did
-                    if (bound.is_address_computed()) {
+                    if (bound.is_var()) {
+                        // note: the call loaded an address held in a slot
+                        assert(not bound.holds_address());
+
                         x.comment({call_tk, tc.indent()},
                                   "bind {} -> {} (address: {})", binding.from,
                                   binding.text, bound.operand().address_text());

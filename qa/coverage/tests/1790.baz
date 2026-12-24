@@ -1,5 +1,5 @@
-# a parameter name is checked where it is read, a keyword in a later
-# parameter is reported as one
+# a parameter name is checked where it is read, a 'mut' before the name
+# of a later parameter is reported there
 
 func f(a, mut b i8) {
 }

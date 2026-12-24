@@ -12,637 +12,617 @@ _start:
 ; allocate backend register rbp
 mov rbp, strict qword vars
 
-; [prog.baz:7:1] point : 16 B    fields:
-; [prog.baz:7:1]       name :  offset :    size :  array? : array size
-; [prog.baz:7:1]          x :       0 :       8 :      no :           
-; [prog.baz:7:1]          y :       8 :       8 :      no :           
+; [prog.baz:8:1] point : 16 B    fields:
+; [prog.baz:8:1]       name :  offset :    size :  array? : array size
+; [prog.baz:8:1]          x :       0 :       8 :      no :           
+; [prog.baz:8:1]          y :       8 :       8 :      no :           
 ;
-; [prog.baz:9:1] object : 24 B    fields:
-; [prog.baz:9:1]       name :  offset :    size :  array? : array size
-; [prog.baz:9:1]        pos :       0 :      16 :      no :           
-; [prog.baz:9:1]      color :      16 :       4 :      no :           
+; [prog.baz:10:1] object : 24 B    fields:
+; [prog.baz:10:1]       name :  offset :    size :  array? : array size
+; [prog.baz:10:1]        pos :       0 :      16 :      no :           
+; [prog.baz:10:1]      color :      16 :       4 :      no :           
 ;
-; [prog.baz:11:1] world : 64 B    fields:
-; [prog.baz:11:1]       name :  offset :    size :  array? : array size
-; [prog.baz:11:1]  locations :       0 :      64 :     yes :          8
+; [prog.baz:12:1] world : 64 B    fields:
+; [prog.baz:12:1]       name :  offset :    size :  array? : array size
+; [prog.baz:12:1]  locations :       0 :      64 :     yes :          8
 ;
-; [prog.baz:14:1] str : 128 B    fields:
-; [prog.baz:14:1]       name :  offset :    size :  array? : array size
-; [prog.baz:14:1]        len :       0 :       1 :      no :           
-; [prog.baz:14:1]       data :       1 :     127 :     yes :        127
+; [prog.baz:15:1] str : 128 B    fields:
+; [prog.baz:15:1]       name :  offset :    size :  array? : array size
+; [prog.baz:15:1]        len :       0 :       1 :      no :           
+; [prog.baz:15:1]       data :       1 :     127 :     yes :        127
 ;
-; [prog.baz:22:1] dat hello = "hello world from baz\n"
-; [prog.baz:22:7] hello: i8[21] (21 B @ [rbp - 384])
-; [prog.baz:23:1] dat prompt1 = "enter name:\n"
-; [prog.baz:23:5] prompt1: i8[12] (12 B @ [rbp - 363])
-; [prog.baz:24:1] dat prompt2 = "that is not a name.\n"
-; [prog.baz:24:5] prompt2: i8[20] (20 B @ [rbp - 351])
-; [prog.baz:25:1] dat prompt3 = "hello "
-; [prog.baz:25:5] prompt3: i8[6] (6 B @ [rbp - 331])
-; [prog.baz:26:1] dat dot = "."
-; [prog.baz:26:9] dot: i8[1] (1 B @ [rbp - 325])
-; [prog.baz:27:1] dat nl = "\n"
-; [prog.baz:27:10] nl: i8[1] (1 B @ [rbp - 324])
-; [prog.baz:28:1] dat colon = ": "
-; [prog.baz:28:7] colon: i8[2] (2 B @ [rbp - 323])
-; [prog.baz:29:1] dat nums = [4]{ 1 }
-; [prog.baz:29:8] nums: i64[4] (32 B @ [rbp - 320])
-; [prog.baz:30:1] dat str1 = str{ 3 }
-; [prog.baz:30:8] str1: str (128 B @ [rbp - 288])
-; [prog.baz:31:1] dat str2 = str{ 3, "baz" }
-; [prog.baz:31:8] str2: str (128 B @ [rbp - 160])
-; [prog.baz:33:1] dat greeted = "names greeted: "
-; [prog.baz:33:5] greeted: i8[15] (15 B @ [rbp - 32])
-; [prog.baz:34:1] dat names = 0
-; [prog.baz:34:7] names: i64 (8 B @ [rbp - 16])
-; [prog.baz:124:1] let yes = 1
-; [prog.baz:124:5] const yes = 1
-; [prog.baz:125:1] let no = 0
-; [prog.baz:125:5] const no = 0
-; [prog.baz:126:1] let maybe = -1
-; [prog.baz:126:5] const maybe = -1
+; [prog.baz:23:1] dat hello = "hello world from baz\n"
+; [prog.baz:23:7] hello: i8[21] (21 B @ [rbp - 384])
+; [prog.baz:24:1] dat prompt1 = "enter name:\n"
+; [prog.baz:24:5] prompt1: i8[12] (12 B @ [rbp - 363])
+; [prog.baz:25:1] dat prompt2 = "that is not a name.\n"
+; [prog.baz:25:5] prompt2: i8[20] (20 B @ [rbp - 351])
+; [prog.baz:26:1] dat prompt3 = "hello "
+; [prog.baz:26:5] prompt3: i8[6] (6 B @ [rbp - 331])
+; [prog.baz:27:1] dat dot = "."
+; [prog.baz:27:9] dot: i8[1] (1 B @ [rbp - 325])
+; [prog.baz:28:1] dat nl = "\n"
+; [prog.baz:28:10] nl: i8[1] (1 B @ [rbp - 324])
+; [prog.baz:29:1] dat colon = ": "
+; [prog.baz:29:7] colon: i8[2] (2 B @ [rbp - 323])
+; [prog.baz:30:1] dat nums = [4]{ 1 }
+; [prog.baz:30:8] nums: i64[4] (32 B @ [rbp - 320])
+; [prog.baz:31:1] dat str1 = str{ 3 }
+; [prog.baz:31:8] str1: str (128 B @ [rbp - 288])
+; [prog.baz:32:1] dat str2 = str{ 3, "baz" }
+; [prog.baz:32:8] str2: str (128 B @ [rbp - 160])
+; [prog.baz:34:1] dat greeted = "names greeted: "
+; [prog.baz:34:5] greeted: i8[15] (15 B @ [rbp - 32])
+; [prog.baz:35:1] dat names = 0
+; [prog.baz:35:7] names: i64 (8 B @ [rbp - 16])
+; [prog.baz:125:1] let yes = 1
+; [prog.baz:125:5] const yes = 1
+; [prog.baz:126:1] let no = 0
+; [prog.baz:126:5] const no = 0
+; [prog.baz:127:1] let maybe = -1
+; [prog.baz:127:5] const maybe = -1
 ;
 main:
-;   [prog.baz:188:5] var answer = 0
-;   [prog.baz:188:9] answer: i64 (8 B @ [rbp])
-;   [prog.baz:188:9] answer = 0
-;   [prog.baz:188:18] answer = 0
-;   [prog.baz:188:18] src: folded constant '0'
+;   [prog.baz:189:5] var answer = 0
+;   [prog.baz:189:9] answer: i64 (8 B @ [rbp])
+;   [prog.baz:189:9] answer = 0
+;   [prog.baz:189:18] answer = 0
+;   [prog.baz:189:18] src: folded constant '0'
     mov qword [rbp], 0
-;   [prog.baz:190:5] assert(answer == 0)
-;   [prog.baz:190:12] allocate scratch register -> r15
-;   [prog.baz:190:12] ? answer == 0
-    cmp.190.12:
+;   [prog.baz:191:5] assert(answer == 0)
+;   [prog.baz:191:12] allocate scratch register -> r15
+;   [prog.baz:191:12] ? answer == 0
+    cmp.191.12:
     cmp qword [rbp], 0
     sete r15b
-    bool.190.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..190.5:
-;       [prog.baz:190:5] bind ok -> r15b
-        if.38.24.190.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.190.5:
-        je if.38.24.190.5.end
-        if.38.24.190.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.191.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..191.5:
+;       [prog.baz:191:5] bind ok -> r15b
+        if.39.24.191.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.191.5:
+        je if.39.24.191.5.end
+        if.39.24.191.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.190.5.end:
-    func.assert..190.5.end:
-;   [prog.baz:190:12] free scratch register r15
-;   [prog.baz:192:5] answer = maybe
-;   [prog.baz:192:14] answer = -1
-;   [prog.baz:192:14] src: folded constant 'maybe'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.191.5.end:
+    func.assert..191.5.end:
+;   [prog.baz:191:12] free scratch register r15
+;   [prog.baz:193:5] answer = maybe
+;   [prog.baz:193:14] answer = -1
+;   [prog.baz:193:14] src: folded constant 'maybe'
     mov qword [rbp], -1
-;   [prog.baz:193:5] assert(answer == -1)
-;   [prog.baz:193:12] allocate scratch register -> r15
-;   [prog.baz:193:12] ? answer == -1
-    cmp.193.12:
+;   [prog.baz:194:5] assert(answer == -1)
+;   [prog.baz:194:12] allocate scratch register -> r15
+;   [prog.baz:194:12] ? answer == -1
+    cmp.194.12:
     cmp qword [rbp], -1
     sete r15b
-    bool.193.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..193.5:
-;       [prog.baz:193:5] bind ok -> r15b
-        if.38.24.193.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.193.5:
-        je if.38.24.193.5.end
-        if.38.24.193.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.194.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..194.5:
+;       [prog.baz:194:5] bind ok -> r15b
+        if.39.24.194.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.194.5:
+        je if.39.24.194.5.end
+        if.39.24.194.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.193.5.end:
-    func.assert..193.5.end:
-;   [prog.baz:193:12] free scratch register r15
-;       [prog.baz:198:9] let maybe = 33
-;       [prog.baz:198:13] const maybe = 33
-;       [prog.baz:199:9] assert(maybe == 33)
-;       [prog.baz:38:6] assert(ok bool)
-        func.assert..199.9:
-;           [prog.baz:199:9] bind ok -> 1
-            if.38.24.199.9:
-;           [prog.baz:38:27] ? shorthand: not ok
-            cmp.38.27.199.9:
-;           [prog.baz:38:31] const eval to false
-            if.38.24.199.9.end:
-        func.assert..199.9.end:
-;   [prog.baz:202:5] assert(maybe == -1)
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..202.5:
-;       [prog.baz:202:5] bind ok -> 1
-        if.38.24.202.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.202.5:
-;       [prog.baz:38:31] const eval to false
-        if.38.24.202.5.end:
-    func.assert..202.5.end:
-;   [prog.baz:204:5] assert(nums[0] == 1 and nums[3] == 0)
-;   [prog.baz:204:12] allocate scratch register -> r15
-;   [prog.baz:204:12] ? nums[0] == 1 and nums[3] == 0
-;   [prog.baz:204:12] ? nums[0] == 1
-    cmp.204.12:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.194.5.end:
+    func.assert..194.5.end:
+;   [prog.baz:194:12] free scratch register r15
+;       [prog.baz:199:9] let maybe = 33
+;       [prog.baz:199:13] const maybe = 33
+;       [prog.baz:200:9] assert(maybe == 33)
+;       [prog.baz:39:6] assert(ok bool)
+        func.assert..200.9:
+;           [prog.baz:200:9] bind ok -> 1
+            if.39.24.200.9:
+;           [prog.baz:39:27] ? shorthand: not ok
+            cmp.39.27.200.9:
+;           [prog.baz:39:31] const eval to false
+            if.39.24.200.9.end:
+        func.assert..200.9.end:
+;   [prog.baz:203:5] assert(maybe == -1)
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..203.5:
+;       [prog.baz:203:5] bind ok -> 1
+        if.39.24.203.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.203.5:
+;       [prog.baz:39:31] const eval to false
+        if.39.24.203.5.end:
+    func.assert..203.5.end:
+;   [prog.baz:205:5] assert(nums[0] == 1 and nums[3] == 0)
+;   [prog.baz:205:12] allocate scratch register -> r15
+;   [prog.baz:205:12] ? nums[0] == 1 and nums[3] == 0
+;   [prog.baz:205:12] ? nums[0] == 1
+    cmp.205.12:
     cmp qword [rbp - 320], 1
     sete r15b
-    jne bool.204.12.end
-;   [prog.baz:204:29] ? nums[3] == 0
-    cmp.204.29:
+    jne bool.205.12.end
+;   [prog.baz:205:29] ? nums[3] == 0
+    cmp.205.29:
     cmp qword [rbp - 296], 0
     sete r15b
-    bool.204.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..204.5:
-;       [prog.baz:204:5] bind ok -> r15b
-        if.38.24.204.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.204.5:
-        test r15b, r15b
-        jne if.38.24.204.5.end
-        if.38.24.204.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.204.5.end:
-    func.assert..204.5.end:
-;   [prog.baz:204:12] free scratch register r15
-;   [prog.baz:205:5] assert(str2.len == 3 and str2.data[2] == 'z')
-;   [prog.baz:205:12] allocate scratch register -> r15
-;   [prog.baz:205:12] ? str2.len == 3 and str2.data[2] == 'z'
-;   [prog.baz:205:12] ? str2.len == 3
-    cmp.205.12:
-    cmp byte [rbp - 160], 3
-    sete r15b
-    jne bool.205.12.end
-;   [prog.baz:205:30] ? str2.data[2] == 'z'
-    cmp.205.30:
-    cmp byte [rbp - 157], 122
-    sete r15b
     bool.205.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..205.5:
 ;       [prog.baz:205:5] bind ok -> r15b
-        if.38.24.205.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.205.5:
+        if.39.24.205.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.205.5:
         test r15b, r15b
-        jne if.38.24.205.5.end
-        if.38.24.205.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        jne if.39.24.205.5.end
+        if.39.24.205.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.205.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.205.5.end:
     func.assert..205.5.end:
 ;   [prog.baz:205:12] free scratch register r15
-;   [prog.baz:207:5] var a = 7
-;   [prog.baz:207:9] a: i64 (8 B @ [rbp + 8])
-;   [prog.baz:207:9] a = 7
-;   [prog.baz:207:13] a = 7
-;   [prog.baz:207:13] src: folded constant '7'
-    mov qword [rbp + 8], 7
-;   [prog.baz:208:5] assert(a & 3 == 3)
-;   [prog.baz:208:12] allocate scratch register -> r15
-;   [prog.baz:208:12] ? a & 3 == 3
-    cmp.208.12:
-;   [prog.baz:208:12] allocate scratch register -> r14
-;       [prog.baz:208:12] a
-        mov r14, qword [rbp + 8]
-;       [prog.baz:208:16] r14 & 3
-;       [prog.baz:208:16] src: folded constant '& 3'
-        and r14, 3
-    cmp r14, 3
+;   [prog.baz:206:5] assert(str2.len == 3 and str2.data[2] == 'z')
+;   [prog.baz:206:12] allocate scratch register -> r15
+;   [prog.baz:206:12] ? str2.len == 3 and str2.data[2] == 'z'
+;   [prog.baz:206:12] ? str2.len == 3
+    cmp.206.12:
+    cmp byte [rbp - 160], 3
     sete r15b
-;   [prog.baz:208:12] free scratch register r14
-    bool.208.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..208.5:
-;       [prog.baz:208:5] bind ok -> r15b
-        if.38.24.208.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.208.5:
-        je if.38.24.208.5.end
-        if.38.24.208.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    jne bool.206.12.end
+;   [prog.baz:206:30] ? str2.data[2] == 'z'
+    cmp.206.30:
+    cmp byte [rbp - 157], 122
+    sete r15b
+    bool.206.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..206.5:
+;       [prog.baz:206:5] bind ok -> r15b
+        if.39.24.206.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.206.5:
+        test r15b, r15b
+        jne if.39.24.206.5.end
+        if.39.24.206.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.208.5.end:
-    func.assert..208.5.end:
-;   [prog.baz:208:12] free scratch register r15
-;   [prog.baz:209:5] assert(a | 8 == 15)
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.206.5.end:
+    func.assert..206.5.end:
+;   [prog.baz:206:12] free scratch register r15
+;   [prog.baz:208:5] var a = 7
+;   [prog.baz:208:9] a: i64 (8 B @ [rbp + 8])
+;   [prog.baz:208:9] a = 7
+;   [prog.baz:208:13] a = 7
+;   [prog.baz:208:13] src: folded constant '7'
+    mov qword [rbp + 8], 7
+;   [prog.baz:209:5] assert(a & 3 == 3)
 ;   [prog.baz:209:12] allocate scratch register -> r15
-;   [prog.baz:209:12] ? a | 8 == 15
+;   [prog.baz:209:12] ? a & 3 == 3
     cmp.209.12:
 ;   [prog.baz:209:12] allocate scratch register -> r14
 ;       [prog.baz:209:12] a
         mov r14, qword [rbp + 8]
-;       [prog.baz:209:16] r14 | 8
-;       [prog.baz:209:16] src: folded constant '| 8'
-        or r14, 8
-    cmp r14, 15
+;       [prog.baz:209:16] r14 & 3
+;       [prog.baz:209:16] src: folded constant '& 3'
+        and r14, 3
+    cmp r14, 3
     sete r15b
 ;   [prog.baz:209:12] free scratch register r14
     bool.209.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..209.5:
 ;       [prog.baz:209:5] bind ok -> r15b
-        if.38.24.209.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.209.5:
-        je if.38.24.209.5.end
-        if.38.24.209.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.209.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.209.5:
+        je if.39.24.209.5.end
+        if.39.24.209.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.209.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.209.5.end:
     func.assert..209.5.end:
 ;   [prog.baz:209:12] free scratch register r15
-;   [prog.baz:210:5] assert(a ^ 1 == 6)
+;   [prog.baz:210:5] assert(a | 8 == 15)
 ;   [prog.baz:210:12] allocate scratch register -> r15
-;   [prog.baz:210:12] ? a ^ 1 == 6
+;   [prog.baz:210:12] ? a | 8 == 15
     cmp.210.12:
 ;   [prog.baz:210:12] allocate scratch register -> r14
 ;       [prog.baz:210:12] a
         mov r14, qword [rbp + 8]
-;       [prog.baz:210:16] r14 ^ 1
-;       [prog.baz:210:16] src: folded constant '^ 1'
-        xor r14, 1
-    cmp r14, 6
+;       [prog.baz:210:16] r14 | 8
+;       [prog.baz:210:16] src: folded constant '| 8'
+        or r14, 8
+    cmp r14, 15
     sete r15b
 ;   [prog.baz:210:12] free scratch register r14
     bool.210.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..210.5:
 ;       [prog.baz:210:5] bind ok -> r15b
-        if.38.24.210.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.210.5:
-        je if.38.24.210.5.end
-        if.38.24.210.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.210.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.210.5:
+        je if.39.24.210.5.end
+        if.39.24.210.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.210.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.210.5.end:
     func.assert..210.5.end:
 ;   [prog.baz:210:12] free scratch register r15
-;   [prog.baz:211:5] assert(a << 2 == 28)
+;   [prog.baz:211:5] assert(a ^ 1 == 6)
 ;   [prog.baz:211:12] allocate scratch register -> r15
-;   [prog.baz:211:12] ? a << 2 == 28
+;   [prog.baz:211:12] ? a ^ 1 == 6
     cmp.211.12:
 ;   [prog.baz:211:12] allocate scratch register -> r14
 ;       [prog.baz:211:12] a
         mov r14, qword [rbp + 8]
-;       [prog.baz:211:17] r14 << 2
-;       [prog.baz:211:17] src: folded constant '<< 2'
-        sal r14, 2
-    cmp r14, 28
+;       [prog.baz:211:16] r14 ^ 1
+;       [prog.baz:211:16] src: folded constant '^ 1'
+        xor r14, 1
+    cmp r14, 6
     sete r15b
 ;   [prog.baz:211:12] free scratch register r14
     bool.211.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..211.5:
 ;       [prog.baz:211:5] bind ok -> r15b
-        if.38.24.211.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.211.5:
-        je if.38.24.211.5.end
-        if.38.24.211.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.211.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.211.5:
+        je if.39.24.211.5.end
+        if.39.24.211.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.211.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.211.5.end:
     func.assert..211.5.end:
 ;   [prog.baz:211:12] free scratch register r15
-;   [prog.baz:212:5] assert(-a >> 1 == -4)
+;   [prog.baz:212:5] assert(a << 2 == 28)
 ;   [prog.baz:212:12] allocate scratch register -> r15
-;   [prog.baz:212:12] ? -a >> 1 == -4
+;   [prog.baz:212:12] ? a << 2 == 28
     cmp.212.12:
 ;   [prog.baz:212:12] allocate scratch register -> r14
-;       [prog.baz:212:13] -a
+;       [prog.baz:212:12] a
         mov r14, qword [rbp + 8]
-        neg r14
-        jo baz_overflow_line_212
-;       [prog.baz:212:18] r14 >> 1
-;       [prog.baz:212:18] src: folded constant '>> 1'
-        sar r14, 1
-    cmp r14, -4
+;       [prog.baz:212:17] r14 << 2
+;       [prog.baz:212:17] src: folded constant '<< 2'
+        sal r14, 2
+    cmp r14, 28
     sete r15b
 ;   [prog.baz:212:12] free scratch register r14
     bool.212.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..212.5:
 ;       [prog.baz:212:5] bind ok -> r15b
-        if.38.24.212.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.212.5:
-        je if.38.24.212.5.end
-        if.38.24.212.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.212.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.212.5:
+        je if.39.24.212.5.end
+        if.39.24.212.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.212.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.212.5.end:
     func.assert..212.5.end:
 ;   [prog.baz:212:12] free scratch register r15
-;   [prog.baz:215:5] assert(a + a << 1 == 21)
-;   [prog.baz:215:12] allocate scratch register -> r15
-;   [prog.baz:215:12] ? a + a << 1 == 21
-    cmp.215.12:
-;   [prog.baz:215:12] allocate scratch register -> r14
-;       [prog.baz:215:12] a
+;   [prog.baz:213:5] assert(-a >> 1 == -4)
+;   [prog.baz:213:12] allocate scratch register -> r15
+;   [prog.baz:213:12] ? -a >> 1 == -4
+    cmp.213.12:
+;   [prog.baz:213:12] allocate scratch register -> r14
+;       [prog.baz:213:13] -a
         mov r14, qword [rbp + 8]
-;       [prog.baz:215:16] r14 + a << 1
-;       [prog.baz:215:16] src: expression
-;       [prog.baz:215:16] allocate scratch register -> r13
-;       [prog.baz:215:16] a
-        mov r13, qword [rbp + 8]
-;       [prog.baz:215:21] r13 << 1
-;       [prog.baz:215:21] src: folded constant '<< 1'
-        sal r13, 1
-        add r14, r13
-        jo baz_overflow_line_215
-;       [prog.baz:215:16] free scratch register r13
-    cmp r14, 21
+        neg r14
+        jo baz_overflow_line_213
+;       [prog.baz:213:18] r14 >> 1
+;       [prog.baz:213:18] src: folded constant '>> 1'
+        sar r14, 1
+    cmp r14, -4
     sete r15b
-;   [prog.baz:215:12] free scratch register r14
-    bool.215.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..215.5:
-;       [prog.baz:215:5] bind ok -> r15b
-        if.38.24.215.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.215.5:
-        je if.38.24.215.5.end
-        if.38.24.215.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;   [prog.baz:213:12] free scratch register r14
+    bool.213.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..213.5:
+;       [prog.baz:213:5] bind ok -> r15b
+        if.39.24.213.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.213.5:
+        je if.39.24.213.5.end
+        if.39.24.213.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.215.5.end:
-    func.assert..215.5.end:
-;   [prog.baz:215:12] free scratch register r15
-;   [prog.baz:216:5] assert((a + a) << 1 == 28)
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.213.5.end:
+    func.assert..213.5.end:
+;   [prog.baz:213:12] free scratch register r15
+;   [prog.baz:216:5] assert(a + a << 1 == 21)
 ;   [prog.baz:216:12] allocate scratch register -> r15
-;   [prog.baz:216:12] ? (a + a) << 1 == 28
+;   [prog.baz:216:12] ? a + a << 1 == 21
     cmp.216.12:
 ;   [prog.baz:216:12] allocate scratch register -> r14
-;       [prog.baz:216:12] r14 = (a + a)
-;       [prog.baz:216:12] = expression
-;       [prog.baz:216:13] a
+;       [prog.baz:216:12] a
         mov r14, qword [rbp + 8]
-;       [prog.baz:216:17] r14 + a
-;       [prog.baz:216:17] src: operand
-        add r14, qword [rbp + 8]
+;       [prog.baz:216:16] r14 + a << 1
+;       [prog.baz:216:16] src: expression
+;       [prog.baz:216:16] allocate scratch register -> r13
+;       [prog.baz:216:16] a
+        mov r13, qword [rbp + 8]
+;       [prog.baz:216:21] r13 << 1
+;       [prog.baz:216:21] src: folded constant '<< 1'
+        sal r13, 1
+        add r14, r13
         jo baz_overflow_line_216
-;       [prog.baz:216:23] r14 << 1
-;       [prog.baz:216:23] src: folded constant '<< 1'
-        sal r14, 1
-    cmp r14, 28
+;       [prog.baz:216:16] free scratch register r13
+    cmp r14, 21
     sete r15b
 ;   [prog.baz:216:12] free scratch register r14
     bool.216.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..216.5:
 ;       [prog.baz:216:5] bind ok -> r15b
-        if.38.24.216.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.216.5:
-        je if.38.24.216.5.end
-        if.38.24.216.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.216.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.216.5:
+        je if.39.24.216.5.end
+        if.39.24.216.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.216.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.216.5.end:
     func.assert..216.5.end:
 ;   [prog.baz:216:12] free scratch register r15
-;   [prog.baz:221:5] assert(a != 0 and (a >= 7 or a < 0))
-;   [prog.baz:221:12] allocate scratch register -> r15
-;   [prog.baz:221:12] ? a != 0 and (a >= 7 or a < 0)
-;   [prog.baz:221:12] ? a != 0
-    cmp.221.12:
+;   [prog.baz:217:5] assert((a + a) << 1 == 28)
+;   [prog.baz:217:12] allocate scratch register -> r15
+;   [prog.baz:217:12] ? (a + a) << 1 == 28
+    cmp.217.12:
+;   [prog.baz:217:12] allocate scratch register -> r14
+;       [prog.baz:217:12] r14 = (a + a)
+;       [prog.baz:217:12] = expression
+;       [prog.baz:217:13] a
+        mov r14, qword [rbp + 8]
+;       [prog.baz:217:17] r14 + a
+;       [prog.baz:217:17] src: operand
+        add r14, qword [rbp + 8]
+        jo baz_overflow_line_217
+;       [prog.baz:217:23] r14 << 1
+;       [prog.baz:217:23] src: folded constant '<< 1'
+        sal r14, 1
+    cmp r14, 28
+    sete r15b
+;   [prog.baz:217:12] free scratch register r14
+    bool.217.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..217.5:
+;       [prog.baz:217:5] bind ok -> r15b
+        if.39.24.217.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.217.5:
+        je if.39.24.217.5.end
+        if.39.24.217.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.217.5.end:
+    func.assert..217.5.end:
+;   [prog.baz:217:12] free scratch register r15
+;   [prog.baz:222:5] assert(a != 0 and (a >= 7 or a < 0))
+;   [prog.baz:222:12] allocate scratch register -> r15
+;   [prog.baz:222:12] ? a != 0 and (a >= 7 or a < 0)
+;   [prog.baz:222:12] ? a != 0
+    cmp.222.12:
     cmp qword [rbp + 8], 0
     setne r15b
-    je bool.221.12.end
-    cmp.221.23:
-;   [prog.baz:221:23] ? (a >= 7 or a < 0)
-;   [prog.baz:221:24] ? a >= 7
-    cmp.221.24:
+    je bool.222.12.end
+    cmp.222.23:
+;   [prog.baz:222:23] ? (a >= 7 or a < 0)
+;   [prog.baz:222:24] ? a >= 7
+    cmp.222.24:
     cmp qword [rbp + 8], 7
     setge r15b
-    jge bool.221.12.end
-;   [prog.baz:221:34] ? a < 0
-    cmp.221.34:
+    jge bool.222.12.end
+;   [prog.baz:222:34] ? a < 0
+    cmp.222.34:
     cmp qword [rbp + 8], 0
     setl r15b
-    bool.221.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..221.5:
-;       [prog.baz:221:5] bind ok -> r15b
-        if.38.24.221.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.221.5:
+    bool.222.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..222.5:
+;       [prog.baz:222:5] bind ok -> r15b
+        if.39.24.222.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.222.5:
         test r15b, r15b
-        jne if.38.24.221.5.end
-        if.38.24.221.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        jne if.39.24.222.5.end
+        if.39.24.222.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.221.5.end:
-    func.assert..221.5.end:
-;   [prog.baz:221:12] free scratch register r15
-;   [prog.baz:224:5] var small = i8(100)
-;   [prog.baz:224:9] small: i8 (1 B @ [rbp + 16])
-;   [prog.baz:224:9] small = i8(100)
-;   [prog.baz:224:17] small = 100
-;   [prog.baz:224:17] src: folded constant 'i8(100)'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.222.5.end:
+    func.assert..222.5.end:
+;   [prog.baz:222:12] free scratch register r15
+;   [prog.baz:225:5] var small = i8(100)
+;   [prog.baz:225:9] small: i8 (1 B @ [rbp + 16])
+;   [prog.baz:225:9] small = i8(100)
+;   [prog.baz:225:17] small = 100
+;   [prog.baz:225:17] src: folded constant 'i8(100)'
     mov byte [rbp + 16], 100
-;   [prog.baz:225:5] small = i8(small + small)
-;   [prog.baz:225:13] small = i8(small + small)
-;   [prog.baz:225:13] = expression
-;   [prog.baz:225:16] allocate scratch register -> r15
-;   [prog.baz:225:16] small
+;   [prog.baz:226:5] small = i8(small + small)
+;   [prog.baz:226:13] small = i8(small + small)
+;   [prog.baz:226:13] = expression
+;   [prog.baz:226:16] allocate scratch register -> r15
+;   [prog.baz:226:16] small
     mov r15b, byte [rbp + 16]
-;   [prog.baz:225:24] r15b + small
-;   [prog.baz:225:24] src: operand
+;   [prog.baz:226:24] r15b + small
+;   [prog.baz:226:24] src: operand
     add r15b, byte [rbp + 16]
     mov byte [rbp + 16], r15b
-;   [prog.baz:225:16] free scratch register r15
-;   [prog.baz:226:5] assert(small == -56)
-;   [prog.baz:226:12] allocate scratch register -> r15
-;   [prog.baz:226:12] ? small == -56
-    cmp.226.12:
+;   [prog.baz:226:16] free scratch register r15
+;   [prog.baz:227:5] assert(small == -56)
+;   [prog.baz:227:12] allocate scratch register -> r15
+;   [prog.baz:227:12] ? small == -56
+    cmp.227.12:
     cmp byte [rbp + 16], -56
     sete r15b
-    bool.226.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..226.5:
-;       [prog.baz:226:5] bind ok -> r15b
-        if.38.24.226.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.226.5:
-        je if.38.24.226.5.end
-        if.38.24.226.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.227.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..227.5:
+;       [prog.baz:227:5] bind ok -> r15b
+        if.39.24.227.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.227.5:
+        je if.39.24.227.5.end
+        if.39.24.227.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.226.5.end:
-    func.assert..226.5.end:
-;   [prog.baz:226:12] free scratch register r15
-;   [prog.baz:230:5] var wide = int(i16(small))
-;   [prog.baz:230:9] wide: i64 (8 B @ [rbp + 24])
-;   [prog.baz:230:9] wide = int(i16(small))
-;   [prog.baz:230:16] wide = int(i16(small))
-;   [prog.baz:230:16] = expression
-;   [prog.baz:230:20] wide = i16(small)
-;   [prog.baz:230:20] = expression
-;   [prog.baz:230:20] allocate scratch register -> r15
-;   [prog.baz:230:24] small
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.227.5.end:
+    func.assert..227.5.end:
+;   [prog.baz:227:12] free scratch register r15
+;   [prog.baz:231:5] var wide = int(i16(small))
+;   [prog.baz:231:9] wide: i64 (8 B @ [rbp + 24])
+;   [prog.baz:231:9] wide = int(i16(small))
+;   [prog.baz:231:16] wide = int(i16(small))
+;   [prog.baz:231:16] = expression
+;   [prog.baz:231:20] wide = i16(small)
+;   [prog.baz:231:20] = expression
+;   [prog.baz:231:20] allocate scratch register -> r15
+;   [prog.baz:231:24] small
     movsx r15w, byte [rbp + 16]
     movsx r15, r15w
     mov qword [rbp + 24], r15
-;   [prog.baz:230:20] free scratch register r15
-;   [prog.baz:231:5] assert(wide == -56)
-;   [prog.baz:231:12] allocate scratch register -> r15
-;   [prog.baz:231:12] ? wide == -56
-    cmp.231.12:
+;   [prog.baz:231:20] free scratch register r15
+;   [prog.baz:232:5] assert(wide == -56)
+;   [prog.baz:232:12] allocate scratch register -> r15
+;   [prog.baz:232:12] ? wide == -56
+    cmp.232.12:
     cmp qword [rbp + 24], -56
     sete r15b
-    bool.231.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..231.5:
-;       [prog.baz:231:5] bind ok -> r15b
-        if.38.24.231.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.231.5:
-        je if.38.24.231.5.end
-        if.38.24.231.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.232.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..232.5:
+;       [prog.baz:232:5] bind ok -> r15b
+        if.39.24.232.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.232.5:
+        je if.39.24.232.5.end
+        if.39.24.232.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.231.5.end:
-    func.assert..231.5.end:
-;   [prog.baz:231:12] free scratch register r15
-;   [prog.baz:238:5] var letter = '\x41'
-;   [prog.baz:238:9] letter: i64 (8 B @ [rbp + 32])
-;   [prog.baz:238:9] letter = '\x41'
-;   [prog.baz:238:18] letter = 65
-;   [prog.baz:238:18] src: folded constant '\x41'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.232.5.end:
+    func.assert..232.5.end:
+;   [prog.baz:232:12] free scratch register r15
+;   [prog.baz:239:5] var letter = '\x41'
+;   [prog.baz:239:9] letter: i64 (8 B @ [rbp + 32])
+;   [prog.baz:239:9] letter = '\x41'
+;   [prog.baz:239:18] letter = 65
+;   [prog.baz:239:18] src: folded constant '\x41'
     mov qword [rbp + 32], 65
-;   [prog.baz:239:5] assert(letter == 'A')
-;   [prog.baz:239:12] allocate scratch register -> r15
-;   [prog.baz:239:12] ? letter == 'A'
-    cmp.239.12:
+;   [prog.baz:240:5] assert(letter == 'A')
+;   [prog.baz:240:12] allocate scratch register -> r15
+;   [prog.baz:240:12] ? letter == 'A'
+    cmp.240.12:
     cmp qword [rbp + 32], 65
     sete r15b
-    bool.239.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..239.5:
-;       [prog.baz:239:5] bind ok -> r15b
-        if.38.24.239.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.239.5:
-        je if.38.24.239.5.end
-        if.38.24.239.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.240.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..240.5:
+;       [prog.baz:240:5] bind ok -> r15b
+        if.39.24.240.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.240.5:
+        je if.39.24.240.5.end
+        if.39.24.240.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.239.5.end:
-    func.assert..239.5.end:
-;   [prog.baz:239:12] free scratch register r15
-;   [prog.baz:242:5] var arr = i32[4]
-;   [prog.baz:242:9] arr: i32[4] (16 B @ [rbp + 40])
-;   [prog.baz:242:9] arr = i32[4]
-;   [prog.baz:242:15] zero remaining elements: 4 * 4 B = 16 B
-;   [prog.baz:242:15] 2 parts, use mov
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.240.5.end:
+    func.assert..240.5.end:
+;   [prog.baz:240:12] free scratch register r15
+;   [prog.baz:243:5] var arr = i32[4]
+;   [prog.baz:243:9] arr: i32[4] (16 B @ [rbp + 40])
+;   [prog.baz:243:9] arr = i32[4]
+;   [prog.baz:243:15] zero remaining elements: 4 * 4 B = 16 B
+;   [prog.baz:243:15] 2 parts, use mov
     mov qword [rbp + 40], 0
     mov qword [rbp + 48], 0
-;   [prog.baz:244:5] var ix = 1
-;   [prog.baz:244:9] ix: i64 (8 B @ [rbp + 56])
-;   [prog.baz:244:9] ix = 1
-;   [prog.baz:244:14] ix = 1
-;   [prog.baz:244:14] src: folded constant '1'
+;   [prog.baz:245:5] var ix = 1
+;   [prog.baz:245:9] ix: i64 (8 B @ [rbp + 56])
+;   [prog.baz:245:9] ix = 1
+;   [prog.baz:245:14] ix = 1
+;   [prog.baz:245:14] src: folded constant '1'
     mov qword [rbp + 56], 1
-;   [prog.baz:245:5] arr[ix] = 2
-;   [prog.baz:245:9] allocate scratch register -> r15
-;   [prog.baz:245:9] set array index
-;   [prog.baz:245:9] ix
-    mov r15, qword [rbp + 56]
-;   [prog.baz:245:9] bounds check begin
-;   [prog.baz:245:9] lower bound
-;   [prog.baz:245:9] r15 lower bound covered by the unsigned upper bound
-;   [prog.baz:245:9] upper bound
-    cmp r15, 4
-    jae baz_bounds_line_245
-;   [prog.baz:245:9] bounds check end
-;   [prog.baz:245:15] arr[ix] = 2
-;   [prog.baz:245:15] src: folded constant '2'
-    mov dword [rbp + r15 * 4 + 40], 2
-;   [prog.baz:245:9] free scratch register r15
-;   [prog.baz:246:5] arr[ix + 1] = arr[ix]
+;   [prog.baz:246:5] arr[ix] = 2
 ;   [prog.baz:246:9] allocate scratch register -> r15
 ;   [prog.baz:246:9] set array index
 ;   [prog.baz:246:9] ix
     mov r15, qword [rbp + 56]
-;   [prog.baz:246:14] r15 + 1
-;   [prog.baz:246:14] src: folded constant '+ 1'
-    inc r15
-    jo baz_overflow_line_246
 ;   [prog.baz:246:9] bounds check begin
 ;   [prog.baz:246:9] lower bound
 ;   [prog.baz:246:9] r15 lower bound covered by the unsigned upper bound
@@ -650,136 +630,156 @@ main:
     cmp r15, 4
     jae baz_bounds_line_246
 ;   [prog.baz:246:9] bounds check end
-;   [prog.baz:246:19] arr[ix]
-;   [prog.baz:246:23] allocate scratch register -> r14
-;   [prog.baz:246:23] set array index
-;   [prog.baz:246:23] ix
+;   [prog.baz:246:15] arr[ix] = 2
+;   [prog.baz:246:15] src: folded constant '2'
+    mov dword [rbp + r15 * 4 + 40], 2
+;   [prog.baz:246:9] free scratch register r15
+;   [prog.baz:247:5] arr[ix + 1] = arr[ix]
+;   [prog.baz:247:9] allocate scratch register -> r15
+;   [prog.baz:247:9] set array index
+;   [prog.baz:247:9] ix
+    mov r15, qword [rbp + 56]
+;   [prog.baz:247:14] r15 + 1
+;   [prog.baz:247:14] src: folded constant '+ 1'
+    inc r15
+    jo baz_overflow_line_247
+;   [prog.baz:247:9] bounds check begin
+;   [prog.baz:247:9] lower bound
+;   [prog.baz:247:9] r15 lower bound covered by the unsigned upper bound
+;   [prog.baz:247:9] upper bound
+    cmp r15, 4
+    jae baz_bounds_line_247
+;   [prog.baz:247:9] bounds check end
+;   [prog.baz:247:19] arr[ix]
+;   [prog.baz:247:23] allocate scratch register -> r14
+;   [prog.baz:247:23] set array index
+;   [prog.baz:247:23] ix
     mov r14, qword [rbp + 56]
-;   [prog.baz:246:23] bounds check begin
-;   [prog.baz:246:23] lower bound
-;   [prog.baz:246:23] r14 lower bound covered by the unsigned upper bound
-;   [prog.baz:246:23] upper bound
+;   [prog.baz:247:23] bounds check begin
+;   [prog.baz:247:23] lower bound
+;   [prog.baz:247:23] r14 lower bound covered by the unsigned upper bound
+;   [prog.baz:247:23] upper bound
     cmp r14, 4
-    jae baz_bounds_line_246
-;   [prog.baz:246:23] bounds check end
-;   [prog.baz:246:23] free scratch register r14
-;   [prog.baz:246:19] allocate scratch register -> r14
+    jae baz_bounds_line_247
+;   [prog.baz:247:23] bounds check end
+;   [prog.baz:247:23] free scratch register r14
+;   [prog.baz:247:19] allocate scratch register -> r14
     mov r14d, dword [rbp + r14 * 4 + 40]
     mov dword [rbp + r15 * 4 + 40], r14d
-;   [prog.baz:246:19] free scratch register r14
-;   [prog.baz:246:9] free scratch register r15
-;   [prog.baz:247:5] assert(arr[1] == 2)
-;   [prog.baz:247:12] allocate scratch register -> r15
-;   [prog.baz:247:12] ? arr[1] == 2
-    cmp.247.12:
+;   [prog.baz:247:19] free scratch register r14
+;   [prog.baz:247:9] free scratch register r15
+;   [prog.baz:248:5] assert(arr[1] == 2)
+;   [prog.baz:248:12] allocate scratch register -> r15
+;   [prog.baz:248:12] ? arr[1] == 2
+    cmp.248.12:
     cmp dword [rbp + 44], 2
     sete r15b
-    bool.247.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..247.5:
-;       [prog.baz:247:5] bind ok -> r15b
-        if.38.24.247.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.247.5:
-        je if.38.24.247.5.end
-        if.38.24.247.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.247.5.end:
-    func.assert..247.5.end:
-;   [prog.baz:247:12] free scratch register r15
-;   [prog.baz:248:5] assert(arr[2] == 2)
-;   [prog.baz:248:12] allocate scratch register -> r15
-;   [prog.baz:248:12] ? arr[2] == 2
-    cmp.248.12:
-    cmp dword [rbp + 48], 2
-    sete r15b
     bool.248.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..248.5:
 ;       [prog.baz:248:5] bind ok -> r15b
-        if.38.24.248.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.248.5:
-        je if.38.24.248.5.end
-        if.38.24.248.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.248.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.248.5:
+        je if.39.24.248.5.end
+        if.39.24.248.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.248.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.248.5.end:
     func.assert..248.5.end:
 ;   [prog.baz:248:12] free scratch register r15
-;   [prog.baz:250:5] array_copy(arr[2], arr, 2)
-;   [prog.baz:250:16] arr[2]
-;   [prog.baz:250:24] arr
-;   [prog.baz:250:5] 1 part, use mov
-;   [prog.baz:250:5] allocate scratch register -> r15
-    mov r15, qword [rbp + 48]
-    mov qword [rbp + 40], r15
-;   [prog.baz:250:5] free scratch register r15
-;   [prog.baz:251:5] assert(arr[0] == 2)
-;   [prog.baz:251:12] allocate scratch register -> r15
-;   [prog.baz:251:12] ? arr[0] == 2
-    cmp.251.12:
-    cmp dword [rbp + 40], 2
+;   [prog.baz:249:5] assert(arr[2] == 2)
+;   [prog.baz:249:12] allocate scratch register -> r15
+;   [prog.baz:249:12] ? arr[2] == 2
+    cmp.249.12:
+    cmp dword [rbp + 48], 2
     sete r15b
-    bool.251.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..251.5:
-;       [prog.baz:251:5] bind ok -> r15b
-        if.38.24.251.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.251.5:
-        je if.38.24.251.5.end
-        if.38.24.251.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.249.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..249.5:
+;       [prog.baz:249:5] bind ok -> r15b
+        if.39.24.249.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.249.5:
+        je if.39.24.249.5.end
+        if.39.24.249.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.251.5.end:
-    func.assert..251.5.end:
-;   [prog.baz:251:12] free scratch register r15
-;   [prog.baz:254:5] var arr1 = i32[8]
-;   [prog.baz:254:9] arr1: i32[8] (32 B @ [rbp + 64])
-;   [prog.baz:254:9] arr1 = i32[8]
-;   [prog.baz:254:16] zero remaining elements: 8 * 4 B = 32 B
-;   [prog.baz:254:16] 4 parts, use mov
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.249.5.end:
+    func.assert..249.5.end:
+;   [prog.baz:249:12] free scratch register r15
+;   [prog.baz:251:5] array_copy(arr[2], arr, 2)
+;   [prog.baz:251:16] arr[2]
+;   [prog.baz:251:24] arr
+;   [prog.baz:251:5] 1 part, use mov
+;   [prog.baz:251:5] allocate scratch register -> r15
+    mov r15, qword [rbp + 48]
+    mov qword [rbp + 40], r15
+;   [prog.baz:251:5] free scratch register r15
+;   [prog.baz:252:5] assert(arr[0] == 2)
+;   [prog.baz:252:12] allocate scratch register -> r15
+;   [prog.baz:252:12] ? arr[0] == 2
+    cmp.252.12:
+    cmp dword [rbp + 40], 2
+    sete r15b
+    bool.252.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..252.5:
+;       [prog.baz:252:5] bind ok -> r15b
+        if.39.24.252.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.252.5:
+        je if.39.24.252.5.end
+        if.39.24.252.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.252.5.end:
+    func.assert..252.5.end:
+;   [prog.baz:252:12] free scratch register r15
+;   [prog.baz:255:5] var arr1 = i32[8]
+;   [prog.baz:255:9] arr1: i32[8] (32 B @ [rbp + 64])
+;   [prog.baz:255:9] arr1 = i32[8]
+;   [prog.baz:255:16] zero remaining elements: 8 * 4 B = 32 B
+;   [prog.baz:255:16] 4 parts, use mov
     mov qword [rbp + 64], 0
     mov qword [rbp + 72], 0
     mov qword [rbp + 80], 0
     mov qword [rbp + 88], 0
-;   [prog.baz:255:5] array_copy(arr, arr1, 4)
-;   [prog.baz:255:16] arr
-;   [prog.baz:255:21] arr1
-;   [prog.baz:255:5] 2 parts, use mov
-;   [prog.baz:255:5] allocate scratch register -> r15
+;   [prog.baz:256:5] array_copy(arr, arr1, 4)
+;   [prog.baz:256:16] arr
+;   [prog.baz:256:21] arr1
+;   [prog.baz:256:5] 2 parts, use mov
+;   [prog.baz:256:5] allocate scratch register -> r15
     mov r15, qword [rbp + 40]
     mov qword [rbp + 64], r15
     mov r15, qword [rbp + 48]
     mov qword [rbp + 72], r15
-;   [prog.baz:255:5] free scratch register r15
-;   [prog.baz:256:5] var eq = arrays_equal(arr[1], arr1[1], 3)
-;   [prog.baz:256:9] eq: bool (1 B @ [rbp + 96])
-;   [prog.baz:256:9] eq = arrays_equal(arr[1], arr1[1], 3)
-;   [prog.baz:256:14] eq = arrays_equal(arr[1], arr1[1], 3)
-;   [prog.baz:256:14] = expression
-;   [prog.baz:256:14] arrays_equal(arr[1], arr1[1], 3)
-;   [prog.baz:256:27] arr[1]
-;   [prog.baz:256:35] arr1[1]
-;   [prog.baz:256:14] allocate named register rsi
-;   [prog.baz:256:14] allocate named register rdi
+;   [prog.baz:256:5] free scratch register r15
+;   [prog.baz:257:5] var eq = arrays_equal(arr[1], arr1[1], 3)
+;   [prog.baz:257:9] eq: bool (1 B @ [rbp + 96])
+;   [prog.baz:257:9] eq = arrays_equal(arr[1], arr1[1], 3)
+;   [prog.baz:257:14] eq = arrays_equal(arr[1], arr1[1], 3)
+;   [prog.baz:257:14] = expression
+;   [prog.baz:257:14] arrays_equal(arr[1], arr1[1], 3)
+;   [prog.baz:257:27] arr[1]
+;   [prog.baz:257:35] arr1[1]
+;   [prog.baz:257:14] allocate named register rsi
+;   [prog.baz:257:14] allocate named register rdi
     lea rsi, [rbp + 44]
     lea rdi, [rbp + 68]
     cmpsq
@@ -787,41 +787,41 @@ main:
     cmpsd
     .Lbaz_equal.0:
     sete byte [rbp + 96]
-;   [prog.baz:256:14] free named register rdi
-;   [prog.baz:256:14] free named register rsi
-;   [prog.baz:259:5] assert(eq)
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..259.5:
-;       [prog.baz:259:5] bind ok -> eq
-        if.38.24.259.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.259.5:
-        je if.38.24.259.5.end
-        if.38.24.259.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;   [prog.baz:257:14] free named register rdi
+;   [prog.baz:257:14] free named register rsi
+;   [prog.baz:260:5] assert(eq)
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..260.5:
+;       [prog.baz:260:5] bind ok -> eq (address: rbp + 96)
+        if.39.24.260.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.260.5:
+        je if.39.24.260.5.end
+        if.39.24.260.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.259.5.end:
-    func.assert..259.5.end:
-;   [prog.baz:261:5] arr1[2] = -1
-;   [prog.baz:261:15] arr1[2] = -1
-;   [prog.baz:261:15] src: folded constant '-1'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.260.5.end:
+    func.assert..260.5.end:
+;   [prog.baz:262:5] arr1[2] = -1
+;   [prog.baz:262:15] arr1[2] = -1
+;   [prog.baz:262:15] src: folded constant '-1'
     mov dword [rbp + 72], -1
-;   [prog.baz:262:5] assert(not arrays_equal(arr, arr1, 4))
-;   [prog.baz:262:12] allocate scratch register -> r15
-;   [prog.baz:262:12] ? shorthand: not arrays_equal(arr, arr1, 4)
-    cmp.262.12:
-;       [prog.baz:262:16] r15b = arrays_equal(arr, arr1, 4)
-;       [prog.baz:262:16] = expression
-;       [prog.baz:262:16] arrays_equal(arr, arr1, 4)
-;       [prog.baz:262:29] arr
-;       [prog.baz:262:34] arr1
-;       [prog.baz:262:16] allocate named register rsi
-;       [prog.baz:262:16] allocate named register rdi
+;   [prog.baz:263:5] assert(not arrays_equal(arr, arr1, 4))
+;   [prog.baz:263:12] allocate scratch register -> r15
+;   [prog.baz:263:12] ? shorthand: not arrays_equal(arr, arr1, 4)
+    cmp.263.12:
+;       [prog.baz:263:16] r15b = arrays_equal(arr, arr1, 4)
+;       [prog.baz:263:16] = expression
+;       [prog.baz:263:16] arrays_equal(arr, arr1, 4)
+;       [prog.baz:263:29] arr
+;       [prog.baz:263:34] arr1
+;       [prog.baz:263:16] allocate named register rsi
+;       [prog.baz:263:16] allocate named register rdi
         lea rsi, [rbp + 40]
         lea rdi, [rbp + 64]
         cmpsq
@@ -829,47 +829,47 @@ main:
         cmpsq
         .Lbaz_equal.1:
         sete r15b
-;       [prog.baz:262:16] free named register rdi
-;       [prog.baz:262:16] free named register rsi
+;       [prog.baz:263:16] free named register rdi
+;       [prog.baz:263:16] free named register rsi
     test r15b, r15b
     sete r15b
-    bool.262.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..262.5:
-;       [prog.baz:262:5] bind ok -> r15b
-        if.38.24.262.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.262.5:
-        je if.38.24.262.5.end
-        if.38.24.262.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.263.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..263.5:
+;       [prog.baz:263:5] bind ok -> r15b
+        if.39.24.263.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.263.5:
+        je if.39.24.263.5.end
+        if.39.24.263.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.262.5.end:
-    func.assert..262.5.end:
-;   [prog.baz:262:12] free scratch register r15
-;   [prog.baz:264:5] var arr4 = arr
-;   [prog.baz:264:9] arr4: i32[4] (16 B @ [rbp + 100])
-;   [prog.baz:264:9] arr4 = arr
-;   [prog.baz:264:16] 2 parts, use mov
-;   [prog.baz:264:16] allocate scratch register -> r15
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.263.5.end:
+    func.assert..263.5.end:
+;   [prog.baz:263:12] free scratch register r15
+;   [prog.baz:265:5] var arr4 = arr
+;   [prog.baz:265:9] arr4: i32[4] (16 B @ [rbp + 100])
+;   [prog.baz:265:9] arr4 = arr
+;   [prog.baz:265:16] 2 parts, use mov
+;   [prog.baz:265:16] allocate scratch register -> r15
     mov r15, qword [rbp + 40]
     mov qword [rbp + 100], r15
     mov r15, qword [rbp + 48]
     mov qword [rbp + 108], r15
-;   [prog.baz:264:16] free scratch register r15
-;   [prog.baz:265:5] assert(arr == arr4)
-;   [prog.baz:265:12] allocate scratch register -> r15
-;   [prog.baz:265:12] ? arr == arr4
-    cmp.265.12:
-;       [prog.baz:265:12] arr
-;       [prog.baz:265:19] arr4
-;       [prog.baz:265:12] allocate named register rsi
-;       [prog.baz:265:12] allocate named register rdi
+;   [prog.baz:265:16] free scratch register r15
+;   [prog.baz:266:5] assert(arr == arr4)
+;   [prog.baz:266:12] allocate scratch register -> r15
+;   [prog.baz:266:12] ? arr == arr4
+    cmp.266.12:
+;       [prog.baz:266:12] arr
+;       [prog.baz:266:19] arr4
+;       [prog.baz:266:12] allocate named register rsi
+;       [prog.baz:266:12] allocate named register rdi
         lea rsi, [rbp + 40]
         lea rdi, [rbp + 100]
         cmpsq
@@ -877,332 +877,332 @@ main:
         cmpsq
         .Lbaz_equal.2:
         sete r15b
-;       [prog.baz:265:12] free named register rdi
-;       [prog.baz:265:12] free named register rsi
-    bool.265.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..265.5:
-;       [prog.baz:265:5] bind ok -> r15b
-        if.38.24.265.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.265.5:
-        je if.38.24.265.5.end
-        if.38.24.265.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;       [prog.baz:266:12] free named register rdi
+;       [prog.baz:266:12] free named register rsi
+    bool.266.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..266.5:
+;       [prog.baz:266:5] bind ok -> r15b
+        if.39.24.266.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.266.5:
+        je if.39.24.266.5.end
+        if.39.24.266.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.265.5.end:
-    func.assert..265.5.end:
-;   [prog.baz:265:12] free scratch register r15
-;   [prog.baz:271:5] ix = 3
-;   [prog.baz:271:10] ix = 3
-;   [prog.baz:271:10] src: folded constant '3'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.266.5.end:
+    func.assert..266.5.end:
+;   [prog.baz:266:12] free scratch register r15
+;   [prog.baz:272:5] ix = 3
+;   [prog.baz:272:10] ix = 3
+;   [prog.baz:272:10] src: folded constant '3'
     mov qword [rbp + 56], 3
-;   [prog.baz:272:5] var tmp = ~inv(arr[ix - 1])
-;   [prog.baz:272:9] tmp: i32 (4 B @ [rbp + 116])
-;   [prog.baz:272:9] tmp = ~inv(arr[ix - 1])
-;   [prog.baz:272:16] tmp = ~inv(arr[ix - 1])
-;   [prog.baz:272:16] = expression
-;   [prog.baz:272:16] ~inv(arr[ix - 1])
-;   [prog.baz:272:24] allocate scratch register -> r15
-;   [prog.baz:272:24] set array index
-;   [prog.baz:272:24] ix
+;   [prog.baz:273:5] var tmp = ~inv(arr[ix - 1])
+;   [prog.baz:273:9] tmp: i32 (4 B @ [rbp + 116])
+;   [prog.baz:273:9] tmp = ~inv(arr[ix - 1])
+;   [prog.baz:273:16] tmp = ~inv(arr[ix - 1])
+;   [prog.baz:273:16] = expression
+;   [prog.baz:273:16] ~inv(arr[ix - 1])
+;   [prog.baz:273:24] allocate scratch register -> r15
+;   [prog.baz:273:24] set array index
+;   [prog.baz:273:24] ix
     mov r15, qword [rbp + 56]
-;   [prog.baz:272:29] r15 - 1
-;   [prog.baz:272:29] src: folded constant '- 1'
+;   [prog.baz:273:29] r15 - 1
+;   [prog.baz:273:29] src: folded constant '- 1'
     dec r15
-    jo baz_overflow_line_272
-;   [prog.baz:272:24] bounds check begin
-;   [prog.baz:272:24] lower bound
-;   [prog.baz:272:24] r15 lower bound covered by the unsigned upper bound
-;   [prog.baz:272:24] upper bound
-    cmp r15, 4
-    jae baz_bounds_line_272
-;   [prog.baz:272:24] bounds check end
-;   [prog.baz:72:6] inv(i i32) res i32
-    func.inv..272.16:
-;       [prog.baz:272:16] bind res -> tmp
-;       [prog.baz:272:16] bind i -> arr[ix - 1] (address: rbp + r15 * 4 + 40)
-;       [prog.baz:73:5] res = ~i
-;       [prog.baz:73:11] kept the first of two versions of 3 and 3 instructions, the first of equal sizes
-;       [prog.baz:73:12] ~i
-;       [prog.baz:73:12] allocate scratch register -> r14
-        mov r14d, dword [rbp + r15 * 4 + 40]
-        mov dword [rbp + 116], r14d
-;       [prog.baz:73:12] free scratch register r14
-        not dword [rbp + 116]
-    func.inv..272.16.end:
-;   [prog.baz:272:24] free scratch register r15
-    not dword [rbp + 116]
-;   [prog.baz:273:5] arr[ix] = tmp
-;   [prog.baz:273:9] allocate scratch register -> r15
-;   [prog.baz:273:9] set array index
-;   [prog.baz:273:9] ix
-    mov r15, qword [rbp + 56]
-;   [prog.baz:273:9] bounds check begin
-;   [prog.baz:273:9] lower bound
-;   [prog.baz:273:9] r15 lower bound covered by the unsigned upper bound
-;   [prog.baz:273:9] upper bound
+    jo baz_overflow_line_273
+;   [prog.baz:273:24] bounds check begin
+;   [prog.baz:273:24] lower bound
+;   [prog.baz:273:24] r15 lower bound covered by the unsigned upper bound
+;   [prog.baz:273:24] upper bound
     cmp r15, 4
     jae baz_bounds_line_273
-;   [prog.baz:273:9] bounds check end
-;   [prog.baz:273:15] tmp
-;   [prog.baz:273:15] allocate scratch register -> r14
+;   [prog.baz:273:24] bounds check end
+;   [prog.baz:73:6] inv(i i32) res i32
+    func.inv..273.16:
+;       [prog.baz:273:16] bind res -> tmp (address: rbp + 116)
+;       [prog.baz:273:16] bind i -> arr[ix - 1] (address: rbp + r15 * 4 + 40)
+;       [prog.baz:74:5] res = ~i
+;       [prog.baz:74:11] kept the first of two versions of 3 and 3 instructions, the first of equal sizes
+;       [prog.baz:74:12] ~i
+;       [prog.baz:74:12] allocate scratch register -> r14
+        mov r14d, dword [rbp + r15 * 4 + 40]
+        mov dword [rbp + 116], r14d
+;       [prog.baz:74:12] free scratch register r14
+        not dword [rbp + 116]
+    func.inv..273.16.end:
+;   [prog.baz:273:24] free scratch register r15
+    not dword [rbp + 116]
+;   [prog.baz:274:5] arr[ix] = tmp
+;   [prog.baz:274:9] allocate scratch register -> r15
+;   [prog.baz:274:9] set array index
+;   [prog.baz:274:9] ix
+    mov r15, qword [rbp + 56]
+;   [prog.baz:274:9] bounds check begin
+;   [prog.baz:274:9] lower bound
+;   [prog.baz:274:9] r15 lower bound covered by the unsigned upper bound
+;   [prog.baz:274:9] upper bound
+    cmp r15, 4
+    jae baz_bounds_line_274
+;   [prog.baz:274:9] bounds check end
+;   [prog.baz:274:15] tmp
+;   [prog.baz:274:15] allocate scratch register -> r14
     mov r14d, dword [rbp + 116]
     mov dword [rbp + r15 * 4 + 40], r14d
-;   [prog.baz:273:15] free scratch register r14
-;   [prog.baz:273:9] free scratch register r15
-;   [prog.baz:274:5] assert(arr[ix] == 2)
-;   [prog.baz:274:12] allocate scratch register -> r15
-;   [prog.baz:274:12] ? arr[ix] == 2
-    cmp.274.12:
-;   [prog.baz:274:16] allocate scratch register -> r14
-;   [prog.baz:274:16] set array index
-;   [prog.baz:274:16] ix
+;   [prog.baz:274:15] free scratch register r14
+;   [prog.baz:274:9] free scratch register r15
+;   [prog.baz:275:5] assert(arr[ix] == 2)
+;   [prog.baz:275:12] allocate scratch register -> r15
+;   [prog.baz:275:12] ? arr[ix] == 2
+    cmp.275.12:
+;   [prog.baz:275:16] allocate scratch register -> r14
+;   [prog.baz:275:16] set array index
+;   [prog.baz:275:16] ix
     mov r14, qword [rbp + 56]
-;   [prog.baz:274:16] bounds check begin
-;   [prog.baz:274:16] lower bound
-;   [prog.baz:274:16] r14 lower bound covered by the unsigned upper bound
-;   [prog.baz:274:16] upper bound
+;   [prog.baz:275:16] bounds check begin
+;   [prog.baz:275:16] lower bound
+;   [prog.baz:275:16] r14 lower bound covered by the unsigned upper bound
+;   [prog.baz:275:16] upper bound
     cmp r14, 4
-    jae baz_bounds_line_274
-;   [prog.baz:274:16] bounds check end
+    jae baz_bounds_line_275
+;   [prog.baz:275:16] bounds check end
     cmp dword [rbp + r14 * 4 + 40], 2
     sete r15b
-;   [prog.baz:274:16] free scratch register r14
-    bool.274.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..274.5:
-;       [prog.baz:274:5] bind ok -> r15b
-        if.38.24.274.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.274.5:
-        je if.38.24.274.5.end
-        if.38.24.274.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;   [prog.baz:275:16] free scratch register r14
+    bool.275.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..275.5:
+;       [prog.baz:275:5] bind ok -> r15b
+        if.39.24.275.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.275.5:
+        je if.39.24.275.5.end
+        if.39.24.275.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.274.5.end:
-    func.assert..274.5.end:
-;   [prog.baz:274:12] free scratch register r15
-;   [prog.baz:276:5] faz(arr)
-;   [prog.baz:78:6] faz(arg mut i32[])
-    func.faz..276.5:
-;       [prog.baz:276:5] bind arg -> arr
-;       [prog.baz:79:5] arg[1] = 0xfe
-;       [prog.baz:79:14] arg[1] = 254
-;       [prog.baz:79:14] src: folded constant '0xfe'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.275.5.end:
+    func.assert..275.5.end:
+;   [prog.baz:275:12] free scratch register r15
+;   [prog.baz:277:5] faz(arr)
+;   [prog.baz:79:6] faz(arg mut i32[])
+    func.faz..277.5:
+;       [prog.baz:277:5] bind arg -> arr (address: rbp + 40)
+;       [prog.baz:80:5] arg[1] = 0xfe
+;       [prog.baz:80:14] arg[1] = 254
+;       [prog.baz:80:14] src: folded constant '0xfe'
         mov dword [rbp + 44], 254
-    func.faz..276.5.end:
-;   [prog.baz:277:5] assert(arr[1] == 0xfe)
-;   [prog.baz:277:12] allocate scratch register -> r15
-;   [prog.baz:277:12] ? arr[1] == 0xfe
-    cmp.277.12:
+    func.faz..277.5.end:
+;   [prog.baz:278:5] assert(arr[1] == 0xfe)
+;   [prog.baz:278:12] allocate scratch register -> r15
+;   [prog.baz:278:12] ? arr[1] == 0xfe
+    cmp.278.12:
     cmp dword [rbp + 44], 254
     sete r15b
-    bool.277.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..277.5:
-;       [prog.baz:277:5] bind ok -> r15b
-        if.38.24.277.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.277.5:
-        je if.38.24.277.5.end
-        if.38.24.277.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.278.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..278.5:
+;       [prog.baz:278:5] bind ok -> r15b
+        if.39.24.278.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.278.5:
+        je if.39.24.278.5.end
+        if.39.24.278.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.277.5.end:
-    func.assert..277.5.end:
-;   [prog.baz:277:12] free scratch register r15
-;   [prog.baz:279:5] var arr3 = []{ 3, 5 }
-;   [prog.baz:279:9] arr3: i64[2] (16 B @ [rbp + 120])
-;   [prog.baz:279:9] arr3 = []{ 3, 5 }
-;   [prog.baz:279:18] size <= 16 B, use immediates
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.278.5.end:
+    func.assert..278.5.end:
+;   [prog.baz:278:12] free scratch register r15
+;   [prog.baz:280:5] var arr3 = []{ 3, 5 }
+;   [prog.baz:280:9] arr3: i64[2] (16 B @ [rbp + 120])
+;   [prog.baz:280:9] arr3 = []{ 3, 5 }
+;   [prog.baz:280:18] size <= 16 B, use immediates
     mov qword [rbp + 120], 3
     mov qword [rbp + 128], 5
-;   [prog.baz:280:5] foo arr3
-;   [prog.baz:280:9] allocate scratch register -> r15
-;   [prog.baz:280:9] initialize iterator e
+;   [prog.baz:281:5] foo arr3
+;   [prog.baz:281:9] allocate scratch register -> r15
+;   [prog.baz:281:9] initialize iterator e
     lea r15, [rbp + 120]
-;   [prog.baz:280:5] allocate scratch register -> r14
-;   [prog.baz:280:9] e: i64 (@ [r15])
-;   [prog.baz:280:9] i: i64 (r14)
-;   [prog.baz:280:9] const n = 2
-;   [prog.baz:280:5] initialize counter i
+;   [prog.baz:281:5] allocate scratch register -> r14
+;   [prog.baz:281:9] e: i64 (@ [r15])
+;   [prog.baz:281:9] i: i64 (r14)
+;   [prog.baz:281:9] const n = 2
+;   [prog.baz:281:5] initialize counter i
     xor r14d, r14d
-    foo.280.5:
-;       [prog.baz:281:9] e = e + i + n
-;       [prog.baz:281:13] kept the first of two versions of 4 and 6 instructions, the smaller
-;       [prog.baz:281:13] e
-;       [prog.baz:281:17] e + i
-;       [prog.baz:281:17] src: operand
+    foo.281.5:
+;       [prog.baz:282:9] e = e + i + n
+;       [prog.baz:282:13] kept the first of two versions of 4 and 6 instructions, the smaller
+;       [prog.baz:282:13] e
+;       [prog.baz:282:17] e + i
+;       [prog.baz:282:17] src: operand
         add qword [r15], r14
-        jo baz_overflow_line_281
-;       [prog.baz:281:21] e + 2
-;       [prog.baz:281:21] src: folded constant '+ n'
+        jo baz_overflow_line_282
+;       [prog.baz:282:21] e + 2
+;       [prog.baz:282:21] src: folded constant '+ n'
         add qword [r15], 2
-        jo baz_overflow_line_281
-        foo.280.5.continue:
+        jo baz_overflow_line_282
+        foo.281.5.continue:
             add r15, 8
             inc r14
             cmp r14, 2
-            jne foo.280.5
-    foo.280.5.end:
-;   [prog.baz:280:5] free scratch register r14
-;   [prog.baz:280:9] free scratch register r15
-;   [prog.baz:283:5] assert(arr3[0] == 3 + 0 + 2)
-;   [prog.baz:283:12] allocate scratch register -> r15
-;   [prog.baz:283:12] ? arr3[0] == 3 + 0 + 2
-    cmp.283.12:
-;   [prog.baz:283:23] src: folded constant '3 + 0 + 2'
+            jne foo.281.5
+    foo.281.5.end:
+;   [prog.baz:281:5] free scratch register r14
+;   [prog.baz:281:9] free scratch register r15
+;   [prog.baz:284:5] assert(arr3[0] == 3 + 0 + 2)
+;   [prog.baz:284:12] allocate scratch register -> r15
+;   [prog.baz:284:12] ? arr3[0] == 3 + 0 + 2
+    cmp.284.12:
+;   [prog.baz:284:23] src: folded constant '3 + 0 + 2'
     cmp qword [rbp + 120], 5
     sete r15b
-    bool.283.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..283.5:
-;       [prog.baz:283:5] bind ok -> r15b
-        if.38.24.283.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.283.5:
-        je if.38.24.283.5.end
-        if.38.24.283.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.283.5.end:
-    func.assert..283.5.end:
-;   [prog.baz:283:12] free scratch register r15
-;   [prog.baz:284:5] assert(arr3[1] == 5 + 1 + 2)
-;   [prog.baz:284:12] allocate scratch register -> r15
-;   [prog.baz:284:12] ? arr3[1] == 5 + 1 + 2
-    cmp.284.12:
-;   [prog.baz:284:23] src: folded constant '5 + 1 + 2'
-    cmp qword [rbp + 128], 8
-    sete r15b
     bool.284.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..284.5:
 ;       [prog.baz:284:5] bind ok -> r15b
-        if.38.24.284.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.284.5:
-        je if.38.24.284.5.end
-        if.38.24.284.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.284.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.284.5:
+        je if.39.24.284.5.end
+        if.39.24.284.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.284.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.284.5.end:
     func.assert..284.5.end:
 ;   [prog.baz:284:12] free scratch register r15
-;   [prog.baz:290:5] var p = point
-;   [prog.baz:290:9] p: point (16 B @ [rbp + 136])
-;   [prog.baz:290:9] p = point
-;   [prog.baz:290:13] zero remaining fields and padding: 16 B
-;   [prog.baz:290:13] 2 parts, use mov
+;   [prog.baz:285:5] assert(arr3[1] == 5 + 1 + 2)
+;   [prog.baz:285:12] allocate scratch register -> r15
+;   [prog.baz:285:12] ? arr3[1] == 5 + 1 + 2
+    cmp.285.12:
+;   [prog.baz:285:23] src: folded constant '5 + 1 + 2'
+    cmp qword [rbp + 128], 8
+    sete r15b
+    bool.285.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..285.5:
+;       [prog.baz:285:5] bind ok -> r15b
+        if.39.24.285.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.285.5:
+        je if.39.24.285.5.end
+        if.39.24.285.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.285.5.end:
+    func.assert..285.5.end:
+;   [prog.baz:285:12] free scratch register r15
+;   [prog.baz:291:5] var p = point
+;   [prog.baz:291:9] p: point (16 B @ [rbp + 136])
+;   [prog.baz:291:9] p = point
+;   [prog.baz:291:13] zero remaining fields and padding: 16 B
+;   [prog.baz:291:13] 2 parts, use mov
     mov qword [rbp + 136], 0
     mov qword [rbp + 144], 0
-;   [prog.baz:292:7] p.fooz()
-;   [prog.baz:47:10] mut point.fooz()
-    func.point.fooz..292.7:
-;       [prog.baz:292:7] bind self -> p
-;       [prog.baz:48:5] self.x = 0b10
-;       [prog.baz:48:14] self.x = 2
-;       [prog.baz:48:14] src: folded constant '0b10'
+;   [prog.baz:293:7] p.fooz()
+;   [prog.baz:48:10] mut point.fooz()
+    func.point.fooz..293.7:
+;       [prog.baz:293:7] bind self -> p (address: rbp + 136)
+;       [prog.baz:49:5] self.x = 0b10
+;       [prog.baz:49:14] self.x = 2
+;       [prog.baz:49:14] src: folded constant '0b10'
         mov qword [rbp + 136], 2
-;       [prog.baz:49:5] self.y = 0xb
-;       [prog.baz:49:14] self.y = 11
-;       [prog.baz:49:14] src: folded constant '0xb'
+;       [prog.baz:50:5] self.y = 0xb
+;       [prog.baz:50:14] self.y = 11
+;       [prog.baz:50:14] src: folded constant '0xb'
         mov qword [rbp + 144], 11
-    func.point.fooz..292.7.end:
-;   [prog.baz:295:5] assert(p.x == 2)
-;   [prog.baz:295:12] allocate scratch register -> r15
-;   [prog.baz:295:12] ? p.x == 2
-    cmp.295.12:
+    func.point.fooz..293.7.end:
+;   [prog.baz:296:5] assert(p.x == 2)
+;   [prog.baz:296:12] allocate scratch register -> r15
+;   [prog.baz:296:12] ? p.x == 2
+    cmp.296.12:
     cmp qword [rbp + 136], 2
     sete r15b
-    bool.295.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..295.5:
-;       [prog.baz:295:5] bind ok -> r15b
-        if.38.24.295.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.295.5:
-        je if.38.24.295.5.end
-        if.38.24.295.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.295.5.end:
-    func.assert..295.5.end:
-;   [prog.baz:295:12] free scratch register r15
-;   [prog.baz:296:5] assert(p.y == 0xb)
-;   [prog.baz:296:12] allocate scratch register -> r15
-;   [prog.baz:296:12] ? p.y == 0xb
-    cmp.296.12:
-    cmp qword [rbp + 144], 11
-    sete r15b
     bool.296.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..296.5:
 ;       [prog.baz:296:5] bind ok -> r15b
-        if.38.24.296.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.296.5:
-        je if.38.24.296.5.end
-        if.38.24.296.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.296.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.296.5:
+        je if.39.24.296.5.end
+        if.39.24.296.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.296.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.296.5.end:
     func.assert..296.5.end:
 ;   [prog.baz:296:12] free scratch register r15
-;   [prog.baz:298:5] var q = p
-;   [prog.baz:298:9] q: point (16 B @ [rbp + 152])
-;   [prog.baz:298:9] q = p
-;   [prog.baz:298:13] 2 parts, use mov
-;   [prog.baz:298:13] allocate scratch register -> r15
+;   [prog.baz:297:5] assert(p.y == 0xb)
+;   [prog.baz:297:12] allocate scratch register -> r15
+;   [prog.baz:297:12] ? p.y == 0xb
+    cmp.297.12:
+    cmp qword [rbp + 144], 11
+    sete r15b
+    bool.297.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..297.5:
+;       [prog.baz:297:5] bind ok -> r15b
+        if.39.24.297.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.297.5:
+        je if.39.24.297.5.end
+        if.39.24.297.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.297.5.end:
+    func.assert..297.5.end:
+;   [prog.baz:297:12] free scratch register r15
+;   [prog.baz:299:5] var q = p
+;   [prog.baz:299:9] q: point (16 B @ [rbp + 152])
+;   [prog.baz:299:9] q = p
+;   [prog.baz:299:13] 2 parts, use mov
+;   [prog.baz:299:13] allocate scratch register -> r15
     mov r15, qword [rbp + 136]
     mov qword [rbp + 152], r15
     mov r15, qword [rbp + 144]
     mov qword [rbp + 160], r15
-;   [prog.baz:298:13] free scratch register r15
-;   [prog.baz:301:5] assert(p == q)
-;   [prog.baz:301:12] allocate scratch register -> r15
-;   [prog.baz:301:12] ? p == q
-    cmp.301.12:
-;       [prog.baz:301:12] p
-;       [prog.baz:301:17] q
-;       [prog.baz:301:12] allocate named register rsi
-;       [prog.baz:301:12] allocate named register rdi
+;   [prog.baz:299:13] free scratch register r15
+;   [prog.baz:302:5] assert(p == q)
+;   [prog.baz:302:12] allocate scratch register -> r15
+;   [prog.baz:302:12] ? p == q
+    cmp.302.12:
+;       [prog.baz:302:12] p
+;       [prog.baz:302:17] q
+;       [prog.baz:302:12] allocate named register rsi
+;       [prog.baz:302:12] allocate named register rdi
         lea rsi, [rbp + 136]
         lea rdi, [rbp + 152]
         cmpsq
@@ -1210,39 +1210,39 @@ main:
         cmpsq
         .Lbaz_equal.3:
         sete r15b
-;       [prog.baz:301:12] free named register rdi
-;       [prog.baz:301:12] free named register rsi
-    bool.301.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..301.5:
-;       [prog.baz:301:5] bind ok -> r15b
-        if.38.24.301.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.301.5:
-        je if.38.24.301.5.end
-        if.38.24.301.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;       [prog.baz:302:12] free named register rdi
+;       [prog.baz:302:12] free named register rsi
+    bool.302.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..302.5:
+;       [prog.baz:302:5] bind ok -> r15b
+        if.39.24.302.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.302.5:
+        je if.39.24.302.5.end
+        if.39.24.302.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.301.5.end:
-    func.assert..301.5.end:
-;   [prog.baz:301:12] free scratch register r15
-;   [prog.baz:305:5] q.x = 3
-;   [prog.baz:305:11] q.x = 3
-;   [prog.baz:305:11] src: folded constant '3'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.302.5.end:
+    func.assert..302.5.end:
+;   [prog.baz:302:12] free scratch register r15
+;   [prog.baz:306:5] q.x = 3
+;   [prog.baz:306:11] q.x = 3
+;   [prog.baz:306:11] src: folded constant '3'
     mov qword [rbp + 152], 3
-;   [prog.baz:306:5] assert(p != q)
-;   [prog.baz:306:12] allocate scratch register -> r15
-;   [prog.baz:306:12] ? p != q
-    cmp.306.12:
-;       [prog.baz:306:12] p
-;       [prog.baz:306:17] q
-;       [prog.baz:306:12] allocate named register rsi
-;       [prog.baz:306:12] allocate named register rdi
+;   [prog.baz:307:5] assert(p != q)
+;   [prog.baz:307:12] allocate scratch register -> r15
+;   [prog.baz:307:12] ? p != q
+    cmp.307.12:
+;       [prog.baz:307:12] p
+;       [prog.baz:307:17] q
+;       [prog.baz:307:12] allocate named register rsi
+;       [prog.baz:307:12] allocate named register rdi
         lea rsi, [rbp + 136]
         lea rdi, [rbp + 152]
         cmpsq
@@ -1250,1520 +1250,1505 @@ main:
         cmpsq
         .Lbaz_equal.4:
         setne r15b
-;       [prog.baz:306:12] free named register rdi
-;       [prog.baz:306:12] free named register rsi
-    bool.306.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..306.5:
-;       [prog.baz:306:5] bind ok -> r15b
-        if.38.24.306.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.306.5:
-        jne if.38.24.306.5.end
-        if.38.24.306.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;       [prog.baz:307:12] free named register rdi
+;       [prog.baz:307:12] free named register rsi
+    bool.307.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..307.5:
+;       [prog.baz:307:5] bind ok -> r15b
+        if.39.24.307.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.307.5:
+        jne if.39.24.307.5.end
+        if.39.24.307.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.306.5.end:
-    func.assert..306.5.end:
-;   [prog.baz:306:12] free scratch register r15
-;   [prog.baz:308:5] var i = 0
-;   [prog.baz:308:9] i: i64 (8 B @ [rbp + 168])
-;   [prog.baz:308:9] i = 0
-;   [prog.baz:308:13] i = 0
-;   [prog.baz:308:13] src: folded constant '0'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.307.5.end:
+    func.assert..307.5.end:
+;   [prog.baz:307:12] free scratch register r15
+;   [prog.baz:309:5] var i = 0
+;   [prog.baz:309:9] i: i64 (8 B @ [rbp + 168])
+;   [prog.baz:309:9] i = 0
+;   [prog.baz:309:13] i = 0
+;   [prog.baz:309:13] src: folded constant '0'
     mov qword [rbp + 168], 0
-;   [prog.baz:309:5] bar(i)
-;   [prog.baz:59:6] bar(arg mut)
-    func.bar..309.5:
-;       [prog.baz:309:5] bind arg -> i
-        if.60.5.309.5:
-;       [prog.baz:60:8] ? arg == 0
-        cmp.60.8.309.5:
+;   [prog.baz:310:5] bar(i)
+;   [prog.baz:60:6] bar(arg mut)
+    func.bar..310.5:
+;       [prog.baz:310:5] bind arg -> i (address: rbp + 168)
+        if.61.5.310.5:
+;       [prog.baz:61:8] ? arg == 0
+        cmp.61.8.310.5:
         cmp qword [rbp + 168], 0
-        je func.bar..309.5.end
-        if.60.5.309.5.code:
-;           [prog.baz:60:17] return
-        if.60.5.309.5.end:
-;       [prog.baz:61:5] arg = 0xff
-;       [prog.baz:61:11] arg = 255
-;       [prog.baz:61:11] src: folded constant '0xff'
+        je func.bar..310.5.end
+        if.61.5.310.5.code:
+;           [prog.baz:61:17] return
+        if.61.5.310.5.end:
+;       [prog.baz:62:5] arg = 0xff
+;       [prog.baz:62:11] arg = 255
+;       [prog.baz:62:11] src: folded constant '0xff'
         mov qword [rbp + 168], 255
-    func.bar..309.5.end:
-;   [prog.baz:310:5] assert(i == 0)
-;   [prog.baz:310:12] allocate scratch register -> r15
-;   [prog.baz:310:12] ? i == 0
-    cmp.310.12:
+    func.bar..310.5.end:
+;   [prog.baz:311:5] assert(i == 0)
+;   [prog.baz:311:12] allocate scratch register -> r15
+;   [prog.baz:311:12] ? i == 0
+    cmp.311.12:
     cmp qword [rbp + 168], 0
     sete r15b
-    bool.310.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..310.5:
-;       [prog.baz:310:5] bind ok -> r15b
-        if.38.24.310.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.310.5:
-        je if.38.24.310.5.end
-        if.38.24.310.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.311.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..311.5:
+;       [prog.baz:311:5] bind ok -> r15b
+        if.39.24.311.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.311.5:
+        je if.39.24.311.5.end
+        if.39.24.311.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.310.5.end:
-    func.assert..310.5.end:
-;   [prog.baz:310:12] free scratch register r15
-;   [prog.baz:312:5] i = 1
-;   [prog.baz:312:9] i = 1
-;   [prog.baz:312:9] src: folded constant '1'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.311.5.end:
+    func.assert..311.5.end:
+;   [prog.baz:311:12] free scratch register r15
+;   [prog.baz:313:5] i = 1
+;   [prog.baz:313:9] i = 1
+;   [prog.baz:313:9] src: folded constant '1'
     mov qword [rbp + 168], 1
-;   [prog.baz:313:5] bar(i)
-;   [prog.baz:59:6] bar(arg mut)
-    func.bar..313.5:
-;       [prog.baz:313:5] bind arg -> i
-        if.60.5.313.5:
-;       [prog.baz:60:8] ? arg == 0
-        cmp.60.8.313.5:
+;   [prog.baz:314:5] bar(i)
+;   [prog.baz:60:6] bar(arg mut)
+    func.bar..314.5:
+;       [prog.baz:314:5] bind arg -> i (address: rbp + 168)
+        if.61.5.314.5:
+;       [prog.baz:61:8] ? arg == 0
+        cmp.61.8.314.5:
         cmp qword [rbp + 168], 0
-        je func.bar..313.5.end
-        if.60.5.313.5.code:
-;           [prog.baz:60:17] return
-        if.60.5.313.5.end:
-;       [prog.baz:61:5] arg = 0xff
-;       [prog.baz:61:11] arg = 255
-;       [prog.baz:61:11] src: folded constant '0xff'
+        je func.bar..314.5.end
+        if.61.5.314.5.code:
+;           [prog.baz:61:17] return
+        if.61.5.314.5.end:
+;       [prog.baz:62:5] arg = 0xff
+;       [prog.baz:62:11] arg = 255
+;       [prog.baz:62:11] src: folded constant '0xff'
         mov qword [rbp + 168], 255
-    func.bar..313.5.end:
-;   [prog.baz:314:5] assert(i == 0xff)
-;   [prog.baz:314:12] allocate scratch register -> r15
-;   [prog.baz:314:12] ? i == 0xff
-    cmp.314.12:
+    func.bar..314.5.end:
+;   [prog.baz:315:5] assert(i == 0xff)
+;   [prog.baz:315:12] allocate scratch register -> r15
+;   [prog.baz:315:12] ? i == 0xff
+    cmp.315.12:
     cmp qword [rbp + 168], 255
     sete r15b
-    bool.314.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..314.5:
-;       [prog.baz:314:5] bind ok -> r15b
-        if.38.24.314.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.314.5:
-        je if.38.24.314.5.end
-        if.38.24.314.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.315.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..315.5:
+;       [prog.baz:315:5] bind ok -> r15b
+        if.39.24.315.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.315.5:
+        je if.39.24.315.5.end
+        if.39.24.315.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.314.5.end:
-    func.assert..314.5.end:
-;   [prog.baz:314:12] free scratch register r15
-;   [prog.baz:316:5] var j = 1
-;   [prog.baz:316:9] j: i64 (8 B @ [rbp + 176])
-;   [prog.baz:316:9] j = 1
-;   [prog.baz:316:13] j = 1
-;   [prog.baz:316:13] src: folded constant '1'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.315.5.end:
+    func.assert..315.5.end:
+;   [prog.baz:315:12] free scratch register r15
+;   [prog.baz:317:5] var j = 1
+;   [prog.baz:317:9] j: i64 (8 B @ [rbp + 176])
+;   [prog.baz:317:9] j = 1
+;   [prog.baz:317:13] j = 1
+;   [prog.baz:317:13] src: folded constant '1'
     mov qword [rbp + 176], 1
-;   [prog.baz:317:5] var k = baz(j)
-;   [prog.baz:317:9] k: i64 (8 B @ [rbp + 184])
-;   [prog.baz:317:9] k = baz(j)
-;   [prog.baz:317:13] k = baz(j)
-;   [prog.baz:317:13] = expression
-;   [prog.baz:317:13] baz(j)
-;   [prog.baz:66:6] baz(arg) res
-    func.baz..317.13:
-;       [prog.baz:317:13] bind res -> k
-;       [prog.baz:317:13] bind arg -> j
-;       [prog.baz:67:5] res = arg * 2
-;       [prog.baz:67:11] kept the second of two versions of 6 and 4 instructions, the smaller
-;       [prog.baz:67:11] allocate scratch register -> r15
-;       [prog.baz:67:11] arg
+;   [prog.baz:318:5] var k = baz(j)
+;   [prog.baz:318:9] k: i64 (8 B @ [rbp + 184])
+;   [prog.baz:318:9] k = baz(j)
+;   [prog.baz:318:13] k = baz(j)
+;   [prog.baz:318:13] = expression
+;   [prog.baz:318:13] baz(j)
+;   [prog.baz:67:6] baz(arg) res
+    func.baz..318.13:
+;       [prog.baz:318:13] bind res -> k (address: rbp + 184)
+;       [prog.baz:318:13] bind arg -> j (address: rbp + 176)
+;       [prog.baz:68:5] res = arg * 2
+;       [prog.baz:68:11] kept the second of two versions of 6 and 4 instructions, the smaller
+;       [prog.baz:68:11] allocate scratch register -> r15
+;       [prog.baz:68:11] arg
         mov r15, qword [rbp + 176]
-;       [prog.baz:67:17] r15 * 2
-;       [prog.baz:67:17] src: folded constant '* 2'
+;       [prog.baz:68:17] r15 * 2
+;       [prog.baz:68:17] src: folded constant '* 2'
         imul r15, 2
-        jo baz_overflow_line_67
+        jo baz_overflow_line_68
         mov qword [rbp + 184], r15
-;       [prog.baz:67:11] free scratch register r15
-    func.baz..317.13.end:
-;   [prog.baz:318:5] assert(k == 2)
-;   [prog.baz:318:12] allocate scratch register -> r15
-;   [prog.baz:318:12] ? k == 2
-    cmp.318.12:
+;       [prog.baz:68:11] free scratch register r15
+    func.baz..318.13.end:
+;   [prog.baz:319:5] assert(k == 2)
+;   [prog.baz:319:12] allocate scratch register -> r15
+;   [prog.baz:319:12] ? k == 2
+    cmp.319.12:
     cmp qword [rbp + 184], 2
     sete r15b
-    bool.318.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..318.5:
-;       [prog.baz:318:5] bind ok -> r15b
-        if.38.24.318.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.318.5:
-        je if.38.24.318.5.end
-        if.38.24.318.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.319.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..319.5:
+;       [prog.baz:319:5] bind ok -> r15b
+        if.39.24.319.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.319.5:
+        je if.39.24.319.5.end
+        if.39.24.319.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.318.5.end:
-    func.assert..318.5.end:
-;   [prog.baz:318:12] free scratch register r15
-;   [prog.baz:320:5] k = baz(1)
-;   [prog.baz:320:9] k = baz(1)
-;   [prog.baz:320:9] = expression
-;   [prog.baz:320:9] baz(1)
-;   [prog.baz:66:6] baz(arg) res
-    func.baz..320.9:
-;       [prog.baz:320:9] bind res -> k
-;       [prog.baz:320:9] bind arg -> 1
-;       [prog.baz:67:5] res = arg * 2
-;       [prog.baz:67:11] res = 2
-;       [prog.baz:67:11] src: folded constant 'arg * 2'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.319.5.end:
+    func.assert..319.5.end:
+;   [prog.baz:319:12] free scratch register r15
+;   [prog.baz:321:5] k = baz(1)
+;   [prog.baz:321:9] k = baz(1)
+;   [prog.baz:321:9] = expression
+;   [prog.baz:321:9] baz(1)
+;   [prog.baz:67:6] baz(arg) res
+    func.baz..321.9:
+;       [prog.baz:321:9] bind res -> k (address: rbp + 184)
+;       [prog.baz:321:9] bind arg -> 1
+;       [prog.baz:68:5] res = arg * 2
+;       [prog.baz:68:11] res = 2
+;       [prog.baz:68:11] src: folded constant 'arg * 2'
         mov qword [rbp + 184], 2
-    func.baz..320.9.end:
-;   [prog.baz:321:5] assert(k == 2)
-;   [prog.baz:321:12] allocate scratch register -> r15
-;   [prog.baz:321:12] ? k == 2
-    cmp.321.12:
+    func.baz..321.9.end:
+;   [prog.baz:322:5] assert(k == 2)
+;   [prog.baz:322:12] allocate scratch register -> r15
+;   [prog.baz:322:12] ? k == 2
+    cmp.322.12:
     cmp qword [rbp + 184], 2
     sete r15b
-    bool.321.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..321.5:
-;       [prog.baz:321:5] bind ok -> r15b
-        if.38.24.321.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.321.5:
-        je if.38.24.321.5.end
-        if.38.24.321.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.322.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..322.5:
+;       [prog.baz:322:5] bind ok -> r15b
+        if.39.24.322.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.322.5:
+        je if.39.24.322.5.end
+        if.39.24.322.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.321.5.end:
-    func.assert..321.5.end:
-;   [prog.baz:321:12] free scratch register r15
-;   [prog.baz:323:5] var five = 5
-;   [prog.baz:323:9] five: i64 (8 B @ [rbp + 192])
-;   [prog.baz:323:9] five = 5
-;   [prog.baz:323:16] five = 5
-;   [prog.baz:323:16] src: folded constant '5'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.322.5.end:
+    func.assert..322.5.end:
+;   [prog.baz:322:12] free scratch register r15
+;   [prog.baz:324:5] var five = 5
+;   [prog.baz:324:9] five: i64 (8 B @ [rbp + 192])
+;   [prog.baz:324:9] five = 5
+;   [prog.baz:324:16] five = 5
+;   [prog.baz:324:16] src: folded constant '5'
     mov qword [rbp + 192], 5
-;   [prog.baz:324:5] var f = factorial(five)
-;   [prog.baz:324:9] f: i64 (8 B @ [rbp + 200])
-;   [prog.baz:324:9] f = factorial(five)
-;   [prog.baz:324:13] f = factorial(five)
-;   [prog.baz:324:13] = expression
-;   [prog.baz:324:13] factorial(five)
-;   [prog.baz:324:13] frame capacity check begin
-;   [prog.baz:324:13] callee storage starts after the caller's storage (rbp + 208)
-;   [prog.baz:324:13] allocate scratch register -> r15
+;   [prog.baz:325:5] var f = factorial(five)
+;   [prog.baz:325:9] f: i64 (8 B @ [rbp + 200])
+;   [prog.baz:325:9] f = factorial(five)
+;   [prog.baz:325:13] f = factorial(five)
+;   [prog.baz:325:13] = expression
+;   [prog.baz:325:13] factorial(five)
+;   [prog.baz:325:13] frame capacity check begin
+;   [prog.baz:325:13] callee storage starts after the caller's storage (rbp + 208)
+;   [prog.baz:325:13] allocate scratch register -> r15
     mov r15, strict qword vars.end - size.func.factorial - 208
     cmp r15, rbp
     jl baz_frame_overflow
-;   [prog.baz:324:13] frame capacity check end
-;   [prog.baz:324:13] free scratch register r15
-;   [prog.baz:324:13] result address in callee frame
-;   [prog.baz:324:13] allocate scratch register -> r15
+;   [prog.baz:325:13] frame capacity check end
+;   [prog.baz:325:13] free scratch register r15
+;   [prog.baz:325:13] result address in callee frame
+;   [prog.baz:325:13] allocate scratch register -> r15
     lea r15, [rbp + 200]
     mov qword [rbp + 208], r15
-;   [prog.baz:324:13] free scratch register r15
-;   [prog.baz:324:13] address of argument 'five' to parameter 'n'
-;   [prog.baz:324:13] allocate scratch register -> r15
+;   [prog.baz:325:13] free scratch register r15
+;   [prog.baz:325:13] address of argument 'five' to parameter 'n'
+;   [prog.baz:325:13] allocate scratch register -> r15
     lea r15, [rbp + 192]
     mov qword [rbp + 216], r15
-;   [prog.baz:324:13] free scratch register r15
-;   [prog.baz:324:13] set function frame base
+;   [prog.baz:325:13] free scratch register r15
+;   [prog.baz:325:13] set function frame base
     lea rbx, [rbp + 208]
     call func.factorial
-;   [prog.baz:325:5] assert(f == 120)
-;   [prog.baz:325:12] allocate scratch register -> r15
-;   [prog.baz:325:12] ? f == 120
-    cmp.325.12:
+;   [prog.baz:326:5] assert(f == 120)
+;   [prog.baz:326:12] allocate scratch register -> r15
+;   [prog.baz:326:12] ? f == 120
+    cmp.326.12:
     cmp qword [rbp + 200], 120
     sete r15b
-    bool.325.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..325.5:
-;       [prog.baz:325:5] bind ok -> r15b
-        if.38.24.325.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.325.5:
-        je if.38.24.325.5.end
-        if.38.24.325.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.326.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..326.5:
+;       [prog.baz:326:5] bind ok -> r15b
+        if.39.24.326.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.326.5:
+        je if.39.24.326.5.end
+        if.39.24.326.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.325.5.end:
-    func.assert..325.5.end:
-;   [prog.baz:325:12] free scratch register r15
-;   [prog.baz:327:5] var p0 = point{baz(3), 0}
-;   [prog.baz:327:9] p0: point (16 B @ [rbp + 208])
-;   [prog.baz:327:9] p0 = point{baz(3), 0}
-;   [prog.baz:327:20] copy field 'x'
-;   [prog.baz:327:20] p0.x = baz(3)
-;   [prog.baz:327:20] = expression
-;   [prog.baz:327:20] baz(3)
-;   [prog.baz:66:6] baz(arg) res
-    func.baz..327.20:
-;       [prog.baz:327:20] bind res -> p0.x (address: rbp + 208)
-;       [prog.baz:327:20] bind arg -> 3
-;       [prog.baz:67:5] res = arg * 2
-;       [prog.baz:67:11] res = 6
-;       [prog.baz:67:11] src: folded constant 'arg * 2'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.326.5.end:
+    func.assert..326.5.end:
+;   [prog.baz:326:12] free scratch register r15
+;   [prog.baz:328:5] var p0 = point{baz(3), 0}
+;   [prog.baz:328:9] p0: point (16 B @ [rbp + 208])
+;   [prog.baz:328:9] p0 = point{baz(3), 0}
+;   [prog.baz:328:20] copy field 'x'
+;   [prog.baz:328:20] p0.x = baz(3)
+;   [prog.baz:328:20] = expression
+;   [prog.baz:328:20] baz(3)
+;   [prog.baz:67:6] baz(arg) res
+    func.baz..328.20:
+;       [prog.baz:328:20] bind res -> p0.x (address: rbp + 208)
+;       [prog.baz:328:20] bind arg -> 3
+;       [prog.baz:68:5] res = arg * 2
+;       [prog.baz:68:11] res = 6
+;       [prog.baz:68:11] src: folded constant 'arg * 2'
         mov qword [rbp + 208], 6
-    func.baz..327.20.end:
-;   [prog.baz:327:28] copy field 'y'
-;   [prog.baz:327:28] p0.y = 0
-;   [prog.baz:327:28] src: folded constant '0'
+    func.baz..328.20.end:
+;   [prog.baz:328:28] copy field 'y'
+;   [prog.baz:328:28] p0.y = 0
+;   [prog.baz:328:28] src: folded constant '0'
     mov qword [rbp + 216], 0
-;   [prog.baz:328:5] assert(p0.x == 6)
-;   [prog.baz:328:12] allocate scratch register -> r15
-;   [prog.baz:328:12] ? p0.x == 6
-    cmp.328.12:
+;   [prog.baz:329:5] assert(p0.x == 6)
+;   [prog.baz:329:12] allocate scratch register -> r15
+;   [prog.baz:329:12] ? p0.x == 6
+    cmp.329.12:
     cmp qword [rbp + 208], 6
     sete r15b
-    bool.328.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..328.5:
-;       [prog.baz:328:5] bind ok -> r15b
-        if.38.24.328.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.328.5:
-        je if.38.24.328.5.end
-        if.38.24.328.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.329.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..329.5:
+;       [prog.baz:329:5] bind ok -> r15b
+        if.39.24.329.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.329.5:
+        je if.39.24.329.5.end
+        if.39.24.329.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.328.5.end:
-    func.assert..328.5.end:
-;   [prog.baz:328:12] free scratch register r15
-;   [prog.baz:330:5] var pt = point.at(-1, -2)
-;   [prog.baz:330:9] pt: point (16 B @ [rbp + 224])
-;   [prog.baz:330:9] pt = point.at(-1, -2)
-;   [prog.baz:330:14] point.at(-1, -2)
-;   [prog.baz:108:6] point.at(x, y) self
-    func.point.at..330.14:
-;       [prog.baz:330:14] bind self -> pt
-;       [prog.baz:330:14] bind x -> -1
-;       [prog.baz:330:14] bind y -> -2
-;       [prog.baz:109:5] self.x = x
-;       [prog.baz:109:14] self.x = -1
-;       [prog.baz:109:14] src: folded constant 'x'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.329.5.end:
+    func.assert..329.5.end:
+;   [prog.baz:329:12] free scratch register r15
+;   [prog.baz:331:5] var pt = point.at(-1, -2)
+;   [prog.baz:331:9] pt: point (16 B @ [rbp + 224])
+;   [prog.baz:331:9] pt = point.at(-1, -2)
+;   [prog.baz:331:14] point.at(-1, -2)
+;   [prog.baz:109:6] point.at(x, y) self
+    func.point.at..331.14:
+;       [prog.baz:331:14] bind self -> pt (address: rbp + 224)
+;       [prog.baz:331:14] bind x -> -1
+;       [prog.baz:331:14] bind y -> -2
+;       [prog.baz:110:5] self.x = x
+;       [prog.baz:110:14] self.x = -1
+;       [prog.baz:110:14] src: folded constant 'x'
         mov qword [rbp + 224], -1
-;       [prog.baz:110:5] self.y = y
-;       [prog.baz:110:14] self.y = -2
-;       [prog.baz:110:14] src: folded constant 'y'
+;       [prog.baz:111:5] self.y = y
+;       [prog.baz:111:14] self.y = -2
+;       [prog.baz:111:14] src: folded constant 'y'
         mov qword [rbp + 232], -2
-    func.point.at..330.14.end:
-;   [prog.baz:334:5] assert(pt.x == -1)
-;   [prog.baz:334:12] allocate scratch register -> r15
-;   [prog.baz:334:12] ? pt.x == -1
-    cmp.334.12:
+    func.point.at..331.14.end:
+;   [prog.baz:335:5] assert(pt.x == -1)
+;   [prog.baz:335:12] allocate scratch register -> r15
+;   [prog.baz:335:12] ? pt.x == -1
+    cmp.335.12:
     cmp qword [rbp + 224], -1
     sete r15b
-    bool.334.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..334.5:
-;       [prog.baz:334:5] bind ok -> r15b
-        if.38.24.334.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.334.5:
-        je if.38.24.334.5.end
-        if.38.24.334.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.334.5.end:
-    func.assert..334.5.end:
-;   [prog.baz:334:12] free scratch register r15
-;   [prog.baz:335:5] assert(pt.y == -2)
-;   [prog.baz:335:12] allocate scratch register -> r15
-;   [prog.baz:335:12] ? pt.y == -2
-    cmp.335.12:
-    cmp qword [rbp + 232], -2
-    sete r15b
     bool.335.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..335.5:
 ;       [prog.baz:335:5] bind ok -> r15b
-        if.38.24.335.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.335.5:
-        je if.38.24.335.5.end
-        if.38.24.335.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.335.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.335.5:
+        je if.39.24.335.5.end
+        if.39.24.335.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.335.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.335.5.end:
     func.assert..335.5.end:
 ;   [prog.baz:335:12] free scratch register r15
-;   [prog.baz:337:8] pt.x(2)
-;   [prog.baz:114:10] mut point.x(x)
-    func.point.x..337.8:
-;       [prog.baz:337:8] bind self -> pt
-;       [prog.baz:337:8] bind x -> 2
-;       [prog.baz:115:5] self.x = x
-;       [prog.baz:115:14] self.x = 2
-;       [prog.baz:115:14] src: folded constant 'x'
+;   [prog.baz:336:5] assert(pt.y == -2)
+;   [prog.baz:336:12] allocate scratch register -> r15
+;   [prog.baz:336:12] ? pt.y == -2
+    cmp.336.12:
+    cmp qword [rbp + 232], -2
+    sete r15b
+    bool.336.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..336.5:
+;       [prog.baz:336:5] bind ok -> r15b
+        if.39.24.336.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.336.5:
+        je if.39.24.336.5.end
+        if.39.24.336.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.336.5.end:
+    func.assert..336.5.end:
+;   [prog.baz:336:12] free scratch register r15
+;   [prog.baz:338:8] pt.x(2)
+;   [prog.baz:115:10] mut point.x(x)
+    func.point.x..338.8:
+;       [prog.baz:338:8] bind self -> pt (address: rbp + 224)
+;       [prog.baz:338:8] bind x -> 2
+;       [prog.baz:116:5] self.x = x
+;       [prog.baz:116:14] self.x = 2
+;       [prog.baz:116:14] src: folded constant 'x'
         mov qword [rbp + 224], 2
-    func.point.x..337.8.end:
-;   [prog.baz:338:5] assert(pt.x == 2)
-;   [prog.baz:338:12] allocate scratch register -> r15
-;   [prog.baz:338:12] ? pt.x == 2
-    cmp.338.12:
+    func.point.x..338.8.end:
+;   [prog.baz:339:5] assert(pt.x == 2)
+;   [prog.baz:339:12] allocate scratch register -> r15
+;   [prog.baz:339:12] ? pt.x == 2
+    cmp.339.12:
     cmp qword [rbp + 224], 2
     sete r15b
-    bool.338.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..338.5:
-;       [prog.baz:338:5] bind ok -> r15b
-        if.38.24.338.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.338.5:
-        je if.38.24.338.5.end
-        if.38.24.338.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.338.5.end:
-    func.assert..338.5.end:
-;   [prog.baz:338:12] free scratch register r15
-;   [prog.baz:339:5] assert(pt.sum() == 0)
-;   [prog.baz:339:12] allocate scratch register -> r15
-;   [prog.baz:339:12] ? pt.sum() == 0
-    cmp.339.12:
-;   [prog.baz:339:12] allocate scratch register -> r14
-;       [prog.baz:339:15] r14 = pt.sum()
-;       [prog.baz:339:15] = expression
-;       [prog.baz:339:15] pt.sum()
-;       [prog.baz:54:6] point.sum() res
-        func.point.sum..339.15:
-;           [prog.baz:339:15] bind res -> r14
-;           [prog.baz:339:15] bind self -> pt
-;           [prog.baz:55:5] res = self.x + self.y
-;           [prog.baz:55:11] self.x
-            mov r14, qword [rbp + 224]
-;           [prog.baz:55:20] res + self.y
-;           [prog.baz:55:20] src: operand
-            add r14, qword [rbp + 232]
-            jo baz_overflow_line_55
-        func.point.sum..339.15.end:
-    test r14, r14
-    sete r15b
-;   [prog.baz:339:12] free scratch register r14
     bool.339.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..339.5:
 ;       [prog.baz:339:5] bind ok -> r15b
-        if.38.24.339.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.339.5:
-        je if.38.24.339.5.end
-        if.38.24.339.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.339.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.339.5:
+        je if.39.24.339.5.end
+        if.39.24.339.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.339.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.339.5.end:
     func.assert..339.5.end:
 ;   [prog.baz:339:12] free scratch register r15
-;   [prog.baz:341:5] var x = 1
-;   [prog.baz:341:9] x: i64 (8 B @ [rbp + 240])
-;   [prog.baz:341:9] x = 1
-;   [prog.baz:341:13] x = 1
-;   [prog.baz:341:13] src: folded constant '1'
+;   [prog.baz:340:5] assert(pt.sum() == 0)
+;   [prog.baz:340:12] allocate scratch register -> r15
+;   [prog.baz:340:12] ? pt.sum() == 0
+    cmp.340.12:
+;   [prog.baz:340:12] allocate scratch register -> r14
+;       [prog.baz:340:15] r14 = pt.sum()
+;       [prog.baz:340:15] = expression
+;       [prog.baz:340:15] pt.sum()
+;       [prog.baz:55:6] point.sum() res
+        func.point.sum..340.15:
+;           [prog.baz:340:15] bind res -> r14
+;           [prog.baz:340:15] bind self -> pt (address: rbp + 224)
+;           [prog.baz:56:5] res = self.x + self.y
+;           [prog.baz:56:11] self.x
+            mov r14, qword [rbp + 224]
+;           [prog.baz:56:20] res + self.y
+;           [prog.baz:56:20] src: operand
+            add r14, qword [rbp + 232]
+            jo baz_overflow_line_56
+        func.point.sum..340.15.end:
+    test r14, r14
+    sete r15b
+;   [prog.baz:340:12] free scratch register r14
+    bool.340.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..340.5:
+;       [prog.baz:340:5] bind ok -> r15b
+        if.39.24.340.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.340.5:
+        je if.39.24.340.5.end
+        if.39.24.340.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.340.5.end:
+    func.assert..340.5.end:
+;   [prog.baz:340:12] free scratch register r15
+;   [prog.baz:342:5] var x = 1
+;   [prog.baz:342:9] x: i64 (8 B @ [rbp + 240])
+;   [prog.baz:342:9] x = 1
+;   [prog.baz:342:13] x = 1
+;   [prog.baz:342:13] src: folded constant '1'
     mov qword [rbp + 240], 1
-;   [prog.baz:342:5] var y = 2
-;   [prog.baz:342:9] y: i64 (8 B @ [rbp + 248])
-;   [prog.baz:342:9] y = 2
-;   [prog.baz:342:13] y = 2
-;   [prog.baz:342:13] src: folded constant '2'
+;   [prog.baz:343:5] var y = 2
+;   [prog.baz:343:9] y: i64 (8 B @ [rbp + 248])
+;   [prog.baz:343:9] y = 2
+;   [prog.baz:343:13] y = 2
+;   [prog.baz:343:13] src: folded constant '2'
     mov qword [rbp + 248], 2
-;   [prog.baz:344:5] var o1 = object{{x * 10, y}, 0xff0000}
-;   [prog.baz:344:9] o1: object (24 B @ [rbp + 256])
-;   [prog.baz:344:9] o1 = object{{x * 10, y}, 0xff0000}
-;   [prog.baz:344:21] copy field 'pos'
-;   [prog.baz:344:22] copy field 'x'
-;   [prog.baz:344:22] kept the second of two versions of 6 and 4 instructions, the smaller
-;   [prog.baz:344:22] allocate scratch register -> r15
-;   [prog.baz:344:22] x
+;   [prog.baz:345:5] var o1 = object{{x * 10, y}, 0xff0000}
+;   [prog.baz:345:9] o1: object (24 B @ [rbp + 256])
+;   [prog.baz:345:9] o1 = object{{x * 10, y}, 0xff0000}
+;   [prog.baz:345:21] copy field 'pos'
+;   [prog.baz:345:22] copy field 'x'
+;   [prog.baz:345:22] kept the second of two versions of 6 and 4 instructions, the smaller
+;   [prog.baz:345:22] allocate scratch register -> r15
+;   [prog.baz:345:22] x
     mov r15, qword [rbp + 240]
-;   [prog.baz:344:26] r15 * 10
-;   [prog.baz:344:26] src: folded constant '* 10'
+;   [prog.baz:345:26] r15 * 10
+;   [prog.baz:345:26] src: folded constant '* 10'
     imul r15, 10
-    jo baz_overflow_line_344
+    jo baz_overflow_line_345
     mov qword [rbp + 256], r15
-;   [prog.baz:344:22] free scratch register r15
-;   [prog.baz:344:30] copy field 'y'
-;   [prog.baz:344:30] y
-;   [prog.baz:344:30] allocate scratch register -> r15
+;   [prog.baz:345:22] free scratch register r15
+;   [prog.baz:345:30] copy field 'y'
+;   [prog.baz:345:30] y
+;   [prog.baz:345:30] allocate scratch register -> r15
     mov r15, qword [rbp + 248]
     mov qword [rbp + 264], r15
-;   [prog.baz:344:30] free scratch register r15
-;   [prog.baz:344:34] copy field 'color'
-;   [prog.baz:344:34] o1.color = 16711680
-;   [prog.baz:344:34] src: folded constant '0xff0000'
+;   [prog.baz:345:30] free scratch register r15
+;   [prog.baz:345:34] copy field 'color'
+;   [prog.baz:345:34] o1.color = 16711680
+;   [prog.baz:345:34] src: folded constant '0xff0000'
     mov dword [rbp + 272], 16711680
-;   [prog.baz:344:14] zero padding: 4 B
-;   [prog.baz:344:14] 1 part, use mov
+;   [prog.baz:345:14] zero padding: 4 B
+;   [prog.baz:345:14] 1 part, use mov
     mov dword [rbp + 276], 0
-;   [prog.baz:345:5] assert(o1.pos.x == 10)
-;   [prog.baz:345:12] allocate scratch register -> r15
-;   [prog.baz:345:12] ? o1.pos.x == 10
-    cmp.345.12:
+;   [prog.baz:346:5] assert(o1.pos.x == 10)
+;   [prog.baz:346:12] allocate scratch register -> r15
+;   [prog.baz:346:12] ? o1.pos.x == 10
+    cmp.346.12:
     cmp qword [rbp + 256], 10
     sete r15b
-    bool.345.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..345.5:
-;       [prog.baz:345:5] bind ok -> r15b
-        if.38.24.345.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.345.5:
-        je if.38.24.345.5.end
-        if.38.24.345.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.345.5.end:
-    func.assert..345.5.end:
-;   [prog.baz:345:12] free scratch register r15
-;   [prog.baz:346:5] assert(o1.pos.y == 2)
-;   [prog.baz:346:12] allocate scratch register -> r15
-;   [prog.baz:346:12] ? o1.pos.y == 2
-    cmp.346.12:
-    cmp qword [rbp + 264], 2
-    sete r15b
     bool.346.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..346.5:
 ;       [prog.baz:346:5] bind ok -> r15b
-        if.38.24.346.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.346.5:
-        je if.38.24.346.5.end
-        if.38.24.346.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.346.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.346.5:
+        je if.39.24.346.5.end
+        if.39.24.346.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.346.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.346.5.end:
     func.assert..346.5.end:
 ;   [prog.baz:346:12] free scratch register r15
-;   [prog.baz:347:5] assert(o1.color == 0xff0000)
+;   [prog.baz:347:5] assert(o1.pos.y == 2)
 ;   [prog.baz:347:12] allocate scratch register -> r15
-;   [prog.baz:347:12] ? o1.color == 0xff0000
+;   [prog.baz:347:12] ? o1.pos.y == 2
     cmp.347.12:
-    cmp dword [rbp + 272], 16711680
+    cmp qword [rbp + 264], 2
     sete r15b
     bool.347.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..347.5:
 ;       [prog.baz:347:5] bind ok -> r15b
-        if.38.24.347.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.347.5:
-        je if.38.24.347.5.end
-        if.38.24.347.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.347.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.347.5:
+        je if.39.24.347.5.end
+        if.39.24.347.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.347.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.347.5.end:
     func.assert..347.5.end:
 ;   [prog.baz:347:12] free scratch register r15
-;   [prog.baz:349:5] var p1 = point{-x, -y}
-;   [prog.baz:349:9] p1: point (16 B @ [rbp + 280])
-;   [prog.baz:349:9] p1 = point{-x, -y}
-;   [prog.baz:349:20] copy field 'x'
-;   [prog.baz:349:20] kept the first of two versions of 4 and 4 instructions, the first of equal sizes
-;   [prog.baz:349:21] -x
-;   [prog.baz:349:21] allocate scratch register -> r15
+;   [prog.baz:348:5] assert(o1.color == 0xff0000)
+;   [prog.baz:348:12] allocate scratch register -> r15
+;   [prog.baz:348:12] ? o1.color == 0xff0000
+    cmp.348.12:
+    cmp dword [rbp + 272], 16711680
+    sete r15b
+    bool.348.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..348.5:
+;       [prog.baz:348:5] bind ok -> r15b
+        if.39.24.348.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.348.5:
+        je if.39.24.348.5.end
+        if.39.24.348.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.348.5.end:
+    func.assert..348.5.end:
+;   [prog.baz:348:12] free scratch register r15
+;   [prog.baz:350:5] var p1 = point{-x, -y}
+;   [prog.baz:350:9] p1: point (16 B @ [rbp + 280])
+;   [prog.baz:350:9] p1 = point{-x, -y}
+;   [prog.baz:350:20] copy field 'x'
+;   [prog.baz:350:20] kept the first of two versions of 4 and 4 instructions, the first of equal sizes
+;   [prog.baz:350:21] -x
+;   [prog.baz:350:21] allocate scratch register -> r15
     mov r15, qword [rbp + 240]
     mov qword [rbp + 280], r15
-;   [prog.baz:349:21] free scratch register r15
+;   [prog.baz:350:21] free scratch register r15
     neg qword [rbp + 280]
-    jo baz_overflow_line_349
-;   [prog.baz:349:24] copy field 'y'
-;   [prog.baz:349:24] kept the first of two versions of 4 and 4 instructions, the first of equal sizes
-;   [prog.baz:349:25] -y
-;   [prog.baz:349:25] allocate scratch register -> r15
+    jo baz_overflow_line_350
+;   [prog.baz:350:24] copy field 'y'
+;   [prog.baz:350:24] kept the first of two versions of 4 and 4 instructions, the first of equal sizes
+;   [prog.baz:350:25] -y
+;   [prog.baz:350:25] allocate scratch register -> r15
     mov r15, qword [rbp + 248]
     mov qword [rbp + 288], r15
-;   [prog.baz:349:25] free scratch register r15
+;   [prog.baz:350:25] free scratch register r15
     neg qword [rbp + 288]
-    jo baz_overflow_line_349
-;   [prog.baz:350:5] o1.pos = p1
-;   [prog.baz:350:14] 2 parts, use mov
-;   [prog.baz:350:14] allocate scratch register -> r15
+    jo baz_overflow_line_350
+;   [prog.baz:351:5] o1.pos = p1
+;   [prog.baz:351:14] 2 parts, use mov
+;   [prog.baz:351:14] allocate scratch register -> r15
     mov r15, qword [rbp + 280]
     mov qword [rbp + 256], r15
     mov r15, qword [rbp + 288]
     mov qword [rbp + 264], r15
-;   [prog.baz:350:14] free scratch register r15
-;   [prog.baz:351:5] assert(o1.pos.x == -1)
-;   [prog.baz:351:12] allocate scratch register -> r15
-;   [prog.baz:351:12] ? o1.pos.x == -1
-    cmp.351.12:
+;   [prog.baz:351:14] free scratch register r15
+;   [prog.baz:352:5] assert(o1.pos.x == -1)
+;   [prog.baz:352:12] allocate scratch register -> r15
+;   [prog.baz:352:12] ? o1.pos.x == -1
+    cmp.352.12:
     cmp qword [rbp + 256], -1
     sete r15b
-    bool.351.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..351.5:
-;       [prog.baz:351:5] bind ok -> r15b
-        if.38.24.351.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.351.5:
-        je if.38.24.351.5.end
-        if.38.24.351.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.351.5.end:
-    func.assert..351.5.end:
-;   [prog.baz:351:12] free scratch register r15
-;   [prog.baz:352:5] assert(o1.pos.y == -2)
-;   [prog.baz:352:12] allocate scratch register -> r15
-;   [prog.baz:352:12] ? o1.pos.y == -2
-    cmp.352.12:
-    cmp qword [rbp + 264], -2
-    sete r15b
     bool.352.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..352.5:
 ;       [prog.baz:352:5] bind ok -> r15b
-        if.38.24.352.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.352.5:
-        je if.38.24.352.5.end
-        if.38.24.352.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.352.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.352.5:
+        je if.39.24.352.5.end
+        if.39.24.352.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.352.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.352.5.end:
     func.assert..352.5.end:
 ;   [prog.baz:352:12] free scratch register r15
-;   [prog.baz:354:5] var o2 = o1
-;   [prog.baz:354:9] o2: object (24 B @ [rbp + 296])
-;   [prog.baz:354:9] o2 = o1
-;   [prog.baz:354:14] allocate named register rsi
-;   [prog.baz:354:14] allocate named register rdi
-;   [prog.baz:354:14] allocate named register rcx
+;   [prog.baz:353:5] assert(o1.pos.y == -2)
+;   [prog.baz:353:12] allocate scratch register -> r15
+;   [prog.baz:353:12] ? o1.pos.y == -2
+    cmp.353.12:
+    cmp qword [rbp + 264], -2
+    sete r15b
+    bool.353.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..353.5:
+;       [prog.baz:353:5] bind ok -> r15b
+        if.39.24.353.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.353.5:
+        je if.39.24.353.5.end
+        if.39.24.353.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.353.5.end:
+    func.assert..353.5.end:
+;   [prog.baz:353:12] free scratch register r15
+;   [prog.baz:355:5] var o2 = o1
+;   [prog.baz:355:9] o2: object (24 B @ [rbp + 296])
+;   [prog.baz:355:9] o2 = o1
+;   [prog.baz:355:14] allocate named register rsi
     lea rsi, [rbp + 256]
+;   [prog.baz:355:14] allocate named register rdi
     lea rdi, [rbp + 296]
+;   [prog.baz:355:14] allocate named register rcx
     mov rcx, 24
     rep movsb
-;   [prog.baz:354:14] free named register rcx
-;   [prog.baz:354:14] free named register rdi
-;   [prog.baz:354:14] free named register rsi
-;   [prog.baz:355:5] assert(o2.pos.x == -1)
-;   [prog.baz:355:12] allocate scratch register -> r15
-;   [prog.baz:355:12] ? o2.pos.x == -1
-    cmp.355.12:
+;   [prog.baz:355:14] free named register rcx
+;   [prog.baz:355:14] free named register rdi
+;   [prog.baz:355:14] free named register rsi
+;   [prog.baz:356:5] assert(o2.pos.x == -1)
+;   [prog.baz:356:12] allocate scratch register -> r15
+;   [prog.baz:356:12] ? o2.pos.x == -1
+    cmp.356.12:
     cmp qword [rbp + 296], -1
     sete r15b
-    bool.355.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..355.5:
-;       [prog.baz:355:5] bind ok -> r15b
-        if.38.24.355.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.355.5:
-        je if.38.24.355.5.end
-        if.38.24.355.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.355.5.end:
-    func.assert..355.5.end:
-;   [prog.baz:355:12] free scratch register r15
-;   [prog.baz:356:5] assert(o2.pos.y == -2)
-;   [prog.baz:356:12] allocate scratch register -> r15
-;   [prog.baz:356:12] ? o2.pos.y == -2
-    cmp.356.12:
-    cmp qword [rbp + 304], -2
-    sete r15b
     bool.356.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..356.5:
 ;       [prog.baz:356:5] bind ok -> r15b
-        if.38.24.356.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.356.5:
-        je if.38.24.356.5.end
-        if.38.24.356.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.356.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.356.5:
+        je if.39.24.356.5.end
+        if.39.24.356.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.356.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.356.5.end:
     func.assert..356.5.end:
 ;   [prog.baz:356:12] free scratch register r15
-;   [prog.baz:357:5] assert(o2.color == 0xff0000)
+;   [prog.baz:357:5] assert(o2.pos.y == -2)
 ;   [prog.baz:357:12] allocate scratch register -> r15
-;   [prog.baz:357:12] ? o2.color == 0xff0000
+;   [prog.baz:357:12] ? o2.pos.y == -2
     cmp.357.12:
-    cmp dword [rbp + 312], 16711680
+    cmp qword [rbp + 304], -2
     sete r15b
     bool.357.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..357.5:
 ;       [prog.baz:357:5] bind ok -> r15b
-        if.38.24.357.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.357.5:
-        je if.38.24.357.5.end
-        if.38.24.357.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.357.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.357.5:
+        je if.39.24.357.5.end
+        if.39.24.357.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.357.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.357.5.end:
     func.assert..357.5.end:
 ;   [prog.baz:357:12] free scratch register r15
-;   [prog.baz:359:5] o2.pos = {x, y}
-;   [prog.baz:359:15] copy field 'x'
-;   [prog.baz:359:15] x
-;   [prog.baz:359:15] allocate scratch register -> r15
+;   [prog.baz:358:5] assert(o2.color == 0xff0000)
+;   [prog.baz:358:12] allocate scratch register -> r15
+;   [prog.baz:358:12] ? o2.color == 0xff0000
+    cmp.358.12:
+    cmp dword [rbp + 312], 16711680
+    sete r15b
+    bool.358.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..358.5:
+;       [prog.baz:358:5] bind ok -> r15b
+        if.39.24.358.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.358.5:
+        je if.39.24.358.5.end
+        if.39.24.358.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.358.5.end:
+    func.assert..358.5.end:
+;   [prog.baz:358:12] free scratch register r15
+;   [prog.baz:360:5] o2.pos = {x, y}
+;   [prog.baz:360:15] copy field 'x'
+;   [prog.baz:360:15] x
+;   [prog.baz:360:15] allocate scratch register -> r15
     mov r15, qword [rbp + 240]
     mov qword [rbp + 296], r15
-;   [prog.baz:359:15] free scratch register r15
-;   [prog.baz:359:18] copy field 'y'
-;   [prog.baz:359:18] y
-;   [prog.baz:359:18] allocate scratch register -> r15
+;   [prog.baz:360:15] free scratch register r15
+;   [prog.baz:360:18] copy field 'y'
+;   [prog.baz:360:18] y
+;   [prog.baz:360:18] allocate scratch register -> r15
     mov r15, qword [rbp + 248]
     mov qword [rbp + 304], r15
-;   [prog.baz:359:18] free scratch register r15
-;   [prog.baz:360:5] assert(o2.pos.x == 1)
-;   [prog.baz:360:12] allocate scratch register -> r15
-;   [prog.baz:360:12] ? o2.pos.x == 1
-    cmp.360.12:
+;   [prog.baz:360:18] free scratch register r15
+;   [prog.baz:361:5] assert(o2.pos.x == 1)
+;   [prog.baz:361:12] allocate scratch register -> r15
+;   [prog.baz:361:12] ? o2.pos.x == 1
+    cmp.361.12:
     cmp qword [rbp + 296], 1
     sete r15b
-    bool.360.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..360.5:
-;       [prog.baz:360:5] bind ok -> r15b
-        if.38.24.360.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.360.5:
-        je if.38.24.360.5.end
-        if.38.24.360.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.361.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..361.5:
+;       [prog.baz:361:5] bind ok -> r15b
+        if.39.24.361.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.361.5:
+        je if.39.24.361.5.end
+        if.39.24.361.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.360.5.end:
-    func.assert..360.5.end:
-;   [prog.baz:360:12] free scratch register r15
-;   [prog.baz:361:5] o2.pos = {y, x}
-;   [prog.baz:361:15] copy field 'x'
-;   [prog.baz:361:15] y
-;   [prog.baz:361:15] allocate scratch register -> r15
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.361.5.end:
+    func.assert..361.5.end:
+;   [prog.baz:361:12] free scratch register r15
+;   [prog.baz:362:5] o2.pos = {y, x}
+;   [prog.baz:362:15] copy field 'x'
+;   [prog.baz:362:15] y
+;   [prog.baz:362:15] allocate scratch register -> r15
     mov r15, qword [rbp + 248]
     mov qword [rbp + 296], r15
-;   [prog.baz:361:15] free scratch register r15
-;   [prog.baz:361:18] copy field 'y'
-;   [prog.baz:361:18] x
-;   [prog.baz:361:18] allocate scratch register -> r15
+;   [prog.baz:362:15] free scratch register r15
+;   [prog.baz:362:18] copy field 'y'
+;   [prog.baz:362:18] x
+;   [prog.baz:362:18] allocate scratch register -> r15
     mov r15, qword [rbp + 240]
     mov qword [rbp + 304], r15
-;   [prog.baz:361:18] free scratch register r15
-;   [prog.baz:362:5] assert(o2.pos.x == 2)
-;   [prog.baz:362:12] allocate scratch register -> r15
-;   [prog.baz:362:12] ? o2.pos.x == 2
-    cmp.362.12:
+;   [prog.baz:362:18] free scratch register r15
+;   [prog.baz:363:5] assert(o2.pos.x == 2)
+;   [prog.baz:363:12] allocate scratch register -> r15
+;   [prog.baz:363:12] ? o2.pos.x == 2
+    cmp.363.12:
     cmp qword [rbp + 296], 2
     sete r15b
-    bool.362.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..362.5:
-;       [prog.baz:362:5] bind ok -> r15b
-        if.38.24.362.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.362.5:
-        je if.38.24.362.5.end
-        if.38.24.362.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.363.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..363.5:
+;       [prog.baz:363:5] bind ok -> r15b
+        if.39.24.363.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.363.5:
+        je if.39.24.363.5.end
+        if.39.24.363.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.362.5.end:
-    func.assert..362.5.end:
-;   [prog.baz:362:12] free scratch register r15
-;   [prog.baz:369:5] var o3 = object[2]
-;   [prog.baz:369:9] o3: object[2] (48 B @ [rbp + 320])
-;   [prog.baz:369:9] o3 = object[2]
-;   [prog.baz:369:14] zero remaining elements: 2 * 24 B = 48 B
-;   [prog.baz:369:14] allocate named register rax
-;   [prog.baz:369:14] allocate named register rdi
-;   [prog.baz:369:14] allocate named register rcx
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.363.5.end:
+    func.assert..363.5.end:
+;   [prog.baz:363:12] free scratch register r15
+;   [prog.baz:370:5] var o3 = object[2]
+;   [prog.baz:370:9] o3: object[2] (48 B @ [rbp + 320])
+;   [prog.baz:370:9] o3 = object[2]
+;   [prog.baz:370:14] zero remaining elements: 2 * 24 B = 48 B
+;   [prog.baz:370:14] allocate named register rax
     xor al, al
+;   [prog.baz:370:14] allocate named register rdi
     lea rdi, [rbp + 320]
+;   [prog.baz:370:14] allocate named register rcx
     mov rcx, 48
     rep stosb
-;   [prog.baz:369:14] free named register rcx
-;   [prog.baz:369:14] free named register rdi
-;   [prog.baz:369:14] free named register rax
-;   [prog.baz:370:5] o3[0].pos.y = 73
-;   [prog.baz:370:19] o3[0].pos.y = 73
-;   [prog.baz:370:19] src: folded constant '73'
+;   [prog.baz:370:14] free named register rcx
+;   [prog.baz:370:14] free named register rdi
+;   [prog.baz:370:14] free named register rax
+;   [prog.baz:371:5] o3[0].pos.y = 73
+;   [prog.baz:371:19] o3[0].pos.y = 73
+;   [prog.baz:371:19] src: folded constant '73'
     mov qword [rbp + 328], 73
-;   [prog.baz:372:5] assert(o3[0].pos.y == 73)
-;   [prog.baz:372:12] allocate scratch register -> r15
-;   [prog.baz:372:12] ? o3[0].pos.y == 73
-    cmp.372.12:
+;   [prog.baz:373:5] assert(o3[0].pos.y == 73)
+;   [prog.baz:373:12] allocate scratch register -> r15
+;   [prog.baz:373:12] ? o3[0].pos.y == 73
+    cmp.373.12:
     cmp qword [rbp + 328], 73
     sete r15b
-    bool.372.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..372.5:
-;       [prog.baz:372:5] bind ok -> r15b
-        if.38.24.372.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.372.5:
-        je if.38.24.372.5.end
-        if.38.24.372.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.373.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..373.5:
+;       [prog.baz:373:5] bind ok -> r15b
+        if.39.24.373.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.373.5:
+        je if.39.24.373.5.end
+        if.39.24.373.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.372.5.end:
-    func.assert..372.5.end:
-;   [prog.baz:372:12] free scratch register r15
-;   [prog.baz:373:5] o3[1] = object.at(2, 74, 0xffffff)
-;   [prog.baz:373:13] object.at(2, 74, 0xffffff)
-;   [prog.baz:373:13] zero padding: 4 B
-;   [prog.baz:373:13] 1 part, use mov
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.373.5.end:
+    func.assert..373.5.end:
+;   [prog.baz:373:12] free scratch register r15
+;   [prog.baz:374:5] o3[1] = object.at(2, 74, 0xffffff)
+;   [prog.baz:374:13] object.at(2, 74, 0xffffff)
+;   [prog.baz:374:13] zero padding: 4 B
+;   [prog.baz:374:13] 1 part, use mov
     mov dword [rbp + 364], 0
-;   [prog.baz:119:6] object.at(x, y, color i32) self
-    func.object.at..373.13:
-;       [prog.baz:373:13] bind self -> o3[1] (address: rbp + 344)
-;       [prog.baz:373:13] bind x -> 2
-;       [prog.baz:373:13] bind y -> 74
-;       [prog.baz:373:13] bind color -> 16777215
-;       [prog.baz:120:5] self.pos = point.at(x, y)
-;       [prog.baz:120:16] point.at(x, y)
-;       [prog.baz:108:6] point.at(x, y) self
-        func.point.at..120.16.373.13:
-;           [prog.baz:120:16] bind self -> self.pos (address: rbp + 344)
-;           [prog.baz:120:16] bind x -> 2
-;           [prog.baz:120:16] bind y -> 74
-;           [prog.baz:109:5] self.x = x
-;           [prog.baz:109:14] self.x = 2
-;           [prog.baz:109:14] src: folded constant 'x'
+;   [prog.baz:120:6] object.at(x, y, color i32) self
+    func.object.at..374.13:
+;       [prog.baz:374:13] bind self -> o3[1] (address: rbp + 344)
+;       [prog.baz:374:13] bind x -> 2
+;       [prog.baz:374:13] bind y -> 74
+;       [prog.baz:374:13] bind color -> 16777215
+;       [prog.baz:121:5] self.pos = point.at(x, y)
+;       [prog.baz:121:16] point.at(x, y)
+;       [prog.baz:109:6] point.at(x, y) self
+        func.point.at..121.16.374.13:
+;           [prog.baz:121:16] bind self -> self.pos (address: rbp + 344)
+;           [prog.baz:121:16] bind x -> 2
+;           [prog.baz:121:16] bind y -> 74
+;           [prog.baz:110:5] self.x = x
+;           [prog.baz:110:14] self.x = 2
+;           [prog.baz:110:14] src: folded constant 'x'
             mov qword [rbp + 344], 2
-;           [prog.baz:110:5] self.y = y
-;           [prog.baz:110:14] self.y = 74
-;           [prog.baz:110:14] src: folded constant 'y'
+;           [prog.baz:111:5] self.y = y
+;           [prog.baz:111:14] self.y = 74
+;           [prog.baz:111:14] src: folded constant 'y'
             mov qword [rbp + 352], 74
-        func.point.at..120.16.373.13.end:
-;       [prog.baz:121:5] self.color = color
-;       [prog.baz:121:18] self.color = 16777215
-;       [prog.baz:121:18] src: folded constant 'color'
+        func.point.at..121.16.374.13.end:
+;       [prog.baz:122:5] self.color = color
+;       [prog.baz:122:18] self.color = 16777215
+;       [prog.baz:122:18] src: folded constant 'color'
         mov dword [rbp + 360], 16777215
-    func.object.at..373.13.end:
-;   [prog.baz:374:5] assert(o3[1].pos.y == 74)
-;   [prog.baz:374:12] allocate scratch register -> r15
-;   [prog.baz:374:12] ? o3[1].pos.y == 74
-    cmp.374.12:
+    func.object.at..374.13.end:
+;   [prog.baz:375:5] assert(o3[1].pos.y == 74)
+;   [prog.baz:375:12] allocate scratch register -> r15
+;   [prog.baz:375:12] ? o3[1].pos.y == 74
+    cmp.375.12:
     cmp qword [rbp + 352], 74
     sete r15b
-    bool.374.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..374.5:
-;       [prog.baz:374:5] bind ok -> r15b
-        if.38.24.374.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.374.5:
-        je if.38.24.374.5.end
-        if.38.24.374.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.375.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..375.5:
+;       [prog.baz:375:5] bind ok -> r15b
+        if.39.24.375.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.375.5:
+        je if.39.24.375.5.end
+        if.39.24.375.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.374.5.end:
-    func.assert..374.5.end:
-;   [prog.baz:374:12] free scratch register r15
-;   [prog.baz:376:15] o3[1].pos.fooz()
-;   [prog.baz:47:10] mut point.fooz()
-    func.point.fooz..376.15:
-;       [prog.baz:376:15] bind self -> o3[1].pos (address: rbp + 344)
-;       [prog.baz:48:5] self.x = 0b10
-;       [prog.baz:48:14] self.x = 2
-;       [prog.baz:48:14] src: folded constant '0b10'
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.375.5.end:
+    func.assert..375.5.end:
+;   [prog.baz:375:12] free scratch register r15
+;   [prog.baz:377:15] o3[1].pos.fooz()
+;   [prog.baz:48:10] mut point.fooz()
+    func.point.fooz..377.15:
+;       [prog.baz:377:15] bind self -> o3[1].pos (address: rbp + 344)
+;       [prog.baz:49:5] self.x = 0b10
+;       [prog.baz:49:14] self.x = 2
+;       [prog.baz:49:14] src: folded constant '0b10'
         mov qword [rbp + 344], 2
-;       [prog.baz:49:5] self.y = 0xb
-;       [prog.baz:49:14] self.y = 11
-;       [prog.baz:49:14] src: folded constant '0xb'
+;       [prog.baz:50:5] self.y = 0xb
+;       [prog.baz:50:14] self.y = 11
+;       [prog.baz:50:14] src: folded constant '0xb'
         mov qword [rbp + 352], 11
-    func.point.fooz..376.15.end:
-;   [prog.baz:377:5] assert(o3[1].pos.sum() == 13)
-;   [prog.baz:377:12] allocate scratch register -> r15
-;   [prog.baz:377:12] ? o3[1].pos.sum() == 13
-    cmp.377.12:
-;   [prog.baz:377:12] allocate scratch register -> r14
-;       [prog.baz:377:22] r14 = o3[1].pos.sum()
-;       [prog.baz:377:22] = expression
-;       [prog.baz:377:22] o3[1].pos.sum()
-;       [prog.baz:54:6] point.sum() res
-        func.point.sum..377.22:
-;           [prog.baz:377:22] bind res -> r14
-;           [prog.baz:377:22] bind self -> o3[1].pos (address: rbp + 344)
-;           [prog.baz:55:5] res = self.x + self.y
-;           [prog.baz:55:11] self.x
+    func.point.fooz..377.15.end:
+;   [prog.baz:378:5] assert(o3[1].pos.sum() == 13)
+;   [prog.baz:378:12] allocate scratch register -> r15
+;   [prog.baz:378:12] ? o3[1].pos.sum() == 13
+    cmp.378.12:
+;   [prog.baz:378:12] allocate scratch register -> r14
+;       [prog.baz:378:22] r14 = o3[1].pos.sum()
+;       [prog.baz:378:22] = expression
+;       [prog.baz:378:22] o3[1].pos.sum()
+;       [prog.baz:55:6] point.sum() res
+        func.point.sum..378.22:
+;           [prog.baz:378:22] bind res -> r14
+;           [prog.baz:378:22] bind self -> o3[1].pos (address: rbp + 344)
+;           [prog.baz:56:5] res = self.x + self.y
+;           [prog.baz:56:11] self.x
             mov r14, qword [rbp + 344]
-;           [prog.baz:55:20] res + self.y
-;           [prog.baz:55:20] src: operand
+;           [prog.baz:56:20] res + self.y
+;           [prog.baz:56:20] src: operand
             add r14, qword [rbp + 352]
-            jo baz_overflow_line_55
-        func.point.sum..377.22.end:
+            jo baz_overflow_line_56
+        func.point.sum..378.22.end:
     cmp r14, 13
     sete r15b
-;   [prog.baz:377:12] free scratch register r14
-    bool.377.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..377.5:
-;       [prog.baz:377:5] bind ok -> r15b
-        if.38.24.377.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.377.5:
-        je if.38.24.377.5.end
-        if.38.24.377.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;   [prog.baz:378:12] free scratch register r14
+    bool.378.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..378.5:
+;       [prog.baz:378:5] bind ok -> r15b
+        if.39.24.378.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.378.5:
+        je if.39.24.378.5.end
+        if.39.24.378.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.377.5.end:
-    func.assert..377.5.end:
-;   [prog.baz:377:12] free scratch register r15
-;   [prog.baz:380:5] var worlds = world[8]
-;   [prog.baz:380:9] worlds: world[8] (512 B @ [rbp + 368])
-;   [prog.baz:380:9] worlds = world[8]
-;   [prog.baz:380:18] zero remaining elements: 8 * 64 B = 512 B
-;   [prog.baz:380:18] allocate named register rax
-;   [prog.baz:380:18] allocate named register rdi
-;   [prog.baz:380:18] allocate named register rcx
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.378.5.end:
+    func.assert..378.5.end:
+;   [prog.baz:378:12] free scratch register r15
+;   [prog.baz:381:5] var worlds = world[8]
+;   [prog.baz:381:9] worlds: world[8] (512 B @ [rbp + 368])
+;   [prog.baz:381:9] worlds = world[8]
+;   [prog.baz:381:18] zero remaining elements: 8 * 64 B = 512 B
+;   [prog.baz:381:18] allocate named register rax
     xor al, al
+;   [prog.baz:381:18] allocate named register rdi
     lea rdi, [rbp + 368]
+;   [prog.baz:381:18] allocate named register rcx
     mov rcx, 512
     rep stosb
-;   [prog.baz:380:18] free named register rcx
-;   [prog.baz:380:18] free named register rdi
-;   [prog.baz:380:18] free named register rax
-;   [prog.baz:381:5] worlds[1].locations[1] = 0xffee
-;   [prog.baz:381:30] worlds[1].locations[1] = 65518
-;   [prog.baz:381:30] src: folded constant '0xffee'
+;   [prog.baz:381:18] free named register rcx
+;   [prog.baz:381:18] free named register rdi
+;   [prog.baz:381:18] free named register rax
+;   [prog.baz:382:5] worlds[1].locations[1] = 0xffee
+;   [prog.baz:382:30] worlds[1].locations[1] = 65518
+;   [prog.baz:382:30] src: folded constant '0xffee'
     mov qword [rbp + 440], 65518
-;   [prog.baz:382:5] assert(worlds[1].locations[1] == 0xffee)
-;   [prog.baz:382:12] allocate scratch register -> r15
-;   [prog.baz:382:12] ? worlds[1].locations[1] == 0xffee
-    cmp.382.12:
+;   [prog.baz:383:5] assert(worlds[1].locations[1] == 0xffee)
+;   [prog.baz:383:12] allocate scratch register -> r15
+;   [prog.baz:383:12] ? worlds[1].locations[1] == 0xffee
+    cmp.383.12:
     cmp qword [rbp + 440], 65518
     sete r15b
-    bool.382.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..382.5:
-;       [prog.baz:382:5] bind ok -> r15b
-        if.38.24.382.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.382.5:
-        je if.38.24.382.5.end
-        if.38.24.382.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.383.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..383.5:
+;       [prog.baz:383:5] bind ok -> r15b
+        if.39.24.383.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.383.5:
+        je if.39.24.383.5.end
+        if.39.24.383.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.382.5.end:
-    func.assert..382.5.end:
-;   [prog.baz:382:12] free scratch register r15
-;   [prog.baz:384:5] array_copy( worlds[1].locations, worlds[0].locations, array_length(worlds[0].locations) )
-;   [prog.baz:385:9] worlds[1].locations
-;   [prog.baz:386:9] worlds[0].locations
-;   [prog.baz:384:5] allocate named register rsi
-;   [prog.baz:384:5] allocate named register rdi
-;   [prog.baz:384:5] allocate named register rcx
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.383.5.end:
+    func.assert..383.5.end:
+;   [prog.baz:383:12] free scratch register r15
+;   [prog.baz:385:5] array_copy( worlds[1].locations, worlds[0].locations, array_length(worlds[0].locations) )
+;   [prog.baz:386:9] worlds[1].locations
+;   [prog.baz:387:9] worlds[0].locations
+;   [prog.baz:385:5] allocate named register rsi
     lea rsi, [rbp + 432]
+;   [prog.baz:385:5] allocate named register rdi
     lea rdi, [rbp + 368]
+;   [prog.baz:385:5] allocate named register rcx
     mov rcx, 64
     rep movsb
-;   [prog.baz:384:5] free named register rcx
-;   [prog.baz:384:5] free named register rdi
-;   [prog.baz:384:5] free named register rsi
-;   [prog.baz:391:5] assert(worlds[0].locations[1] == 0xffee)
-;   [prog.baz:391:12] allocate scratch register -> r15
-;   [prog.baz:391:12] ? worlds[0].locations[1] == 0xffee
-    cmp.391.12:
+;   [prog.baz:385:5] free named register rcx
+;   [prog.baz:385:5] free named register rdi
+;   [prog.baz:385:5] free named register rsi
+;   [prog.baz:392:5] assert(worlds[0].locations[1] == 0xffee)
+;   [prog.baz:392:12] allocate scratch register -> r15
+;   [prog.baz:392:12] ? worlds[0].locations[1] == 0xffee
+    cmp.392.12:
     cmp qword [rbp + 376], 65518
     sete r15b
-    bool.391.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..391.5:
-;       [prog.baz:391:5] bind ok -> r15b
-        if.38.24.391.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.391.5:
-        je if.38.24.391.5.end
-        if.38.24.391.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+    bool.392.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..392.5:
+;       [prog.baz:392:5] bind ok -> r15b
+        if.39.24.392.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.392.5:
+        je if.39.24.392.5.end
+        if.39.24.392.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.391.5.end:
-    func.assert..391.5.end:
-;   [prog.baz:391:12] free scratch register r15
-;   [prog.baz:392:5] assert(arrays_equal( worlds[0].locations, worlds[1].locations, array_length(worlds[0].locations) ))
-;   [prog.baz:392:12] allocate scratch register -> r15
-;   [prog.baz:392:12] r15b = arrays_equal( worlds[0].locations, worlds[1].locations, array_length(worlds[0].locations) )
-;   [prog.baz:392:12] = expression
-;   [prog.baz:392:12] arrays_equal( worlds[0].locations, worlds[1].locations, array_length(worlds[0].locations) )
-;   [prog.baz:393:14] worlds[0].locations
-;   [prog.baz:394:14] worlds[1].locations
-;   [prog.baz:392:12] allocate named register rsi
-;   [prog.baz:392:12] allocate named register rdi
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.392.5.end:
+    func.assert..392.5.end:
+;   [prog.baz:392:12] free scratch register r15
+;   [prog.baz:393:5] assert(arrays_equal( worlds[0].locations, worlds[1].locations, array_length(worlds[0].locations) ))
+;   [prog.baz:393:12] allocate scratch register -> r15
+;   [prog.baz:393:12] r15b = arrays_equal( worlds[0].locations, worlds[1].locations, array_length(worlds[0].locations) )
+;   [prog.baz:393:12] = expression
+;   [prog.baz:393:12] arrays_equal( worlds[0].locations, worlds[1].locations, array_length(worlds[0].locations) )
+;   [prog.baz:394:14] worlds[0].locations
+;   [prog.baz:395:14] worlds[1].locations
+;   [prog.baz:393:12] allocate named register rsi
+;   [prog.baz:393:12] allocate named register rdi
     lea rsi, [rbp + 368]
     lea rdi, [rbp + 432]
-;   [prog.baz:392:12] allocate named register rcx
+;   [prog.baz:393:12] allocate named register rcx
     mov rcx, 8
     repe cmpsq
     sete r15b
-;   [prog.baz:392:12] free named register rcx
-;   [prog.baz:392:12] free named register rdi
-;   [prog.baz:392:12] free named register rsi
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..392.5:
-;       [prog.baz:392:5] bind ok -> r15b
-        if.38.24.392.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.392.5:
-        je if.38.24.392.5.end
-        if.38.24.392.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+;   [prog.baz:393:12] free named register rcx
+;   [prog.baz:393:12] free named register rdi
+;   [prog.baz:393:12] free named register rsi
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..393.5:
+;       [prog.baz:393:5] bind ok -> r15b
+        if.39.24.393.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.393.5:
+        je if.39.24.393.5.end
+        if.39.24.393.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.392.5.end:
-    func.assert..392.5.end:
-;   [prog.baz:392:12] free scratch register r15
-;   [prog.baz:398:5] var arr2 = []{ -1, 2 }
-;   [prog.baz:398:9] arr2: i64[2] (16 B @ [rbp + 880])
-;   [prog.baz:398:9] arr2 = []{ -1, 2 }
-;   [prog.baz:398:18] size <= 16 B, use immediates
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.393.5.end:
+    func.assert..393.5.end:
+;   [prog.baz:393:12] free scratch register r15
+;   [prog.baz:399:5] var arr2 = []{ -1, 2 }
+;   [prog.baz:399:9] arr2: i64[2] (16 B @ [rbp + 880])
+;   [prog.baz:399:9] arr2 = []{ -1, 2 }
+;   [prog.baz:399:18] size <= 16 B, use immediates
     mov qword [rbp + 880], -1
     mov qword [rbp + 888], 2
-;   [prog.baz:399:5] assert(array_length(arr2) == 2)
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..399.5:
-;       [prog.baz:399:5] bind ok -> 1
-        if.38.24.399.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.399.5:
-;       [prog.baz:38:31] const eval to false
-        if.38.24.399.5.end:
-    func.assert..399.5.end:
-;   [prog.baz:400:5] assert(arr2[0] == -1)
-;   [prog.baz:400:12] allocate scratch register -> r15
-;   [prog.baz:400:12] ? arr2[0] == -1
-    cmp.400.12:
+;   [prog.baz:400:5] assert(array_length(arr2) == 2)
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..400.5:
+;       [prog.baz:400:5] bind ok -> 1
+        if.39.24.400.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.400.5:
+;       [prog.baz:39:31] const eval to false
+        if.39.24.400.5.end:
+    func.assert..400.5.end:
+;   [prog.baz:401:5] assert(arr2[0] == -1)
+;   [prog.baz:401:12] allocate scratch register -> r15
+;   [prog.baz:401:12] ? arr2[0] == -1
+    cmp.401.12:
     cmp qword [rbp + 880], -1
     sete r15b
-    bool.400.12.end:
-;   [prog.baz:38:6] assert(ok bool)
-    func.assert..400.5:
-;       [prog.baz:400:5] bind ok -> r15b
-        if.38.24.400.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.400.5:
-        je if.38.24.400.5.end
-        if.38.24.400.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
-            mov rdi, 1
-            jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.400.5.end:
-    func.assert..400.5.end:
-;   [prog.baz:400:12] free scratch register r15
-;   [prog.baz:401:5] assert(arr2[1] == 2)
-;   [prog.baz:401:12] allocate scratch register -> r15
-;   [prog.baz:401:12] ? arr2[1] == 2
-    cmp.401.12:
-    cmp qword [rbp + 888], 2
-    sete r15b
     bool.401.12.end:
-;   [prog.baz:38:6] assert(ok bool)
+;   [prog.baz:39:6] assert(ok bool)
     func.assert..401.5:
 ;       [prog.baz:401:5] bind ok -> r15b
-        if.38.24.401.5:
-;       [prog.baz:38:27] ? shorthand: not ok
-        cmp.38.27.401.5:
-        je if.38.24.401.5.end
-        if.38.24.401.5.code:
-;           [prog.baz:38:34] exit(1)
-;           [prog.baz:38:34] allocate named register rdi
-;           [prog.baz:38:39] rdi = 1
-;           [prog.baz:38:39] src: folded constant '1'
+        if.39.24.401.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.401.5:
+        je if.39.24.401.5.end
+        if.39.24.401.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
             mov rdi, 1
             jmp baz_exit
-;           [prog.baz:38:34] free named register rdi
-        if.38.24.401.5.end:
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.401.5.end:
     func.assert..401.5.end:
 ;   [prog.baz:401:12] free scratch register r15
-;   [prog.baz:403:5] var counter = 0
-;   [prog.baz:403:9] counter: i64 (8 B @ [rbp + 896])
-;   [prog.baz:403:9] counter = 0
-;   [prog.baz:403:19] counter = 0
-;   [prog.baz:403:19] src: folded constant '0'
+;   [prog.baz:402:5] assert(arr2[1] == 2)
+;   [prog.baz:402:12] allocate scratch register -> r15
+;   [prog.baz:402:12] ? arr2[1] == 2
+    cmp.402.12:
+    cmp qword [rbp + 888], 2
+    sete r15b
+    bool.402.12.end:
+;   [prog.baz:39:6] assert(ok bool)
+    func.assert..402.5:
+;       [prog.baz:402:5] bind ok -> r15b
+        if.39.24.402.5:
+;       [prog.baz:39:27] ? shorthand: not ok
+        cmp.39.27.402.5:
+        je if.39.24.402.5.end
+        if.39.24.402.5.code:
+;           [prog.baz:39:34] exit(1)
+;           [prog.baz:39:34] allocate named register rdi
+;           [prog.baz:39:39] rdi = 1
+;           [prog.baz:39:39] src: folded constant '1'
+            mov rdi, 1
+            jmp baz_exit
+;           [prog.baz:39:34] free named register rdi
+        if.39.24.402.5.end:
+    func.assert..402.5.end:
+;   [prog.baz:402:12] free scratch register r15
+;   [prog.baz:404:5] var counter = 0
+;   [prog.baz:404:9] counter: i64 (8 B @ [rbp + 896])
+;   [prog.baz:404:9] counter = 0
+;   [prog.baz:404:19] counter = 0
+;   [prog.baz:404:19] src: folded constant '0'
     mov qword [rbp + 896], 0
-;   [prog.baz:404:5] var nm = str
-;   [prog.baz:404:9] nm: str (128 B @ [rbp + 904])
-;   [prog.baz:404:9] nm = str
-;   [prog.baz:404:14] zero remaining fields and padding: 128 B
-;   [prog.baz:404:14] allocate named register rax
-;   [prog.baz:404:14] allocate named register rdi
-;   [prog.baz:404:14] allocate named register rcx
+;   [prog.baz:405:5] var nm = str
+;   [prog.baz:405:9] nm: str (128 B @ [rbp + 904])
+;   [prog.baz:405:9] nm = str
+;   [prog.baz:405:14] zero remaining fields and padding: 128 B
+;   [prog.baz:405:14] allocate named register rax
     xor al, al
+;   [prog.baz:405:14] allocate named register rdi
     lea rdi, [rbp + 904]
+;   [prog.baz:405:14] allocate named register rcx
     mov rcx, 128
     rep stosb
-;   [prog.baz:404:14] free named register rcx
-;   [prog.baz:404:14] free named register rdi
-;   [prog.baz:404:14] free named register rax
-;   [prog.baz:405:5] print(hello)
-;   [prog.baz:41:6] print(str i8[])
-    func.print..405.5:
-;       [prog.baz:405:5] bind str -> hello
-;       [prog.baz:42:5] write(1, str)
-;       [prog.baz:42:5] allocate named register rdi
-;       [prog.baz:42:5] allocate named register rsi
-;       [prog.baz:42:5] allocate named register rdx
-;       [prog.baz:42:11] rdi = 1
-;       [prog.baz:42:11] src: folded constant '1'
+;   [prog.baz:405:14] free named register rcx
+;   [prog.baz:405:14] free named register rdi
+;   [prog.baz:405:14] free named register rax
+;   [prog.baz:406:5] print(hello)
+;   [prog.baz:42:6] print(str i8[])
+    func.print..406.5:
+;       [prog.baz:406:5] bind str -> hello (address: rbp - 384)
+;       [prog.baz:43:5] write(1, str)
+;       [prog.baz:43:5] allocate named register rdi
+;       [prog.baz:43:5] allocate named register rsi
+;       [prog.baz:43:5] allocate named register rdx
+;       [prog.baz:43:11] rdi = 1
+;       [prog.baz:43:11] src: folded constant '1'
         mov rdi, 1
         lea rsi, [rbp - 384]
         mov rdx, 21
-;       [prog.baz:42:5] allocate named register rax
+;       [prog.baz:43:5] allocate named register rax
         call baz_write
-;       [prog.baz:42:5] free named register rax
-;       [prog.baz:42:5] free named register rdx
-;       [prog.baz:42:5] free named register rsi
-;       [prog.baz:42:5] free named register rdi
-    func.print..405.5.end:
-;   [prog.baz:406:5] loop
-    loop.406.5:
-;       [prog.baz:407:9] counter = counter + 1
-;       [prog.baz:407:19] kept the first of two versions of 2 and 4 instructions, the smaller
-;       [prog.baz:407:19] counter
-;       [prog.baz:407:29] counter + 1
-;       [prog.baz:407:29] src: folded constant '+ 1'
+;       [prog.baz:43:5] free named register rax
+;       [prog.baz:43:5] free named register rdx
+;       [prog.baz:43:5] free named register rsi
+;       [prog.baz:43:5] free named register rdi
+    func.print..406.5.end:
+;   [prog.baz:407:5] loop
+    loop.407.5:
+;       [prog.baz:408:9] counter = counter + 1
+;       [prog.baz:408:19] kept the first of two versions of 2 and 4 instructions, the smaller
+;       [prog.baz:408:19] counter
+;       [prog.baz:408:29] counter + 1
+;       [prog.baz:408:29] src: folded constant '+ 1'
         inc qword [rbp + 896]
-        jo baz_overflow_line_407
-;       [prog.baz:408:9] print_num(counter)
-;       [prog.baz:408:9] frame capacity check begin
-;       [prog.baz:408:9] callee storage starts after the caller's storage (rbp + 1032)
-;       [prog.baz:408:9] allocate scratch register -> r15
+        jo baz_overflow_line_408
+;       [prog.baz:409:9] print_num(counter)
+;       [prog.baz:409:9] frame capacity check begin
+;       [prog.baz:409:9] callee storage starts after the caller's storage (rbp + 1032)
+;       [prog.baz:409:9] allocate scratch register -> r15
         mov r15, strict qword vars.end - size.func.print_num - 1032
         cmp r15, rbp
         jl baz_frame_overflow
-;       [prog.baz:408:9] frame capacity check end
-;       [prog.baz:408:9] free scratch register r15
-;       [prog.baz:408:9] address of argument 'counter' to parameter 'num'
-;       [prog.baz:408:9] allocate scratch register -> r15
+;       [prog.baz:409:9] frame capacity check end
+;       [prog.baz:409:9] free scratch register r15
+;       [prog.baz:409:9] address of argument 'counter' to parameter 'num'
+;       [prog.baz:409:9] allocate scratch register -> r15
         lea r15, [rbp + 896]
         mov qword [rbp + 1032], r15
-;       [prog.baz:408:9] free scratch register r15
-;       [prog.baz:408:9] set function frame base
+;       [prog.baz:409:9] free scratch register r15
+;       [prog.baz:409:9] set function frame base
         lea rbx, [rbp + 1032]
         call func.print_num
-;       [prog.baz:409:9] print(colon)
-;       [prog.baz:41:6] print(str i8[])
-        func.print..409.9:
-;           [prog.baz:409:9] bind str -> colon
-;           [prog.baz:42:5] write(1, str)
-;           [prog.baz:42:5] allocate named register rdi
-;           [prog.baz:42:5] allocate named register rsi
-;           [prog.baz:42:5] allocate named register rdx
-;           [prog.baz:42:11] rdi = 1
-;           [prog.baz:42:11] src: folded constant '1'
+;       [prog.baz:410:9] print(colon)
+;       [prog.baz:42:6] print(str i8[])
+        func.print..410.9:
+;           [prog.baz:410:9] bind str -> colon (address: rbp - 323)
+;           [prog.baz:43:5] write(1, str)
+;           [prog.baz:43:5] allocate named register rdi
+;           [prog.baz:43:5] allocate named register rsi
+;           [prog.baz:43:5] allocate named register rdx
+;           [prog.baz:43:11] rdi = 1
+;           [prog.baz:43:11] src: folded constant '1'
             mov rdi, 1
             lea rsi, [rbp - 323]
             mov rdx, 2
-;           [prog.baz:42:5] allocate named register rax
+;           [prog.baz:43:5] allocate named register rax
             call baz_write
-;           [prog.baz:42:5] free named register rax
-;           [prog.baz:42:5] free named register rdx
-;           [prog.baz:42:5] free named register rsi
-;           [prog.baz:42:5] free named register rdi
-        func.print..409.9.end:
-;       [prog.baz:410:9] print(prompt1)
-;       [prog.baz:41:6] print(str i8[])
-        func.print..410.9:
-;           [prog.baz:410:9] bind str -> prompt1
-;           [prog.baz:42:5] write(1, str)
-;           [prog.baz:42:5] allocate named register rdi
-;           [prog.baz:42:5] allocate named register rsi
-;           [prog.baz:42:5] allocate named register rdx
-;           [prog.baz:42:11] rdi = 1
-;           [prog.baz:42:11] src: folded constant '1'
+;           [prog.baz:43:5] free named register rax
+;           [prog.baz:43:5] free named register rdx
+;           [prog.baz:43:5] free named register rsi
+;           [prog.baz:43:5] free named register rdi
+        func.print..410.9.end:
+;       [prog.baz:411:9] print(prompt1)
+;       [prog.baz:42:6] print(str i8[])
+        func.print..411.9:
+;           [prog.baz:411:9] bind str -> prompt1 (address: rbp - 363)
+;           [prog.baz:43:5] write(1, str)
+;           [prog.baz:43:5] allocate named register rdi
+;           [prog.baz:43:5] allocate named register rsi
+;           [prog.baz:43:5] allocate named register rdx
+;           [prog.baz:43:11] rdi = 1
+;           [prog.baz:43:11] src: folded constant '1'
             mov rdi, 1
             lea rsi, [rbp - 363]
             mov rdx, 12
-;           [prog.baz:42:5] allocate named register rax
+;           [prog.baz:43:5] allocate named register rax
             call baz_write
-;           [prog.baz:42:5] free named register rax
-;           [prog.baz:42:5] free named register rdx
-;           [prog.baz:42:5] free named register rsi
-;           [prog.baz:42:5] free named register rdi
-        func.print..410.9.end:
-;       [prog.baz:411:12] nm.input()
-;       [prog.baz:88:10] mut str.input()
-        func.str.input..411.12:
-;           [prog.baz:411:12] bind self -> nm
-;           [prog.baz:89:5] var nbytes = read(0, self.data)
-;           [prog.baz:89:9] nbytes: i64 (8 B @ [rbp + 1032])
-;           [prog.baz:89:9] nbytes = read(0, self.data)
-;           [prog.baz:89:18] nbytes = read(0, self.data)
-;           [prog.baz:89:18] = expression
-;           [prog.baz:89:18] read(0, self.data)
-;           [prog.baz:89:18] allocate named register rdi
-;           [prog.baz:89:18] allocate named register rsi
-;           [prog.baz:89:18] allocate named register rdx
-;           [prog.baz:89:23] rdi = 0
-;           [prog.baz:89:23] src: folded constant '0'
+;           [prog.baz:43:5] free named register rax
+;           [prog.baz:43:5] free named register rdx
+;           [prog.baz:43:5] free named register rsi
+;           [prog.baz:43:5] free named register rdi
+        func.print..411.9.end:
+;       [prog.baz:412:12] nm.input()
+;       [prog.baz:89:10] mut str.input()
+        func.str.input..412.12:
+;           [prog.baz:412:12] bind self -> nm (address: rbp + 904)
+;           [prog.baz:90:5] var nbytes = read(0, self.data)
+;           [prog.baz:90:9] nbytes: i64 (8 B @ [rbp + 1032])
+;           [prog.baz:90:9] nbytes = read(0, self.data)
+;           [prog.baz:90:18] nbytes = read(0, self.data)
+;           [prog.baz:90:18] = expression
+;           [prog.baz:90:18] read(0, self.data)
+;           [prog.baz:90:18] allocate named register rdi
+;           [prog.baz:90:18] allocate named register rsi
+;           [prog.baz:90:18] allocate named register rdx
+;           [prog.baz:90:23] rdi = 0
+;           [prog.baz:90:23] src: folded constant '0'
             xor edi, edi
             lea rsi, [rbp + 905]
             mov rdx, 127
-;           [prog.baz:89:18] allocate named register rax
+;           [prog.baz:90:18] allocate named register rax
             call baz_read
             mov qword [rbp + 1032], rax
-;           [prog.baz:89:18] free named register rax
-;           [prog.baz:89:18] free named register rdx
-;           [prog.baz:89:18] free named register rsi
-;           [prog.baz:89:18] free named register rdi
-;           [prog.baz:92:5] self.len = i8(nbytes - 1)
-;           [prog.baz:92:16] self.len = i8(nbytes - 1)
-;           [prog.baz:92:16] = expression
-;           [prog.baz:92:19] kept the first of two versions of 3 and 3 instructions, the first of equal sizes
-;           [prog.baz:92:19] nbytes
-;           [prog.baz:92:19] allocate scratch register -> r15
+;           [prog.baz:90:18] free named register rax
+;           [prog.baz:90:18] free named register rdx
+;           [prog.baz:90:18] free named register rsi
+;           [prog.baz:90:18] free named register rdi
+;           [prog.baz:93:5] self.len = i8(nbytes - 1)
+;           [prog.baz:93:16] self.len = i8(nbytes - 1)
+;           [prog.baz:93:16] = expression
+;           [prog.baz:93:19] kept the first of two versions of 3 and 3 instructions, the first of equal sizes
+;           [prog.baz:93:19] nbytes
+;           [prog.baz:93:19] allocate scratch register -> r15
             mov r15b, byte [rbp + 1032]
             mov byte [rbp + 904], r15b
-;           [prog.baz:92:19] free scratch register r15
-;           [prog.baz:92:19] self.len - 1
-;           [prog.baz:92:19] src: folded constant '- 1'
+;           [prog.baz:93:19] free scratch register r15
+;           [prog.baz:93:19] self.len - 1
+;           [prog.baz:93:19] src: folded constant '- 1'
             dec byte [rbp + 904]
-        func.str.input..411.12.end:
-        if.413.9:
-;       [prog.baz:413:12] ? nm.len <= 0
-        cmp.413.12:
+        func.str.input..412.12.end:
+        if.414.9:
+;       [prog.baz:414:12] ? nm.len <= 0
+        cmp.414.12:
         cmp byte [rbp + 904], 0
-        jle loop.406.5.end
-        if.413.9.code:
-;           [prog.baz:414:13] break
-        if.413.9.1:
-;       [prog.baz:415:19] ? nm.len <= 4
-        cmp.415.19:
+        jle loop.407.5.end
+        if.414.9.code:
+;           [prog.baz:415:13] break
+        if.414.9.1:
+;       [prog.baz:416:19] ? nm.len <= 4
+        cmp.416.19:
         cmp byte [rbp + 904], 4
-        jg if.413.9.else
-        if.413.9.1.code:
-;           [prog.baz:416:13] print(prompt2)
-;           [prog.baz:41:6] print(str i8[])
-            func.print..416.13:
-;               [prog.baz:416:13] bind str -> prompt2
-;               [prog.baz:42:5] write(1, str)
-;               [prog.baz:42:5] allocate named register rdi
-;               [prog.baz:42:5] allocate named register rsi
-;               [prog.baz:42:5] allocate named register rdx
-;               [prog.baz:42:11] rdi = 1
-;               [prog.baz:42:11] src: folded constant '1'
+        jg if.414.9.else
+        if.414.9.1.code:
+;           [prog.baz:417:13] print(prompt2)
+;           [prog.baz:42:6] print(str i8[])
+            func.print..417.13:
+;               [prog.baz:417:13] bind str -> prompt2 (address: rbp - 351)
+;               [prog.baz:43:5] write(1, str)
+;               [prog.baz:43:5] allocate named register rdi
+;               [prog.baz:43:5] allocate named register rsi
+;               [prog.baz:43:5] allocate named register rdx
+;               [prog.baz:43:11] rdi = 1
+;               [prog.baz:43:11] src: folded constant '1'
                 mov rdi, 1
                 lea rsi, [rbp - 351]
                 mov rdx, 20
-;               [prog.baz:42:5] allocate named register rax
+;               [prog.baz:43:5] allocate named register rax
                 call baz_write
-;               [prog.baz:42:5] free named register rax
-;               [prog.baz:42:5] free named register rdx
-;               [prog.baz:42:5] free named register rsi
-;               [prog.baz:42:5] free named register rdi
-            func.print..416.13.end:
-;           [prog.baz:417:13] continue
-            jmp loop.406.5
-        if.413.9.else:
-;           [prog.baz:419:13] greet(nm)
-;           [prog.baz:99:6] greet(name str)
-            func.greet..419.13:
-;               [prog.baz:419:13] bind name -> nm
-;               [prog.baz:100:5] print(prompt3)
-;               [prog.baz:41:6] print(str i8[])
-                func.print..100.5.419.13:
-;                   [prog.baz:100:5] bind str -> prompt3
-;                   [prog.baz:42:5] write(1, str)
-;                   [prog.baz:42:5] allocate named register rdi
-;                   [prog.baz:42:5] allocate named register rsi
-;                   [prog.baz:42:5] allocate named register rdx
-;                   [prog.baz:42:11] rdi = 1
-;                   [prog.baz:42:11] src: folded constant '1'
+;               [prog.baz:43:5] free named register rax
+;               [prog.baz:43:5] free named register rdx
+;               [prog.baz:43:5] free named register rsi
+;               [prog.baz:43:5] free named register rdi
+            func.print..417.13.end:
+;           [prog.baz:418:13] continue
+            jmp loop.407.5
+        if.414.9.else:
+;           [prog.baz:420:13] greet(nm)
+;           [prog.baz:100:6] greet(name str)
+            func.greet..420.13:
+;               [prog.baz:420:13] bind name -> nm (address: rbp + 904)
+;               [prog.baz:101:5] print(prompt3)
+;               [prog.baz:42:6] print(str i8[])
+                func.print..101.5.420.13:
+;                   [prog.baz:101:5] bind str -> prompt3 (address: rbp - 331)
+;                   [prog.baz:43:5] write(1, str)
+;                   [prog.baz:43:5] allocate named register rdi
+;                   [prog.baz:43:5] allocate named register rsi
+;                   [prog.baz:43:5] allocate named register rdx
+;                   [prog.baz:43:11] rdi = 1
+;                   [prog.baz:43:11] src: folded constant '1'
                     mov rdi, 1
                     lea rsi, [rbp - 331]
                     mov rdx, 6
-;                   [prog.baz:42:5] allocate named register rax
+;                   [prog.baz:43:5] allocate named register rax
                     call baz_write
-;                   [prog.baz:42:5] free named register rax
-;                   [prog.baz:42:5] free named register rdx
-;                   [prog.baz:42:5] free named register rsi
-;                   [prog.baz:42:5] free named register rdi
-                func.print..100.5.419.13.end:
-;               [prog.baz:101:10] name.print()
-;               [prog.baz:95:6] str.print()
-                func.str.print..101.10.419.13:
-;                   [prog.baz:101:10] bind self -> name
-;                   [prog.baz:96:5] write(1, self.data, self.len)
-;                   [prog.baz:96:5] allocate named register rdi
-;                   [prog.baz:96:5] allocate named register rsi
-;                   [prog.baz:96:5] allocate named register rdx
-;                   [prog.baz:96:11] rdi = 1
-;                   [prog.baz:96:11] src: folded constant '1'
+;                   [prog.baz:43:5] free named register rax
+;                   [prog.baz:43:5] free named register rdx
+;                   [prog.baz:43:5] free named register rsi
+;                   [prog.baz:43:5] free named register rdi
+                func.print..101.5.420.13.end:
+;               [prog.baz:102:10] name.print()
+;               [prog.baz:96:6] str.print()
+                func.str.print..102.10.420.13:
+;                   [prog.baz:102:10] bind self -> name (address: rbp + 904)
+;                   [prog.baz:97:5] write(1, self.data, self.len)
+;                   [prog.baz:97:5] allocate named register rdi
+;                   [prog.baz:97:5] allocate named register rsi
+;                   [prog.baz:97:5] allocate named register rdx
+;                   [prog.baz:97:11] rdi = 1
+;                   [prog.baz:97:11] src: folded constant '1'
                     mov rdi, 1
                     lea rsi, [rbp + 905]
-;                   [prog.baz:96:25] self.len
+;                   [prog.baz:97:25] self.len
                     movsx rdx, byte [rbp + 904]
-;                   [prog.baz:96:25] bounds check begin
-;                   [prog.baz:96:25] lower bound
-;                   [prog.baz:96:25] rdx lower bound covered by the unsigned upper bound
-;                   [prog.baz:96:25] upper bound
+;                   [prog.baz:97:25] bounds check begin
+;                   [prog.baz:97:25] lower bound
+;                   [prog.baz:97:25] rdx lower bound covered by the unsigned upper bound
+;                   [prog.baz:97:25] upper bound
                     cmp rdx, 127
-                    ja baz_bounds_line_96
-;                   [prog.baz:96:25] bounds check end
-;                   [prog.baz:96:5] allocate named register rax
+                    ja baz_bounds_line_97
+;                   [prog.baz:97:25] bounds check end
+;                   [prog.baz:97:5] allocate named register rax
                     call baz_write
-;                   [prog.baz:96:5] free named register rax
-;                   [prog.baz:96:5] free named register rdx
-;                   [prog.baz:96:5] free named register rsi
-;                   [prog.baz:96:5] free named register rdi
-                func.str.print..101.10.419.13.end:
-;               [prog.baz:102:5] print(dot)
-;               [prog.baz:41:6] print(str i8[])
-                func.print..102.5.419.13:
-;                   [prog.baz:102:5] bind str -> dot
-;                   [prog.baz:42:5] write(1, str)
-;                   [prog.baz:42:5] allocate named register rdi
-;                   [prog.baz:42:5] allocate named register rsi
-;                   [prog.baz:42:5] allocate named register rdx
-;                   [prog.baz:42:11] rdi = 1
-;                   [prog.baz:42:11] src: folded constant '1'
+;                   [prog.baz:97:5] free named register rax
+;                   [prog.baz:97:5] free named register rdx
+;                   [prog.baz:97:5] free named register rsi
+;                   [prog.baz:97:5] free named register rdi
+                func.str.print..102.10.420.13.end:
+;               [prog.baz:103:5] print(dot)
+;               [prog.baz:42:6] print(str i8[])
+                func.print..103.5.420.13:
+;                   [prog.baz:103:5] bind str -> dot (address: rbp - 325)
+;                   [prog.baz:43:5] write(1, str)
+;                   [prog.baz:43:5] allocate named register rdi
+;                   [prog.baz:43:5] allocate named register rsi
+;                   [prog.baz:43:5] allocate named register rdx
+;                   [prog.baz:43:11] rdi = 1
+;                   [prog.baz:43:11] src: folded constant '1'
                     mov rdi, 1
                     lea rsi, [rbp - 325]
                     mov rdx, 1
-;                   [prog.baz:42:5] allocate named register rax
+;                   [prog.baz:43:5] allocate named register rax
                     call baz_write
-;                   [prog.baz:42:5] free named register rax
-;                   [prog.baz:42:5] free named register rdx
-;                   [prog.baz:42:5] free named register rsi
-;                   [prog.baz:42:5] free named register rdi
-                func.print..102.5.419.13.end:
-;               [prog.baz:103:5] print(nl)
-;               [prog.baz:41:6] print(str i8[])
-                func.print..103.5.419.13:
-;                   [prog.baz:103:5] bind str -> nl
-;                   [prog.baz:42:5] write(1, str)
-;                   [prog.baz:42:5] allocate named register rdi
-;                   [prog.baz:42:5] allocate named register rsi
-;                   [prog.baz:42:5] allocate named register rdx
-;                   [prog.baz:42:11] rdi = 1
-;                   [prog.baz:42:11] src: folded constant '1'
+;                   [prog.baz:43:5] free named register rax
+;                   [prog.baz:43:5] free named register rdx
+;                   [prog.baz:43:5] free named register rsi
+;                   [prog.baz:43:5] free named register rdi
+                func.print..103.5.420.13.end:
+;               [prog.baz:104:5] print(nl)
+;               [prog.baz:42:6] print(str i8[])
+                func.print..104.5.420.13:
+;                   [prog.baz:104:5] bind str -> nl (address: rbp - 324)
+;                   [prog.baz:43:5] write(1, str)
+;                   [prog.baz:43:5] allocate named register rdi
+;                   [prog.baz:43:5] allocate named register rsi
+;                   [prog.baz:43:5] allocate named register rdx
+;                   [prog.baz:43:11] rdi = 1
+;                   [prog.baz:43:11] src: folded constant '1'
                     mov rdi, 1
                     lea rsi, [rbp - 324]
                     mov rdx, 1
-;                   [prog.baz:42:5] allocate named register rax
+;                   [prog.baz:43:5] allocate named register rax
                     call baz_write
-;                   [prog.baz:42:5] free named register rax
-;                   [prog.baz:42:5] free named register rdx
-;                   [prog.baz:42:5] free named register rsi
-;                   [prog.baz:42:5] free named register rdi
-                func.print..103.5.419.13.end:
-;               [prog.baz:104:5] names = names + 1
-;               [prog.baz:104:13] kept the first of two versions of 2 and 4 instructions, the smaller
-;               [prog.baz:104:13] names
-;               [prog.baz:104:21] names + 1
-;               [prog.baz:104:21] src: folded constant '+ 1'
+;                   [prog.baz:43:5] free named register rax
+;                   [prog.baz:43:5] free named register rdx
+;                   [prog.baz:43:5] free named register rsi
+;                   [prog.baz:43:5] free named register rdi
+                func.print..104.5.420.13.end:
+;               [prog.baz:105:5] names = names + 1
+;               [prog.baz:105:13] kept the first of two versions of 2 and 4 instructions, the smaller
+;               [prog.baz:105:13] names
+;               [prog.baz:105:21] names + 1
+;               [prog.baz:105:21] src: folded constant '+ 1'
                 inc qword [rbp - 16]
-                jo baz_overflow_line_104
-            func.greet..419.13.end:
-        if.413.9.end:
-    jmp loop.406.5
-    loop.406.5.end:
-;   [prog.baz:423:5] print(greeted)
-;   [prog.baz:41:6] print(str i8[])
-    func.print..423.5:
-;       [prog.baz:423:5] bind str -> greeted
-;       [prog.baz:42:5] write(1, str)
-;       [prog.baz:42:5] allocate named register rdi
-;       [prog.baz:42:5] allocate named register rsi
-;       [prog.baz:42:5] allocate named register rdx
-;       [prog.baz:42:11] rdi = 1
-;       [prog.baz:42:11] src: folded constant '1'
+                jo baz_overflow_line_105
+            func.greet..420.13.end:
+        if.414.9.end:
+    jmp loop.407.5
+    loop.407.5.end:
+;   [prog.baz:424:5] print(greeted)
+;   [prog.baz:42:6] print(str i8[])
+    func.print..424.5:
+;       [prog.baz:424:5] bind str -> greeted (address: rbp - 32)
+;       [prog.baz:43:5] write(1, str)
+;       [prog.baz:43:5] allocate named register rdi
+;       [prog.baz:43:5] allocate named register rsi
+;       [prog.baz:43:5] allocate named register rdx
+;       [prog.baz:43:11] rdi = 1
+;       [prog.baz:43:11] src: folded constant '1'
         mov rdi, 1
         lea rsi, [rbp - 32]
         mov rdx, 15
-;       [prog.baz:42:5] allocate named register rax
+;       [prog.baz:43:5] allocate named register rax
         call baz_write
-;       [prog.baz:42:5] free named register rax
-;       [prog.baz:42:5] free named register rdx
-;       [prog.baz:42:5] free named register rsi
-;       [prog.baz:42:5] free named register rdi
-    func.print..423.5.end:
-;   [prog.baz:424:5] print_num(names)
-;   [prog.baz:424:5] frame capacity check begin
-;   [prog.baz:424:5] callee storage starts after the caller's storage (rbp + 1032)
-;   [prog.baz:424:5] allocate scratch register -> r15
+;       [prog.baz:43:5] free named register rax
+;       [prog.baz:43:5] free named register rdx
+;       [prog.baz:43:5] free named register rsi
+;       [prog.baz:43:5] free named register rdi
+    func.print..424.5.end:
+;   [prog.baz:425:5] print_num(names)
+;   [prog.baz:425:5] frame capacity check begin
+;   [prog.baz:425:5] callee storage starts after the caller's storage (rbp + 1032)
+;   [prog.baz:425:5] allocate scratch register -> r15
     mov r15, strict qword vars.end - size.func.print_num - 1032
     cmp r15, rbp
     jl baz_frame_overflow
-;   [prog.baz:424:5] frame capacity check end
-;   [prog.baz:424:5] free scratch register r15
-;   [prog.baz:424:5] address of argument 'names' to parameter 'num'
-;   [prog.baz:424:5] allocate scratch register -> r15
+;   [prog.baz:425:5] frame capacity check end
+;   [prog.baz:425:5] free scratch register r15
+;   [prog.baz:425:5] address of argument 'names' to parameter 'num'
+;   [prog.baz:425:5] allocate scratch register -> r15
     lea r15, [rbp - 16]
     mov qword [rbp + 1032], r15
-;   [prog.baz:424:5] free scratch register r15
-;   [prog.baz:424:5] set function frame base
+;   [prog.baz:425:5] free scratch register r15
+;   [prog.baz:425:5] set function frame base
     lea rbx, [rbp + 1032]
     call func.print_num
-;   [prog.baz:425:5] print(nl)
-;   [prog.baz:41:6] print(str i8[])
-    func.print..425.5:
-;       [prog.baz:425:5] bind str -> nl
-;       [prog.baz:42:5] write(1, str)
-;       [prog.baz:42:5] allocate named register rdi
-;       [prog.baz:42:5] allocate named register rsi
-;       [prog.baz:42:5] allocate named register rdx
-;       [prog.baz:42:11] rdi = 1
-;       [prog.baz:42:11] src: folded constant '1'
+;   [prog.baz:426:5] print(nl)
+;   [prog.baz:42:6] print(str i8[])
+    func.print..426.5:
+;       [prog.baz:426:5] bind str -> nl (address: rbp - 324)
+;       [prog.baz:43:5] write(1, str)
+;       [prog.baz:43:5] allocate named register rdi
+;       [prog.baz:43:5] allocate named register rsi
+;       [prog.baz:43:5] allocate named register rdx
+;       [prog.baz:43:11] rdi = 1
+;       [prog.baz:43:11] src: folded constant '1'
         mov rdi, 1
         lea rsi, [rbp - 324]
         mov rdx, 1
-;       [prog.baz:42:5] allocate named register rax
+;       [prog.baz:43:5] allocate named register rax
         call baz_write
-;       [prog.baz:42:5] free named register rax
-;       [prog.baz:42:5] free named register rdx
-;       [prog.baz:42:5] free named register rsi
-;       [prog.baz:42:5] free named register rdi
-    func.print..425.5.end:
-;   [prog.baz:427:5] var bye = "bye from baz\n"
-;   [prog.baz:427:9] bye: i8[13] (13 B @ [rbp + 1032])
-;   [prog.baz:427:9] bye = "bye from baz\n"
-;   [prog.baz:427:15] size <= 16 B, use immediates
+;       [prog.baz:43:5] free named register rax
+;       [prog.baz:43:5] free named register rdx
+;       [prog.baz:43:5] free named register rsi
+;       [prog.baz:43:5] free named register rdi
+    func.print..426.5.end:
+;   [prog.baz:428:5] var bye = "bye from baz\n"
+;   [prog.baz:428:9] bye: i8[13] (13 B @ [rbp + 1032])
+;   [prog.baz:428:9] bye = "bye from baz\n"
+;   [prog.baz:428:15] size <= 16 B, use immediates
     mov dword [rbp + 1032], 543521122
     mov dword [rbp + 1036], 1836020326
     mov dword [rbp + 1040], 2053202464
     mov byte [rbp + 1044], 10
-;   [prog.baz:428:5] write(1, bye, 3)
-;   [prog.baz:428:5] allocate named register rdi
-;   [prog.baz:428:5] allocate named register rsi
-;   [prog.baz:428:5] allocate named register rdx
-;   [prog.baz:428:11] rdi = 1
-;   [prog.baz:428:11] src: folded constant '1'
-    mov rdi, 1
-    lea rsi, [rbp + 1032]
-    mov rdx, 3
-;   [prog.baz:428:5] allocate named register rax
-    call baz_write
-;   [prog.baz:428:5] free named register rax
-;   [prog.baz:428:5] free named register rdx
-;   [prog.baz:428:5] free named register rsi
-;   [prog.baz:428:5] free named register rdi
-;   [prog.baz:429:5] write(1, bye, 1, array_length(bye) - 1)
+;   [prog.baz:429:5] write(1, bye, 3)
 ;   [prog.baz:429:5] allocate named register rdi
 ;   [prog.baz:429:5] allocate named register rsi
 ;   [prog.baz:429:5] allocate named register rdx
@@ -2771,357 +2756,372 @@ main:
 ;   [prog.baz:429:11] src: folded constant '1'
     mov rdi, 1
     lea rsi, [rbp + 1032]
-    mov rdx, 1
-    add rsi, 12
+    mov rdx, 3
 ;   [prog.baz:429:5] allocate named register rax
     call baz_write
 ;   [prog.baz:429:5] free named register rax
 ;   [prog.baz:429:5] free named register rdx
 ;   [prog.baz:429:5] free named register rsi
 ;   [prog.baz:429:5] free named register rdi
+;   [prog.baz:430:5] write(1, bye, 1, array_length(bye) - 1)
+;   [prog.baz:430:5] allocate named register rdi
+;   [prog.baz:430:5] allocate named register rsi
+;   [prog.baz:430:5] allocate named register rdx
+;   [prog.baz:430:11] rdi = 1
+;   [prog.baz:430:11] src: folded constant '1'
+    mov rdi, 1
+    lea rsi, [rbp + 1032]
+    mov rdx, 1
+    add rsi, 12
+;   [prog.baz:430:5] allocate named register rax
+    call baz_write
+;   [prog.baz:430:5] free named register rax
+;   [prog.baz:430:5] free named register rdx
+;   [prog.baz:430:5] free named register rsi
+;   [prog.baz:430:5] free named register rdi
     xor edi, edi
     jmp baz_exit
 ;
-; [prog.baz:176:15] noinline factorial(n) res
+; [prog.baz:177:15] noinline factorial(n) res
 func.factorial:
 ; allocate backend register rbx
-;   [prog.baz:176:28] res: i64 (address @ [rbx])
-;   [prog.baz:176:25] n: i64 (address @ [rbx + 8])
-;   [prog.baz:177:5] res = 1
-;   [prog.baz:177:5] allocate scratch register -> r15
+;   [prog.baz:177:28] res: i64 (address @ [rbx])
+;   [prog.baz:177:25] n: i64 (address @ [rbx + 8])
+;   [prog.baz:178:5] res = 1
+;   [prog.baz:178:5] allocate scratch register -> r15
     mov r15, qword [rbx]
-;   [prog.baz:177:11] res = 1
-;   [prog.baz:177:11] src: folded constant '1'
+;   [prog.baz:178:11] res = 1
+;   [prog.baz:178:11] src: folded constant '1'
     mov qword [r15], 1
-;   [prog.baz:177:5] free scratch register r15
-    if.178.5:
-;   [prog.baz:178:8] ? n <= 1
-    cmp.178.8:
-;   [prog.baz:178:8] allocate scratch register -> r15
+;   [prog.baz:178:5] free scratch register r15
+    if.179.5:
+;   [prog.baz:179:8] ? n <= 1
+    cmp.179.8:
+;   [prog.baz:179:8] allocate scratch register -> r15
     mov r15, qword [rbx + 8]
     cmp qword [r15], 1
-    jg if.178.5.end
-;   [prog.baz:178:8] free scratch register r15
-    if.178.5.code:
-;       [prog.baz:178:15] return
+    jg if.179.5.end
+;   [prog.baz:179:8] free scratch register r15
+    if.179.5.code:
+;       [prog.baz:179:15] return
         ret
-    if.178.5.end:
-;   [prog.baz:180:5] var m = n - 1
-;   [prog.baz:180:9] m: i64 (8 B @ [rbx + 16])
-;   [prog.baz:180:9] m = n - 1
-;   [prog.baz:180:13] kept the first of two versions of 5 and 5 instructions, the first of equal sizes
-;   [prog.baz:180:13] n
-;   [prog.baz:180:13] allocate scratch register -> r15
+    if.179.5.end:
+;   [prog.baz:181:5] var m = n - 1
+;   [prog.baz:181:9] m: i64 (8 B @ [rbx + 16])
+;   [prog.baz:181:9] m = n - 1
+;   [prog.baz:181:13] kept the first of two versions of 5 and 5 instructions, the first of equal sizes
+;   [prog.baz:181:13] n
+;   [prog.baz:181:13] allocate scratch register -> r15
     mov r15, qword [rbx + 8]
-;   [prog.baz:180:13] free scratch register r15
-;   [prog.baz:180:13] allocate scratch register -> r15
+;   [prog.baz:181:13] free scratch register r15
+;   [prog.baz:181:13] allocate scratch register -> r15
     mov r15, qword [r15]
     mov qword [rbx + 16], r15
-;   [prog.baz:180:13] free scratch register r15
-;   [prog.baz:180:17] m - 1
-;   [prog.baz:180:17] src: folded constant '- 1'
+;   [prog.baz:181:13] free scratch register r15
+;   [prog.baz:181:17] m - 1
+;   [prog.baz:181:17] src: folded constant '- 1'
     dec qword [rbx + 16]
-    jo baz_overflow_line_180
-;   [prog.baz:181:5] var partial = factorial(m)
-;   [prog.baz:181:9] partial: i64 (8 B @ [rbx + 24])
-;   [prog.baz:181:9] partial = factorial(m)
-;   [prog.baz:181:19] partial = factorial(m)
-;   [prog.baz:181:19] = expression
-;   [prog.baz:181:19] factorial(m)
-;   [prog.baz:181:19] frame capacity check begin
-;   [prog.baz:181:19] callee storage starts after the caller's storage (rbx + 32)
-;   [prog.baz:181:19] allocate scratch register -> r15
+    jo baz_overflow_line_181
+;   [prog.baz:182:5] var partial = factorial(m)
+;   [prog.baz:182:9] partial: i64 (8 B @ [rbx + 24])
+;   [prog.baz:182:9] partial = factorial(m)
+;   [prog.baz:182:19] partial = factorial(m)
+;   [prog.baz:182:19] = expression
+;   [prog.baz:182:19] factorial(m)
+;   [prog.baz:182:19] frame capacity check begin
+;   [prog.baz:182:19] callee storage starts after the caller's storage (rbx + 32)
+;   [prog.baz:182:19] allocate scratch register -> r15
     mov r15, strict qword vars.end - size.func.factorial - 32
     cmp r15, rbx
     jl baz_frame_overflow
-;   [prog.baz:181:19] frame capacity check end
-;   [prog.baz:181:19] free scratch register r15
-;   [prog.baz:181:19] result address in callee frame
-;   [prog.baz:181:19] allocate scratch register -> r15
+;   [prog.baz:182:19] frame capacity check end
+;   [prog.baz:182:19] free scratch register r15
+;   [prog.baz:182:19] result address in callee frame
+;   [prog.baz:182:19] allocate scratch register -> r15
     lea r15, [rbx + 24]
     mov qword [rbx + 32], r15
-;   [prog.baz:181:19] free scratch register r15
-;   [prog.baz:181:19] address of argument 'm' to parameter 'n'
-;   [prog.baz:181:19] allocate scratch register -> r15
+;   [prog.baz:182:19] free scratch register r15
+;   [prog.baz:182:19] address of argument 'm' to parameter 'n'
+;   [prog.baz:182:19] allocate scratch register -> r15
     lea r15, [rbx + 16]
     mov qword [rbx + 40], r15
-;   [prog.baz:181:19] free scratch register r15
-;   [prog.baz:181:19] before call: save allocated registers
+;   [prog.baz:182:19] free scratch register r15
+;   [prog.baz:182:19] before call: save allocated registers
     push rbx
-;   [prog.baz:181:19] set function frame base
+;   [prog.baz:182:19] set function frame base
     lea rbx, [rbx + 32]
     call func.factorial
-;   [prog.baz:181:19] after call: restore saved registers
+;   [prog.baz:182:19] after call: restore saved registers
     pop rbx
-;   [prog.baz:182:5] res = n * partial
-;   [prog.baz:182:5] allocate scratch register -> r15
+;   [prog.baz:183:5] res = n * partial
+;   [prog.baz:183:5] allocate scratch register -> r15
     mov r15, qword [rbx]
-;   [prog.baz:182:11] kept the second of two versions of 7 and 5 instructions, the smaller
-;   [prog.baz:182:11] allocate scratch register -> r14
-;   [prog.baz:182:11] n
-;   [prog.baz:182:11] allocate scratch register -> r13
+;   [prog.baz:183:11] kept the second of two versions of 7 and 5 instructions, the smaller
+;   [prog.baz:183:11] allocate scratch register -> r14
+;   [prog.baz:183:11] n
+;   [prog.baz:183:11] allocate scratch register -> r13
     mov r13, qword [rbx + 8]
-;   [prog.baz:182:11] free scratch register r13
+;   [prog.baz:183:11] free scratch register r13
     mov r14, qword [r13]
-;   [prog.baz:182:15] r14 * partial
-;   [prog.baz:182:15] src: operand
+;   [prog.baz:183:15] r14 * partial
+;   [prog.baz:183:15] src: operand
     imul r14, qword [rbx + 24]
-    jo baz_overflow_line_182
+    jo baz_overflow_line_183
     mov qword [r15], r14
-;   [prog.baz:182:11] free scratch register r14
-;   [prog.baz:182:5] free scratch register r15
+;   [prog.baz:183:11] free scratch register r14
+;   [prog.baz:183:5] free scratch register r15
     ret
 ; free backend register rbx
 size.func.factorial equ 32
 ;
-; [prog.baz:135:15] noinline print_num(num)
+; [prog.baz:136:15] noinline print_num(num)
 func.print_num:
 ; allocate backend register rbx
-;   [prog.baz:135:25] num: i64 (address @ [rbx])
-;   [prog.baz:137:5] let buf_count = 20
-;   [prog.baz:137:9] const buf_count = 20
-;   [prog.baz:139:5] var buf = i8[buf_count]
-;   [prog.baz:139:9] buf: i8[20] (20 B @ [rbx + 8])
-;   [prog.baz:139:9] buf = i8[buf_count]
-;   [prog.baz:139:15] zero remaining elements: 20 * 1 B = 20 B
-;   [prog.baz:139:15] 3 parts, use mov
+;   [prog.baz:136:25] num: i64 (address @ [rbx])
+;   [prog.baz:138:5] let buf_count = 20
+;   [prog.baz:138:9] const buf_count = 20
+;   [prog.baz:140:5] var buf = i8[buf_count]
+;   [prog.baz:140:9] buf: i8[20] (20 B @ [rbx + 8])
+;   [prog.baz:140:9] buf = i8[buf_count]
+;   [prog.baz:140:15] zero remaining elements: 20 * 1 B = 20 B
+;   [prog.baz:140:15] 3 parts, use mov
     mov qword [rbx + 8], 0
     mov qword [rbx + 16], 0
     mov dword [rbx + 24], 0
-;   [prog.baz:140:5] var n = num
-;   [prog.baz:140:9] n: i64 (8 B @ [rbx + 32])
-;   [prog.baz:140:9] n = num
-;   [prog.baz:140:13] num
-;   [prog.baz:140:13] allocate scratch register -> r15
+;   [prog.baz:141:5] var n = num
+;   [prog.baz:141:9] n: i64 (8 B @ [rbx + 32])
+;   [prog.baz:141:9] n = num
+;   [prog.baz:141:13] num
+;   [prog.baz:141:13] allocate scratch register -> r15
     mov r15, qword [rbx]
-;   [prog.baz:140:13] free scratch register r15
-;   [prog.baz:140:13] allocate scratch register -> r15
+;   [prog.baz:141:13] free scratch register r15
+;   [prog.baz:141:13] allocate scratch register -> r15
     mov r15, qword [r15]
     mov qword [rbx + 32], r15
-;   [prog.baz:140:13] free scratch register r15
-;   [prog.baz:141:5] var is_negative = false
-;   [prog.baz:141:9] is_negative: bool (1 B @ [rbx + 40])
-;   [prog.baz:141:9] is_negative = false
-;   [prog.baz:141:23] is_negative = 0
-;   [prog.baz:141:23] src: folded constant 'false'
+;   [prog.baz:141:13] free scratch register r15
+;   [prog.baz:142:5] var is_negative = false
+;   [prog.baz:142:9] is_negative: bool (1 B @ [rbx + 40])
+;   [prog.baz:142:9] is_negative = false
+;   [prog.baz:142:23] is_negative = 0
+;   [prog.baz:142:23] src: folded constant 'false'
     mov byte [rbx + 40], 0
-    if.145.5:
-;   [prog.baz:145:8] ? n < 0
-    cmp.145.8:
+    if.146.5:
+;   [prog.baz:146:8] ? n < 0
+    cmp.146.8:
     cmp qword [rbx + 32], 0
-    jge if.145.5.end
-    if.145.5.code:
-;       [prog.baz:146:9] is_negative = true
-;       [prog.baz:146:23] is_negative = 1
-;       [prog.baz:146:23] src: folded constant 'true'
+    jge if.146.5.end
+    if.146.5.code:
+;       [prog.baz:147:9] is_negative = true
+;       [prog.baz:147:23] is_negative = 1
+;       [prog.baz:147:23] src: folded constant 'true'
         mov byte [rbx + 40], 1
-    if.145.5.end:
-    if.148.5:
-;   [prog.baz:148:8] ? n > 0
-    cmp.148.8:
+    if.146.5.end:
+    if.149.5:
+;   [prog.baz:149:8] ? n > 0
+    cmp.149.8:
     cmp qword [rbx + 32], 0
-    jle if.148.5.end
-    if.148.5.code:
-;       [prog.baz:149:9] n = -n
-;       [prog.baz:149:13] kept the first of two versions of 2 and 4 instructions, the smaller
-;       [prog.baz:149:14] -n
+    jle if.149.5.end
+    if.149.5.code:
+;       [prog.baz:150:9] n = -n
+;       [prog.baz:150:13] kept the first of two versions of 2 and 4 instructions, the smaller
+;       [prog.baz:150:14] -n
         neg qword [rbx + 32]
-        jo baz_overflow_line_149
-    if.148.5.end:
-;   [prog.baz:152:5] var i = buf_count
-;   [prog.baz:152:9] i: i64 (8 B @ [rbx + 48])
-;   [prog.baz:152:9] i = buf_count
-;   [prog.baz:152:13] i = 20
-;   [prog.baz:152:13] src: folded constant 'buf_count'
+        jo baz_overflow_line_150
+    if.149.5.end:
+;   [prog.baz:153:5] var i = buf_count
+;   [prog.baz:153:9] i: i64 (8 B @ [rbx + 48])
+;   [prog.baz:153:9] i = buf_count
+;   [prog.baz:153:13] i = 20
+;   [prog.baz:153:13] src: folded constant 'buf_count'
     mov qword [rbx + 48], 20
-;   [prog.baz:153:5] loop
-    loop.153.5:
-;       [prog.baz:154:9] i = i - 1
-;       [prog.baz:154:13] kept the first of two versions of 2 and 4 instructions, the smaller
-;       [prog.baz:154:13] i
-;       [prog.baz:154:17] i - 1
-;       [prog.baz:154:17] src: folded constant '- 1'
-        dec qword [rbx + 48]
-        jo baz_overflow_line_154
-;       [prog.baz:155:9] buf[i] = i8('0' - n % 10)
-;       [prog.baz:155:13] allocate scratch register -> r15
-;       [prog.baz:155:13] set array index
+;   [prog.baz:154:5] loop
+    loop.154.5:
+;       [prog.baz:155:9] i = i - 1
+;       [prog.baz:155:13] kept the first of two versions of 2 and 4 instructions, the smaller
 ;       [prog.baz:155:13] i
+;       [prog.baz:155:17] i - 1
+;       [prog.baz:155:17] src: folded constant '- 1'
+        dec qword [rbx + 48]
+        jo baz_overflow_line_155
+;       [prog.baz:156:9] buf[i] = i8('0' - n % 10)
+;       [prog.baz:156:13] allocate scratch register -> r15
+;       [prog.baz:156:13] set array index
+;       [prog.baz:156:13] i
         mov r15, qword [rbx + 48]
-;       [prog.baz:155:13] bounds check begin
-;       [prog.baz:155:13] lower bound
-;       [prog.baz:155:13] r15 lower bound covered by the unsigned upper bound
-;       [prog.baz:155:13] upper bound
+;       [prog.baz:156:13] bounds check begin
+;       [prog.baz:156:13] lower bound
+;       [prog.baz:156:13] r15 lower bound covered by the unsigned upper bound
+;       [prog.baz:156:13] upper bound
         cmp r15, 20
-        jae baz_bounds_line_155
-;       [prog.baz:155:13] bounds check end
-;       [prog.baz:155:18] buf[i] = i8('0' - n % 10)
-;       [prog.baz:155:18] = expression
-;       [prog.baz:155:18] allocate scratch register -> r14
-;       [prog.baz:155:21] r14 = 48
-;       [prog.baz:155:21] src: folded constant + '0'
+        jae baz_bounds_line_156
+;       [prog.baz:156:13] bounds check end
+;       [prog.baz:156:18] buf[i] = i8('0' - n % 10)
+;       [prog.baz:156:18] = expression
+;       [prog.baz:156:18] allocate scratch register -> r14
+;       [prog.baz:156:21] r14 = 48
+;       [prog.baz:156:21] src: folded constant + '0'
         mov r14, 48
-;       [prog.baz:155:27] r14 - n % 10
-;       [prog.baz:155:27] src: expression
-;       [prog.baz:155:27] allocate scratch register -> r13
-;       [prog.baz:155:27] n
+;       [prog.baz:156:27] r14 - n % 10
+;       [prog.baz:156:27] src: expression
+;       [prog.baz:156:27] allocate scratch register -> r13
+;       [prog.baz:156:27] n
         mov rax, qword [rbx + 32]
-;       [prog.baz:155:31] r13 % 10
-;       [prog.baz:155:31] src: folded constant '% 10'
-;       [prog.baz:155:31] allocate named register rax
-;       [prog.baz:155:31] allocate named register rdx
-;       [prog.baz:155:31] allocate scratch register -> r12
+;       [prog.baz:156:31] r13 % 10
+;       [prog.baz:156:31] src: folded constant '% 10'
+;       [prog.baz:156:31] allocate named register rax
+;       [prog.baz:156:31] allocate named register rdx
+;       [prog.baz:156:31] allocate scratch register -> r12
         mov r12, 10
         cqo
         idiv r12
-;       [prog.baz:155:31] free scratch register r12
+;       [prog.baz:156:31] free scratch register r12
         mov r13, rdx
-;       [prog.baz:155:31] free named register rdx
-;       [prog.baz:155:31] free named register rax
+;       [prog.baz:156:31] free named register rdx
+;       [prog.baz:156:31] free named register rax
         sub r14, r13
-;       [prog.baz:155:27] free scratch register r13
+;       [prog.baz:156:27] free scratch register r13
         mov byte [rbx + r15 + 8], r14b
-;       [prog.baz:155:18] free scratch register r14
-;       [prog.baz:155:13] free scratch register r15
-;       [prog.baz:156:9] n = n / 10
-;       [prog.baz:156:13] kept the first of two versions of 5 and 6 instructions, the smaller
-;       [prog.baz:156:13] n
-;       [prog.baz:156:17] n / 10
-;       [prog.baz:156:17] src: folded constant '/ 10'
-;       [prog.baz:156:17] allocate named register rax
+;       [prog.baz:156:18] free scratch register r14
+;       [prog.baz:156:13] free scratch register r15
+;       [prog.baz:157:9] n = n / 10
+;       [prog.baz:157:13] kept the first of two versions of 5 and 6 instructions, the smaller
+;       [prog.baz:157:13] n
+;       [prog.baz:157:17] n / 10
+;       [prog.baz:157:17] src: folded constant '/ 10'
+;       [prog.baz:157:17] allocate named register rax
         mov rax, qword [rbx + 32]
-;       [prog.baz:156:17] allocate named register rdx
-;       [prog.baz:156:17] allocate scratch register -> r15
+;       [prog.baz:157:17] allocate named register rdx
+;       [prog.baz:157:17] allocate scratch register -> r15
         mov r15, 10
         cqo
         idiv r15
-;       [prog.baz:156:17] free scratch register r15
+;       [prog.baz:157:17] free scratch register r15
         mov qword [rbx + 32], rax
-;       [prog.baz:156:17] free named register rdx
-;       [prog.baz:156:17] free named register rax
-        if.157.9:
-;       [prog.baz:157:12] ? n == 0
-        cmp.157.12:
+;       [prog.baz:157:17] free named register rdx
+;       [prog.baz:157:17] free named register rax
+        if.158.9:
+;       [prog.baz:158:12] ? n == 0
+        cmp.158.12:
         cmp qword [rbx + 32], 0
-        jne loop.153.5
-        if.157.9.code:
-;           [prog.baz:157:19] break
-        if.157.9.end:
-    loop.153.5.end:
-    if.160.5:
-;   [prog.baz:160:8] ? shorthand: is_negative
-    cmp.160.8:
+        jne loop.154.5
+        if.158.9.code:
+;           [prog.baz:158:19] break
+        if.158.9.end:
+    loop.154.5.end:
+    if.161.5:
+;   [prog.baz:161:8] ? shorthand: is_negative
+    cmp.161.8:
     cmp byte [rbx + 40], 0
-    je if.160.5.end
-    if.160.5.code:
-;       [prog.baz:161:9] i = i - 1
-;       [prog.baz:161:13] kept the first of two versions of 2 and 4 instructions, the smaller
-;       [prog.baz:161:13] i
-;       [prog.baz:161:17] i - 1
-;       [prog.baz:161:17] src: folded constant '- 1'
-        dec qword [rbx + 48]
-        jo baz_overflow_line_161
-;       [prog.baz:162:9] buf[i] = '-'
-;       [prog.baz:162:13] allocate scratch register -> r15
-;       [prog.baz:162:13] set array index
+    je if.161.5.end
+    if.161.5.code:
+;       [prog.baz:162:9] i = i - 1
+;       [prog.baz:162:13] kept the first of two versions of 2 and 4 instructions, the smaller
 ;       [prog.baz:162:13] i
+;       [prog.baz:162:17] i - 1
+;       [prog.baz:162:17] src: folded constant '- 1'
+        dec qword [rbx + 48]
+        jo baz_overflow_line_162
+;       [prog.baz:163:9] buf[i] = '-'
+;       [prog.baz:163:13] allocate scratch register -> r15
+;       [prog.baz:163:13] set array index
+;       [prog.baz:163:13] i
         mov r15, qword [rbx + 48]
-;       [prog.baz:162:13] bounds check begin
-;       [prog.baz:162:13] lower bound
-;       [prog.baz:162:13] r15 lower bound covered by the unsigned upper bound
-;       [prog.baz:162:13] upper bound
+;       [prog.baz:163:13] bounds check begin
+;       [prog.baz:163:13] lower bound
+;       [prog.baz:163:13] r15 lower bound covered by the unsigned upper bound
+;       [prog.baz:163:13] upper bound
         cmp r15, 20
-        jae baz_bounds_line_162
-;       [prog.baz:162:13] bounds check end
-;       [prog.baz:162:18] buf[i] = 45
-;       [prog.baz:162:18] src: folded constant '-'
+        jae baz_bounds_line_163
+;       [prog.baz:163:13] bounds check end
+;       [prog.baz:163:18] buf[i] = 45
+;       [prog.baz:163:18] src: folded constant '-'
         mov byte [rbx + r15 + 8], 45
-;       [prog.baz:162:13] free scratch register r15
-    if.160.5.end:
-;   [prog.baz:165:5] var write_pos = 0
-;   [prog.baz:165:9] write_pos: i64 (8 B @ [rbx + 56])
-;   [prog.baz:165:9] write_pos = 0
-;   [prog.baz:165:21] write_pos = 0
-;   [prog.baz:165:21] src: folded constant '0'
+;       [prog.baz:163:13] free scratch register r15
+    if.161.5.end:
+;   [prog.baz:166:5] var write_pos = 0
+;   [prog.baz:166:9] write_pos: i64 (8 B @ [rbx + 56])
+;   [prog.baz:166:9] write_pos = 0
+;   [prog.baz:166:21] write_pos = 0
+;   [prog.baz:166:21] src: folded constant '0'
     mov qword [rbx + 56], 0
-;   [prog.baz:166:5] loop
-    loop.166.5:
-;       [prog.baz:167:9] buf[write_pos] = buf[i]
-;       [prog.baz:167:13] allocate scratch register -> r15
-;       [prog.baz:167:13] set array index
-;       [prog.baz:167:13] write_pos
+;   [prog.baz:167:5] loop
+    loop.167.5:
+;       [prog.baz:168:9] buf[write_pos] = buf[i]
+;       [prog.baz:168:13] allocate scratch register -> r15
+;       [prog.baz:168:13] set array index
+;       [prog.baz:168:13] write_pos
         mov r15, qword [rbx + 56]
-;       [prog.baz:167:13] bounds check begin
-;       [prog.baz:167:13] lower bound
-;       [prog.baz:167:13] r15 lower bound covered by the unsigned upper bound
-;       [prog.baz:167:13] upper bound
+;       [prog.baz:168:13] bounds check begin
+;       [prog.baz:168:13] lower bound
+;       [prog.baz:168:13] r15 lower bound covered by the unsigned upper bound
+;       [prog.baz:168:13] upper bound
         cmp r15, 20
-        jae baz_bounds_line_167
-;       [prog.baz:167:13] bounds check end
-;       [prog.baz:167:26] buf[i]
-;       [prog.baz:167:30] allocate scratch register -> r14
-;       [prog.baz:167:30] set array index
-;       [prog.baz:167:30] i
+        jae baz_bounds_line_168
+;       [prog.baz:168:13] bounds check end
+;       [prog.baz:168:26] buf[i]
+;       [prog.baz:168:30] allocate scratch register -> r14
+;       [prog.baz:168:30] set array index
+;       [prog.baz:168:30] i
         mov r14, qword [rbx + 48]
-;       [prog.baz:167:30] bounds check begin
-;       [prog.baz:167:30] lower bound
-;       [prog.baz:167:30] r14 lower bound covered by the unsigned upper bound
-;       [prog.baz:167:30] upper bound
+;       [prog.baz:168:30] bounds check begin
+;       [prog.baz:168:30] lower bound
+;       [prog.baz:168:30] r14 lower bound covered by the unsigned upper bound
+;       [prog.baz:168:30] upper bound
         cmp r14, 20
-        jae baz_bounds_line_167
-;       [prog.baz:167:30] bounds check end
-;       [prog.baz:167:30] free scratch register r14
-;       [prog.baz:167:26] allocate scratch register -> r14
+        jae baz_bounds_line_168
+;       [prog.baz:168:30] bounds check end
+;       [prog.baz:168:30] free scratch register r14
+;       [prog.baz:168:26] allocate scratch register -> r14
         mov r14b, byte [rbx + r14 + 8]
         mov byte [rbx + r15 + 8], r14b
-;       [prog.baz:167:26] free scratch register r14
-;       [prog.baz:167:13] free scratch register r15
-;       [prog.baz:168:9] write_pos = write_pos + 1
-;       [prog.baz:168:21] kept the first of two versions of 2 and 4 instructions, the smaller
-;       [prog.baz:168:21] write_pos
-;       [prog.baz:168:33] write_pos + 1
-;       [prog.baz:168:33] src: folded constant '+ 1'
+;       [prog.baz:168:26] free scratch register r14
+;       [prog.baz:168:13] free scratch register r15
+;       [prog.baz:169:9] write_pos = write_pos + 1
+;       [prog.baz:169:21] kept the first of two versions of 2 and 4 instructions, the smaller
+;       [prog.baz:169:21] write_pos
+;       [prog.baz:169:33] write_pos + 1
+;       [prog.baz:169:33] src: folded constant '+ 1'
         inc qword [rbx + 56]
-        jo baz_overflow_line_168
-;       [prog.baz:169:9] i = i + 1
-;       [prog.baz:169:13] kept the first of two versions of 2 and 4 instructions, the smaller
-;       [prog.baz:169:13] i
-;       [prog.baz:169:17] i + 1
-;       [prog.baz:169:17] src: folded constant '+ 1'
-        inc qword [rbx + 48]
         jo baz_overflow_line_169
-        if.170.9:
-;       [prog.baz:170:12] ? i == buf_count
-        cmp.170.12:
+;       [prog.baz:170:9] i = i + 1
+;       [prog.baz:170:13] kept the first of two versions of 2 and 4 instructions, the smaller
+;       [prog.baz:170:13] i
+;       [prog.baz:170:17] i + 1
+;       [prog.baz:170:17] src: folded constant '+ 1'
+        inc qword [rbx + 48]
+        jo baz_overflow_line_170
+        if.171.9:
+;       [prog.baz:171:12] ? i == buf_count
+        cmp.171.12:
         cmp qword [rbx + 48], 20
-        jne loop.166.5
-        if.170.9.code:
-;           [prog.baz:170:27] break
-        if.170.9.end:
-    loop.166.5.end:
-;   [prog.baz:173:5] write(1, buf, write_pos)
-;   [prog.baz:173:5] allocate named register rdi
-;   [prog.baz:173:5] allocate named register rsi
-;   [prog.baz:173:5] allocate named register rdx
-;   [prog.baz:173:11] rdi = 1
-;   [prog.baz:173:11] src: folded constant '1'
+        jne loop.167.5
+        if.171.9.code:
+;           [prog.baz:171:27] break
+        if.171.9.end:
+    loop.167.5.end:
+;   [prog.baz:174:5] write(1, buf, write_pos)
+;   [prog.baz:174:5] allocate named register rdi
+;   [prog.baz:174:5] allocate named register rsi
+;   [prog.baz:174:5] allocate named register rdx
+;   [prog.baz:174:11] rdi = 1
+;   [prog.baz:174:11] src: folded constant '1'
     mov rdi, 1
     lea rsi, [rbx + 8]
-;   [prog.baz:173:19] write_pos
+;   [prog.baz:174:19] write_pos
     mov rdx, qword [rbx + 56]
-;   [prog.baz:173:19] bounds check begin
-;   [prog.baz:173:19] lower bound
-;   [prog.baz:173:19] rdx lower bound covered by the unsigned upper bound
-;   [prog.baz:173:19] upper bound
+;   [prog.baz:174:19] bounds check begin
+;   [prog.baz:174:19] lower bound
+;   [prog.baz:174:19] rdx lower bound covered by the unsigned upper bound
+;   [prog.baz:174:19] upper bound
     cmp rdx, 20
-    ja baz_bounds_line_173
-;   [prog.baz:173:19] bounds check end
-;   [prog.baz:173:5] allocate named register rax
+    ja baz_bounds_line_174
+;   [prog.baz:174:19] bounds check end
+;   [prog.baz:174:5] allocate named register rax
     call baz_write
-;   [prog.baz:173:5] free named register rax
-;   [prog.baz:173:5] free named register rdx
-;   [prog.baz:173:5] free named register rsi
-;   [prog.baz:173:5] free named register rdi
+;   [prog.baz:174:5] free named register rax
+;   [prog.baz:174:5] free named register rdx
+;   [prog.baz:174:5] free named register rsi
+;   [prog.baz:174:5] free named register rdi
     ret
 ; free backend register rbx
 size.func.print_num equ 64
@@ -3140,62 +3140,62 @@ baz_frame_overflow_message:
 db `\npanic: frame overflow\n`
 section .text
 ; overflow failure handler (--checks=overflow)
-baz_overflow_line_55:
-    mov rbp, 55
+baz_overflow_line_56:
+    mov rbp, 56
     jmp baz_overflow_panic_file_0
-baz_overflow_line_67:
-    mov rbp, 67
+baz_overflow_line_68:
+    mov rbp, 68
     jmp baz_overflow_panic_file_0
-baz_overflow_line_104:
-    mov rbp, 104
+baz_overflow_line_105:
+    mov rbp, 105
     jmp baz_overflow_panic_file_0
-baz_overflow_line_149:
-    mov rbp, 149
+baz_overflow_line_150:
+    mov rbp, 150
     jmp baz_overflow_panic_file_0
-baz_overflow_line_154:
-    mov rbp, 154
+baz_overflow_line_155:
+    mov rbp, 155
     jmp baz_overflow_panic_file_0
-baz_overflow_line_161:
-    mov rbp, 161
-    jmp baz_overflow_panic_file_0
-baz_overflow_line_168:
-    mov rbp, 168
+baz_overflow_line_162:
+    mov rbp, 162
     jmp baz_overflow_panic_file_0
 baz_overflow_line_169:
     mov rbp, 169
     jmp baz_overflow_panic_file_0
-baz_overflow_line_180:
-    mov rbp, 180
+baz_overflow_line_170:
+    mov rbp, 170
     jmp baz_overflow_panic_file_0
-baz_overflow_line_182:
-    mov rbp, 182
+baz_overflow_line_181:
+    mov rbp, 181
     jmp baz_overflow_panic_file_0
-baz_overflow_line_212:
-    mov rbp, 212
+baz_overflow_line_183:
+    mov rbp, 183
     jmp baz_overflow_panic_file_0
-baz_overflow_line_215:
-    mov rbp, 215
+baz_overflow_line_213:
+    mov rbp, 213
     jmp baz_overflow_panic_file_0
 baz_overflow_line_216:
     mov rbp, 216
     jmp baz_overflow_panic_file_0
-baz_overflow_line_246:
-    mov rbp, 246
+baz_overflow_line_217:
+    mov rbp, 217
     jmp baz_overflow_panic_file_0
-baz_overflow_line_272:
-    mov rbp, 272
+baz_overflow_line_247:
+    mov rbp, 247
     jmp baz_overflow_panic_file_0
-baz_overflow_line_281:
-    mov rbp, 281
+baz_overflow_line_273:
+    mov rbp, 273
     jmp baz_overflow_panic_file_0
-baz_overflow_line_344:
-    mov rbp, 344
+baz_overflow_line_282:
+    mov rbp, 282
     jmp baz_overflow_panic_file_0
-baz_overflow_line_349:
-    mov rbp, 349
+baz_overflow_line_345:
+    mov rbp, 345
     jmp baz_overflow_panic_file_0
-baz_overflow_line_407:
-    mov rbp, 407
+baz_overflow_line_350:
+    mov rbp, 350
+    jmp baz_overflow_panic_file_0
+baz_overflow_line_408:
+    mov rbp, 408
 baz_overflow_panic_file_0:
 ;   print message to stderr
     mov rax, 1
@@ -3210,35 +3210,35 @@ baz_overflow_panic_file_0_message:
 db `\npanic: overflow at prog.baz:`
 section .text
 ; bounds failure handler (--checks=upper or --checks=lower)
-baz_bounds_line_96:
-    mov rbp, 96
+baz_bounds_line_97:
+    mov rbp, 97
     jmp baz_bounds_panic_file_0
-baz_bounds_line_155:
-    mov rbp, 155
+baz_bounds_line_156:
+    mov rbp, 156
     jmp baz_bounds_panic_file_0
-baz_bounds_line_162:
-    mov rbp, 162
+baz_bounds_line_163:
+    mov rbp, 163
     jmp baz_bounds_panic_file_0
-baz_bounds_line_167:
-    mov rbp, 167
+baz_bounds_line_168:
+    mov rbp, 168
     jmp baz_bounds_panic_file_0
-baz_bounds_line_173:
-    mov rbp, 173
-    jmp baz_bounds_panic_file_0
-baz_bounds_line_245:
-    mov rbp, 245
+baz_bounds_line_174:
+    mov rbp, 174
     jmp baz_bounds_panic_file_0
 baz_bounds_line_246:
     mov rbp, 246
     jmp baz_bounds_panic_file_0
-baz_bounds_line_272:
-    mov rbp, 272
+baz_bounds_line_247:
+    mov rbp, 247
     jmp baz_bounds_panic_file_0
 baz_bounds_line_273:
     mov rbp, 273
     jmp baz_bounds_panic_file_0
 baz_bounds_line_274:
     mov rbp, 274
+    jmp baz_bounds_panic_file_0
+baz_bounds_line_275:
+    mov rbp, 275
 baz_bounds_panic_file_0:
 ;   print message to stderr
     mov rax, 1
@@ -3301,53 +3301,53 @@ baz_bad_descriptor:
 section .data
 align 16
 dat:
-; [prog.baz:22:7] hello
-; [prog.baz:22:15] i8[21]
+; [prog.baz:23:7] hello
+; [prog.baz:23:15] i8[21]
 db `hello world from baz\n`
-; [prog.baz:23:5] prompt1
-; [prog.baz:23:15] i8[12]
+; [prog.baz:24:5] prompt1
+; [prog.baz:24:15] i8[12]
 db `enter name:\n`
-; [prog.baz:24:5] prompt2
-; [prog.baz:24:15] i8[20]
+; [prog.baz:25:5] prompt2
+; [prog.baz:25:15] i8[20]
 db `that is not a name.\n`
-; [prog.baz:25:5] prompt3
-; [prog.baz:25:15] i8[6]
+; [prog.baz:26:5] prompt3
+; [prog.baz:26:15] i8[6]
 db `hello `
-; [prog.baz:26:9] dot
-; [prog.baz:26:15] i8[1]
-db `.`
-; [prog.baz:27:10] nl
+; [prog.baz:27:9] dot
 ; [prog.baz:27:15] i8[1]
+db `.`
+; [prog.baz:28:10] nl
+; [prog.baz:28:15] i8[1]
 db `\n`
-; [prog.baz:28:7] colon
-; [prog.baz:28:15] i8[2]
+; [prog.baz:29:7] colon
+; [prog.baz:29:15] i8[2]
 db `: `
 ; padding: 1 B
 times 1 db 0
-; [prog.baz:29:8] nums
-; [prog.baz:29:15] i64[4]
+; [prog.baz:30:8] nums
+; [prog.baz:30:15] i64[4]
 dq 1
-; [prog.baz:29:15] zero remaining elements: 3 * 8 B = 24 B
+; [prog.baz:30:15] zero remaining elements: 3 * 8 B = 24 B
 times 24 db 0
-; [prog.baz:30:8] str1
-; [prog.baz:30:20] i8
-db 3
-; [prog.baz:30:15] zero remaining fields and padding: 127 B
-times 127 db 0
-; [prog.baz:31:8] str2
+; [prog.baz:31:8] str1
 ; [prog.baz:31:20] i8
 db 3
-; [prog.baz:31:23] i8[127]
+; [prog.baz:31:15] zero remaining fields and padding: 127 B
+times 127 db 0
+; [prog.baz:32:8] str2
+; [prog.baz:32:20] i8
+db 3
+; [prog.baz:32:23] i8[127]
 db `baz`
-; [prog.baz:31:23] zero remaining elements: 124 * 1 B = 124 B
+; [prog.baz:32:23] zero remaining elements: 124 * 1 B = 124 B
 times 124 db 0
-; [prog.baz:33:5] greeted
-; [prog.baz:33:15] i8[15]
+; [prog.baz:34:5] greeted
+; [prog.baz:34:15] i8[15]
 db `names greeted: `
 ; padding: 1 B
 times 1 db 0
-; [prog.baz:34:7] names
-; [prog.baz:34:15] i64
+; [prog.baz:35:7] names
+; [prog.baz:35:15] i64
 dq 0
 dat.end:
 
@@ -3379,12 +3379,12 @@ vars.end:
 ;
 ;   held  frame, registers (allocated at)
 ;      6  print_num (noinline body)
-;           r15 155:13
-;           r14 155:18
-;           r13 155:27
-;           rax 155:31 (named)
-;           rdx 155:31 (named)
-;           r12 155:31
+;           r15 156:13
+;           r14 156:18
+;           r13 156:27
+;           rax 156:31 (named)
+;           rdx 156:31 (named)
+;           r12 156:31
 ;
 ; the peak is in a function with a body of its own, compiled with all 13
 ; registers free, its callers are not on this stack
@@ -3414,5 +3414,5 @@ vars.end:
 ; call, in a noinline body also its frame base
 ;
 ;   saved  calls  callee, most saved at
-;       1      2  factorial 181:19
-;       0      2  print_num 408:9
+;       1      2  factorial 182:19
+;       0      2  print_num 409:9

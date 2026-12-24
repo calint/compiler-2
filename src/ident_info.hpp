@@ -8,7 +8,6 @@
 //   'in_value_register',
 //   'var_placement'    where a variable lives
 //   'var_info'         what a variable is declared as
-//   'var_address'      what the operand of a variable is
 //   'ident_info'       what a name resolves to
 //   'value_use'        the width a value is used at
 //   'destination'      where 'compile' writes a value
@@ -156,17 +155,6 @@ struct var_info {
     }
 };
 
-// what the operand of a variable is
-enum class var_address : uint8_t {
-    // the storage of the variable
-    storage,
-    // the storage that holds the address of the variable, see 'in_storage'
-    held,
-    // an address computed for an argument of a call or for a destination,
-    // e.g. '[rbp + r15 * 8 + 16]' for the argument 'rooms[i]'
-    computed,
-};
-
 // what a name resolves to: a constant, a register or storage, with the type
 // of the last element of its path, e.g. that of 'x' for 'p.x', which a
 // register or storage has as the type of its operand; what else is known
@@ -183,7 +171,9 @@ class ident_info final {
     // a variable or the storage that an argument names
     struct var_part {
         ::operand operand;
-        var_address address{};
+        // the operand is the slot that holds the address of the storage, see
+        // 'in_storage'
+        bool holds_address{};
         array_shape shape;
         read_only_cause read_only_why{};
     };
@@ -219,7 +209,7 @@ class ident_info final {
         ident_info result{*this};
         var_part& var{std::get<var_part>(result.part_)};
         var.operand = address;
-        var.address = var_address::computed;
+        var.holds_address = false;
         return result;
     }
 
@@ -251,12 +241,7 @@ class ident_info final {
 
     [[nodiscard]] auto holds_address() const -> bool {
         const var_part* const var{std::get_if<var_part>(&part_)};
-        return var != nullptr and var->address == var_address::held;
-    }
-
-    [[nodiscard]] auto is_address_computed() const -> bool {
-        const var_part* const var{std::get_if<var_part>(&part_)};
-        return var != nullptr and var->address == var_address::computed;
+        return var != nullptr and var->holds_address;
     }
 
     [[nodiscard]] auto is_array() const -> bool { return shape().is_array(); }
@@ -407,8 +392,8 @@ class destination final {
     // of it that it names, all stepped with 'field' and 'element'
     struct stored_name {
         // its operand is the address written; an address computed for it,
-        // e.g. of an indexed element or loaded from a slot, is final
-        // ('var_address::computed'), the name need not be resolved again
+        // e.g. of an indexed element or loaded from a slot, is final, the
+        // name need not be resolved again
         ident_info info;
         storage_path storage{};
     };
@@ -476,8 +461,7 @@ class destination final {
     [[nodiscard]] auto field(const type_field& fld) const -> destination {
         // note: an instance is in storage
         stored_name name{stored()};
-        const ::operand address{operand_at(fld.offset, fld.type_ref())};
-        name.info = name.info.field(fld).at_address(address);
+        name.info = name.info.field(fld);
         name.storage.path.add_field(fld.offset);
 
         destination result{*this};

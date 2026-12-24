@@ -390,7 +390,7 @@ The comment lines:
 
 ```text
 bind x -> 3            a name of an inlined body bound at the call;
-                       '(address: r15 + r14)' the address computed (6.5)
+                       '(address: r15 + r14)' where a variable is (6.5)
 src: operand           an operand read as stored; 'with unary ops', 'negated
                        operand', 'folded constant', 'expression' how else
 ? a < b                a condition, then each element at its 'cmp' label;
@@ -415,7 +415,9 @@ allocate scratch register -> r15, free scratch register r15
                        the registers a step holds; 'named register rdi' one
                        an instruction requires, 'backend register rbx' one
                        the backend holds; a copy reads the registers freed
-                       just before it and may load into them
+                       just before it and may load into them; on x86_64 the
+                       dividend of '/' and '%' may load straight into 'rax',
+                       above the line that allocates it
 x: i64 (8 B @ [rbp + 8])
                        a variable, its size and where it is stored
 kept the second of two versions of 6 and 4 instructions

@@ -742,9 +742,6 @@ struct call_site {
 
         const ident_info info{tc.resolve_declared(tk, name)};
 
-        // note: a declared variable resolves to its storage
-        assert(not info.is_address_computed());
-
         std::optional<storage_path> storage{
             tc.storage_of(tk, name, access_path::whole_variable()),
         };
@@ -1318,9 +1315,7 @@ class inline_call final {
         -> bool {
 
         const ident_info& bound{binding.info};
-
-        return bound.is_address_computed() and
-               not bound.operand().index_register().empty();
+        return bound.is_var() and not bound.operand().index_register().empty();
     }
 };
 

@@ -1,4 +1,4 @@
 
-0635.baz:3:8: 'mut' is a keyword
+0635.baz:3:8: 'mut' follows the name of a parameter, e.g. 'a mut i8[]'
 func f(mut x) {
        ^~~

@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 712 (2026-12-24, bug hunt: definite assignment and results;
+    design: how a name becomes an operand; newcomer walk of a decimal big
+    number on x86_64, rv32i and rv32i-qemu)
+    => bug hunt: no defect; 133000 generated functions against a model that
+       keeps the assigned fields of each path, 190000 calls of the accepted
+       ones over storage filled with garbage on two targets, 20000 constant
+       conditions; two seeded faults were found by the same generators
+    => design: 'var_address' had a third state, 'computed', that decided only
+       the form of a listing comment; 'ident_info::var_part' has one 'bool
+       holds_address', 'destination::field' computes an address once;
+       'expr_bool_op::make_memory_operand_info' was 'make_ident_info' with an
+       assert made twice; the comments 'bind a -> b' of variables all show the
+       address, listings of roome grow by 1.8% on x86_64 and 1.5% on rv32i,
+       the instructions are equal
+    => walk: 'func f(mut a i32)' said "'mut' is a keyword", it says where
+       'mut' goes; the tutorial says that the count of a 'foo' is read once,
+       1.6.1 of the manual that a dividend may load straight into 'rax'
+    round not clean (clean count 0)
 [x] easy: round 711 (2026-12-23, bug hunt: source text, literals, layouts,
     names and includes; design: the changes of rounds 700 to 710, 'type.hpp',
     'token.hpp', 'constant_parser.hpp', 'lut.hpp', 'generics.hpp' and

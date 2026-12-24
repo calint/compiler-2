@@ -315,7 +315,7 @@ main:
     # [codegen-inefficiencies.baz:97:21] kept the first of two versions of 7 and 8 instructions, the smaller
     # [codegen-inefficiencies.baz:30:6] inv(i i32) res i32
     func.inv..97.21:
-        # [codegen-inefficiencies.baz:97:21] bind res -> inverted
+        # [codegen-inefficiencies.baz:97:21] bind res -> inverted (address: s0 - 1704)
         # [codegen-inefficiencies.baz:97:21] bind i -> arr[ix - 1] (address: s0 + t0 * 4 - 2032)
         # [codegen-inefficiencies.baz:31:5] res = ~i
         # [codegen-inefficiencies.baz:31:11] kept the first of two versions, inside a version
@@ -326,17 +326,17 @@ main:
         lw t1, -2032(t1)
         sw t1, -1704(s0)
         # [codegen-inefficiencies.baz:31:12] free scratch register t1
-        # [codegen-inefficiencies.baz:31:12] allocate scratch register -> t1
+        # [codegen-inefficiencies.baz:31:11] allocate scratch register -> t1
         xori t1, t1, -1
         sw t1, -1704(s0)
-        # [codegen-inefficiencies.baz:31:12] free scratch register t1
+        # [codegen-inefficiencies.baz:31:11] free scratch register t1
     func.inv..97.21.end:
     # [codegen-inefficiencies.baz:97:29] free scratch register t0
-    # [codegen-inefficiencies.baz:97:21] allocate scratch register -> t0
+    # [codegen-inefficiencies.baz:97:20] allocate scratch register -> t0
     lw t0, -1704(s0)
     xori t0, t0, -1
     sw t0, -1704(s0)
-    # [codegen-inefficiencies.baz:97:21] free scratch register t0
+    # [codegen-inefficiencies.baz:97:20] free scratch register t0
     # [codegen-inefficiencies.baz:98:5] arr[ix] = inverted
     # [codegen-inefficiencies.baz:98:9] allocate scratch register -> t0
     # [codegen-inefficiencies.baz:98:9] set array index
@@ -393,7 +393,7 @@ main:
     # [codegen-inefficiencies.baz:105:5] assert(eq)
     # [codegen-inefficiencies.baz:28:6] assert(ok bool)
     func.assert..105.5:
-        # [codegen-inefficiencies.baz:105:5] bind ok -> eq
+        # [codegen-inefficiencies.baz:105:5] bind ok -> eq (address: s0 - 1700)
         if.28.24.105.5:
         # [codegen-inefficiencies.baz:28:27] ? shorthand: not ok
         cmp.28.27.105.5:
