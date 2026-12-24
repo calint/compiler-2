@@ -85,8 +85,8 @@ an included file (`split_include` in `fuzzlib.py`).
 
 - `findings/NAME.baz` is the program, `findings/NAME.txt` the category, the key
   that tells findings apart, the seed and the index of the program and the
-  details; `fuzz-flow.py bisect SEED INDEX` and `fuzz-whole.py --one SEED
-  INDEX` take them.
+  details; `fuzz-flow.py bisect SEED INDEX`, `fuzz-whole.py --one SEED INDEX`
+  and `fuzz-combos.py --one SEED INDEX` take them.
 - `fuzz-reduce.py FILE.baz --match=REGEX --options="--target=rv32i-fpga
   --checks=noub"` shrinks a program that makes the compiler print text,
   `--accepted-by="--target=x86_64"` keeps it valid, `--compiler=plain` uses

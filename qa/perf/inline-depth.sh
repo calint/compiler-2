@@ -13,15 +13,16 @@ Usage: ./inline-depth.sh [MAX_DEPTH] [TARGET]
 
 Environment: LIMIT=30 seconds per compile, a shape stops at the first
 compile that exceeds it or fails; LEAF=50 statements in the leaf function,
-so the compilations of the leaf dominate the time and the ratio approaches
-the number of versions per level.
+so the compilations of the leaf dominate the time. A choice inside a version
+takes its first (etc/docs/README.md 5.2), so the ratio stays near 1; near 2
+every level compiles the code below it twice, as '--versions=nested' does.
 
 Shapes of the call in each level, 'a' and 'b' are local arrays and 'i' a
 variable index:
   plain   'var v = f(x)'              no choice
-  arith   'var v = f(x) + 1'          scalar memory destination
-  arg     'var v = f(a[i])'           indexed argument, 3 body versions
-  result  'b[i] = f(x)'               indexed result, 3 x 'compile_inline'
+  arith   'var v = f(x) + 1'          two versions, a memory destination
+  arg     'var v = f(a[i])'           two versions on rv32i, an indexed argument
+  result  'b[i] = f(x)'               no choice, an indexed result
   all     'b[i] = f(a[i]) + 1'        all of the above
 
 Columns: depth, seconds, ratio to the previous depth, lines of assembly.

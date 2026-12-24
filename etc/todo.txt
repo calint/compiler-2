@@ -139,10 +139,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => round 658: 'machine_rv32i::load_bulk_operation' writes "t3:
        elements to bytes (1 bytes/element)" for 1-byte elements, where
        nothing is scaled; one wording for both, none at size 1
-[ ] easy: (round 652, design of identifiers and access paths)
-    'stmt_identifier::resolve_path' keeps the info of the step with
-    'is_last', but the walk's last visit is always the last element, so
-    the test can go (about 2 lines)
 [ ] easy: (round 651, design of the x86_64 backend) 'store_bytes' falls
     back to immediates at any size when a bulk register is held, while
     'copy_block' and 'zero' ('takes_rep_form') force the rep form past

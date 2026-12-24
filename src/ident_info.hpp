@@ -159,8 +159,7 @@ struct var_info {
 // of the last element of its path, e.g. that of 'x' for 'p.x', which a
 // register or storage has as the type of its operand; what else is known
 // depends on the kind and is in its part, the accessors give what a kind does
-// not have as empty, e.g. 'is_array' of a constant is false; a default one is
-// not resolved yet
+// not have as empty, e.g. 'is_array' of a constant is false
 class ident_info final {
     // a constant and the type it is read as, e.g. a literal of the default type
     struct const_part {
@@ -183,7 +182,9 @@ class ident_info final {
         ::operand reg;
     };
 
-    std::variant<std::monostate, const_part, register_part, var_part> part_;
+    using part = std::variant<const_part, register_part, var_part>;
+
+    part part_;
 
   public:
     [[nodiscard]] auto array_len() const -> std::optional<size_t> {
@@ -298,7 +299,6 @@ class ident_info final {
         return var == nullptr ? array_shape{} : var->shape;
     }
 
-    // note: a default info has no type
     [[nodiscard]] auto type_ref() const -> const type& {
         if (const const_part* const constant{std::get_if<const_part>(&part_)}) {
             return *constant->type_ptr;
@@ -325,14 +325,12 @@ class ident_info final {
         // note: a typed constant has its own type, e.g. that of its parameter
         assert(not constant.is_typed() or constant.own_type == &tp);
 
-        ident_info info;
-
-        info.part_ = const_part{
-            .value{constant},
-            .type_ptr{&tp},
+        return ident_info{
+            const_part{
+                .value{constant},
+                .type_ptr{&tp},
+            },
         };
-
-        return info;
     }
 
     [[nodiscard]] static auto make_register(const ::operand& reg)
@@ -340,21 +338,20 @@ class ident_info final {
 
         assert(reg.is_register());
 
-        ident_info info;
-
-        info.part_ = register_part{
-            .reg{reg},
+        return ident_info{
+            register_part{
+                .reg{reg},
+            },
         };
-
-        return info;
     }
 
     // note: the type of a variable is that of its operand
     [[nodiscard]] static auto make_var(var_part var) -> ident_info {
-        ident_info info;
-        info.part_ = std::move(var);
-        return info;
+        return ident_info{std::move(var)};
     }
+
+  private:
+    explicit ident_info(part part_in) : part_{std::move(part_in)} {}
 };
 
 // where a value is used: the width it is computed at and whether its

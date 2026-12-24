@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 723 (2026-12-24, bug hunt: registers near exhaustion, the
+    lists of '--checks' and the order of faults; design: the tables of
+    'toc.hpp', the generics and the no-UB checks; a contributor's walk adding
+    a 'while' to a copy, a check of the documents of the test tools)
+    => design: the generic functions without an instance are a list of names
+       instead of a table with a flag; an 'ident_info' is always resolved, the
+       walk of a path returns what its last element is ('prefix_step' and its
+       'is_last' are gone, the round 652 item is resolved and removed); the
+       saved reachability keeps no index of the loop; the report asks the
+       tables instead of a copy of five values ('usage_statistics'); no
+       listing or message changes, 49 source lines fewer
+    => walk: no defect; the 'while' was added from the documents alone, with
+       tests, grammar and lsp; 'statement::compile' says that a node that
+       ends or joins paths reports it to 'compile_toc', which nothing checks
+       and which drops reached code when forgotten; the header of
+       'inline-depth.sh' described ratios of before the nested versions
+    => bug hunt: no defect; 25000 runs of programs at the lowest, a middle
+       and the highest register pressure that is accepted, 88000 of one fault
+       under 106 lists of checks, 58000 of two faults in one statement; what
+       round 720 accepted is accepted, after the changes of rounds 721 and
+       722 to the checks and the multiply; eight seeded faults were found
+    round not clean (clean count 0)
 [x] easy: round 722 (2026-12-24, bug hunt: the built-ins on memory and
     programs with one mistake; design: the x86_64 backend; newcomer walk of a
     fixed point rotation and a small neural network on x86_64, rv32i and

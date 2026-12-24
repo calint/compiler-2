@@ -596,21 +596,13 @@ struct func_instance {
 // of the generic types and the instances of the types; an instance of a
 // function is a function of 'function_table'
 class generic_registry final {
-    // a generic function that a call can instantiate
-    struct instantiable_func {
-        // see 'generic_func_info::report_name'
-        std::string report_name;
-        bool is_instantiated{};
-    };
-
     lut<generic_func_info> funcs_;
     lut<generic_type_info> types_;
     // the methods of the generic types, see 'add_method'
     std::vector<generic_func_info> methods_;
     std::vector<generic_type_instance> type_instances_;
-    // by report name, in the order of definition, see
-    // 'uninstantiated_func_names'
-    lut<instantiable_func> instantiable_funcs_;
+    // see 'uninstantiated_func_names'
+    std::vector<std::string> uninstantiated_func_names_;
 
     std::reference_wrapper<const definition_order> order_;
 
@@ -626,7 +618,7 @@ class generic_registry final {
     // instance 'str', whose report name is 'text.append'
     auto add_func(std::string name, generic_func_info info) -> void {
         if (not info.receiver) {
-            add_instantiable(info.report_name);
+            uninstantiated_func_names_.push_back(info.report_name);
         }
 
         funcs_.put(std::move(name), std::move(info));
@@ -637,7 +629,7 @@ class generic_registry final {
         assert(not info.receiver);
 
         if (not info.signature.type_params.empty()) {
-            add_instantiable(info.report_name);
+            uninstantiated_func_names_.push_back(info.report_name);
         }
 
         methods_.push_back(info);
@@ -688,14 +680,12 @@ class generic_registry final {
         return info != nullptr and order_.get().is_visible(info->definition);
     }
 
-    // the methods of all the instances of a generic type count as one, see
+    // a call makes an instance of the generic function 'name'; the methods of
+    // all the instances of a generic type count as one, see
     // 'generic_func_info::report_name'
     auto mark_func_instantiated(const std::string_view name) -> void {
-        const std::string_view report_name{
-            funcs_.get_const_ref(name).report_name,
-        };
-
-        instantiable_funcs_.get_ref(report_name).is_instantiated = true;
+        std::erase(uninstantiated_func_names_,
+                   funcs_.get_const_ref(name).report_name);
     }
 
     // in the order they are defined
@@ -712,29 +702,13 @@ class generic_registry final {
         return type_instances_;
     }
 
-    // the names of the generic functions without an instance, in the order of
-    // definition; a method of a generic type with type parameters of its own
-    // is one, also without an instance of its type, e.g. 'box.f' of 'func
-    // box.f<U type>()'
+    // the report names of the generic functions that no call instantiated so
+    // far, in the order of definition; a method of a generic type with type
+    // parameters of its own is one, also without an instance of its type, e.g.
+    // 'box.f' of 'func box.f<U type>()'
     [[nodiscard]] auto uninstantiated_func_names() const
-        -> std::vector<std::string> {
+        -> std::span<const std::string> {
 
-        std::vector<std::string> names;
-
-        for (const instantiable_func& func : instantiable_funcs_.values()) {
-            if (not func.is_instantiated) {
-                names.push_back(func.report_name);
-            }
-        }
-
-        return names;
-    }
-
-  private:
-    auto add_instantiable(const std::string& report_name) -> void {
-        instantiable_funcs_.put(report_name, {
-                                                 .report_name{report_name},
-                                                 .is_instantiated{},
-                                             });
+        return uninstantiated_func_names_;
     }
 };

@@ -74,8 +74,7 @@
 //                   (the source locations) and 'current_definition' (the
 //                   definition order), which only the parse reads
 //   records         'is_known_length', 'noinline_body', 'noinline_body_list'
-//                   (the noinline bodies to emit or only to check),
-//                   'usage_statistics'
+//                   (the noinline bodies to emit or only to check)
 //   'compile_toc'   the context of the compile: placed declarations, the
 //                   listing indent, reachability, dry runs, versions,
 //                   noinline bodies
@@ -927,9 +926,8 @@ class scope_stack final {
     // ('compile_toc::check_skipped') must not end the paths of the code
     // that runs
     struct reach_state {
-        // the innermost loop, the one a 'break' or a 'continue' of skipped
+        // of the innermost loop, the one a 'break' or a 'continue' of skipped
         // code marks
-        std::optional<size_t> loop_index;
         loop_reach loop;
         func_reach func;
     };
@@ -1105,17 +1103,12 @@ class scope_stack final {
             return {};
         }
 
-        const std::optional<size_t> loop_index{innermost_loop_index()};
-
-        loop_reach loop{};
-
-        if (loop_index) {
-            loop = scopes_.at(*loop_index).reach_of_loop();
-        }
+        const bool is_in_loop{innermost_loop_index().has_value()};
 
         return {
-            .loop_index{loop_index},
-            .loop{loop},
+            .loop{
+                is_in_loop ? innermost_loop().reach_of_loop() : loop_reach{},
+            },
             .func{current_func_scope().reach_of_func()},
         };
     }
@@ -1178,8 +1171,8 @@ class scope_stack final {
             return;
         }
 
-        if (state.loop_index) {
-            scopes_.at(*state.loop_index).reach_of_loop() = state.loop;
+        if (innermost_loop_index()) {
+            innermost_loop().reach_of_loop() = state.loop;
         }
 
         current_func_scope().reach_of_func() = state.func;
@@ -3006,23 +2999,14 @@ class noinline_body_list final {
     [[nodiscard]] auto count() const -> size_t { return bodies_.size(); }
 };
 
-// what the compile used, for the report
-struct usage_statistics {
-    size_t max_scope_count{};
-    // see 'storage_layout::max_body_vars_size_bytes_'
-    size_t max_body_vars_size_bytes{};
-    size_t dat_size_bytes{};
-    size_t dat_var_padding_bytes{};
-    std::vector<std::string> uninstantiated_generic_funcs;
-};
-
 // the context of the compile, made after the parse: the declarations are
 // placed, a comment tells where each is stored, and the storage capacity is
 // checked; not at the parse, where a parameter has no placement yet: one of a
 // type larger than the vars section takes only an address in a noinline body;
 // it holds what only the compile has:
 //
-//   program        'emitted_bodies', 'checked_bodies', 'usage'
+//   program        'emitted_bodies', 'checked_bodies', 'max_scope_count',
+//                  'uninstantiated_generic_funcs'
 //   tables         'data', 'layout'
 //   scopes         'scope_entry', 'add_binding', 'add_dat'
 //   code           'add_read_only_constant', 'add_noinline_body',
@@ -3531,6 +3515,11 @@ class compile_toc final : public toc {
         return tables().backend.get();
     }
 
+    // the most scopes open at once, for the report
+    [[nodiscard]] auto max_scope_count() const -> size_t {
+        return max_scope_count_;
+    }
+
     // the overflow check of the arithmetic of a value that 'dst' receives,
     // off where 'dst' wraps
     [[nodiscard]] auto overflow_check(const destination& dst) const
@@ -3577,6 +3566,13 @@ class compile_toc final : public toc {
         end_path();
     }
 
+    // see 'generic_registry::uninstantiated_func_names', for the report
+    [[nodiscard]] auto uninstantiated_generic_funcs() const
+        -> std::span<const std::string> {
+
+        return tables().generics.uninstantiated_func_names();
+    }
+
     // 'prefix' and the call path of 'src_loc_tk', e.g. 'if.7.5' for the
     // 'if' at 7:5, see 'call_path_at'
     [[nodiscard]] auto unique_label(const token& src_loc_tk,
@@ -3584,20 +3580,6 @@ class compile_toc final : public toc {
         -> std::string {
 
         return std::format("{}.{}", prefix, call_path_at(src_loc_tk));
-    }
-
-    [[nodiscard]] auto usage() const -> usage_statistics {
-        const toc_tables& t{tables()};
-
-        return {
-            .max_scope_count{max_scope_count_},
-            .max_body_vars_size_bytes{t.storage.max_body_vars_size_bytes()},
-            .dat_size_bytes{t.data.total_size_bytes()},
-            .dat_var_padding_bytes{t.data.dat_var_padding_bytes()},
-            .uninstantiated_generic_funcs{
-                t.generics.uninstantiated_func_names(),
-            },
-        };
     }
 
     [[nodiscard]] auto use_of(const destination& dst) const -> value_use {

@@ -12,6 +12,7 @@
 #include <optional>
 #include <ostream>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <variant>
 
@@ -168,18 +169,19 @@ inline auto
 stmt_identifier::assert_constant_indexes_in_bounds(const toc& tc) const
     -> void {
 
-    for_each_prefix(tc, [&](const prefix_step& step) -> void {
-        if (not step.elem->index) {
-            return;
-        }
+    std::ignore = walk_path(
+        tc, [&](const size_t elem_pos, const ident_info& info) -> void {
+            if (not elems_.at(elem_pos).index) {
+                return;
+            }
 
-        const std::optional<int64_t> value{
-            checked_constant_index(tc, step.elem_pos, *step.info, false),
-        };
+            const std::optional<int64_t> value{
+                checked_constant_index(tc, elem_pos, info, false),
+            };
 
-        // note: 'assert_constant_indexes' rejected a run-time index
-        assert(value);
-    });
+            // note: 'assert_constant_indexes' rejected a run-time index
+            assert(value);
+        });
 }
 
 inline auto stmt_identifier::checked_constant_index(

@@ -257,15 +257,10 @@ class stmt_identifier final : public statement {
         auto source_to(std::ostream& os) const -> void;
     };
 
-    // one element of a walk of the path from its root, see 'for_each_prefix'
-    struct prefix_step {
-        const ident_elem* elem{};
-        // the position of 'elem' in the path, which 'array_text' takes
-        size_t elem_pos{};
-        // what the path up to the element resolves to
-        const ident_info* info{};
-        bool is_last{};
-    };
+    // receives each element of the path by its position in 'elems_' and what
+    // the path up to it resolves to, without its index, see 'walk_path'
+    using prefix_visitor =
+        std::function_ref<void(size_t elem_pos, const ident_info& info)>;
 
     // the start and the run-time indexes of the memory operand that
     // 'compile_lea' builds, with the scratch registers they allocate; field
@@ -625,49 +620,52 @@ class stmt_identifier final : public statement {
 
         operand address;
 
-        for_each_prefix(tc, [&](const prefix_step& step) -> void {
-            const ident_info& cur_info{*step.info};
+        std::ignore = walk_path(
+            tc, [&](const size_t elem_pos, const ident_info& cur_info) -> void {
+                const ident_elem& elem{elems_.at(elem_pos)};
+                const bool is_last{elem_pos == elems_.size() - 1};
 
-            const type_field* const fld{step.elem->field};
+                const type_field* const fld{elem.field};
 
-            if (fld == nullptr) {
-                address = builder.start(cur_info);
-            } else {
-                // field offsets stay in the operand, not in the base register
-                address.increment_offset(address_offset(fld->offset));
-            }
+                if (fld == nullptr) {
+                    address = builder.start(cur_info);
+                } else {
+                    // field offsets stay in the operand, not in the base
+                    // register
+                    address.increment_offset(address_offset(fld->offset));
+                }
 
-            // a name without an index adds no register, the range of a whole
-            // array is checked by the caller
-            if (not step.elem->index) {
-                return;
-            }
+                // a name without an index adds no register, the range of a
+                // whole array is checked by the caller
+                if (not elem.index) {
+                    return;
+                }
 
-            const bool is_range{starts_range(step.is_last)};
+                const bool is_range{starts_range(is_last)};
 
-            const std::optional<int64_t> constant_index{
-                checked_constant_index(tc, step.elem_pos, cur_info, is_range),
-            };
+                const std::optional<int64_t> constant_index{
+                    checked_constant_index(tc, elem_pos, cur_info, is_range),
+                };
 
-            const std::optional<operand> start_register{
-                step.is_last ? request.start_register : std::nullopt,
-            };
+                const std::optional<operand> start_register{
+                    is_last ? request.start_register : std::nullopt,
+                };
 
-            // a constant index stays in the operand like a field offset
-            if (constant_index) {
-                // note: the caller checks the range from a constant start
-                assert(not start_register);
+                // a constant index stays in the operand like a field offset
+                if (constant_index) {
+                    // note: the caller checks the range from a constant start
+                    assert(not start_register);
 
-                address.increment_offset(
-                    address_offset(static_cast<size_t>(*constant_index) *
-                                   cur_info.type_ref().size_bytes()));
+                    address.increment_offset(
+                        address_offset(static_cast<size_t>(*constant_index) *
+                                       cur_info.type_ref().size_bytes()));
 
-                return;
-            }
+                    return;
+                }
 
-            address = builder.indexed_element(*step.elem, cur_info, is_range,
-                                              start_register, address);
-        });
+                address = builder.indexed_element(elem, cur_info, is_range,
+                                                  start_register, address);
+            });
 
         // note: the type the parse resolved is that of the last element
         return operand::mem(address, get_type());
@@ -850,15 +848,8 @@ class stmt_identifier final : public statement {
     // what the path resolves to at its last name, an indexed last name as the
     // array, e.g. 'w.rooms' of 'w.rooms[i]'
     [[nodiscard]] auto resolve_path(const toc& tc) const -> ident_info {
-        ident_info last;
-
-        for_each_prefix(tc, [&](const prefix_step& step) -> void {
-            if (step.is_last) {
-                last = *step.info;
-            }
-        });
-
-        return last;
+        return walk_path(
+            tc, [](size_t /*elem_pos*/, const ident_info& /*info*/) -> void {});
     }
 
     [[nodiscard]] auto shape() const -> array_shape { return shape_; }
@@ -1041,35 +1032,6 @@ class stmt_identifier final : public statement {
                                               bool allow_end) const
         -> std::optional<int64_t>;
 
-    // walks the elements from the root: the root resolved, then each field
-    // stepped, e.g. 'w', 'w.rooms' and 'w.rooms.items' of 'w.rooms[i].items',
-    // the indexes are left to the visitor
-    auto for_each_prefix(
-        const toc& tc,
-        const std::function_ref<void(const prefix_step&)> visit) const -> void {
-
-        const token& root_tk{tok()};
-
-        ident_info info{
-            tc.resolve_declared(root_tk, root_tk.text()),
-        };
-
-        for (size_t i{}; i < elems_.size(); ++i) {
-            const ident_elem& elem{elems_.at(i)};
-
-            if (elem.field != nullptr) {
-                info = info.field(*elem.field);
-            }
-
-            visit({
-                .elem{&elem},
-                .elem_pos{i},
-                .info{&info},
-                .is_last{i == elems_.size() - 1},
-            });
-        }
-    }
-
     // names the same bytes as 'dst', which no run-time index leaves unknown
     [[nodiscard]] auto is_destination_itself(const toc& tc,
                                              const destination& dst) const
@@ -1149,6 +1111,33 @@ class stmt_identifier final : public statement {
     // 'g[1]' in 'array_copy(s, g[1], 3)', not the '0' of 'g[0].v'
     [[nodiscard]] auto starts_range(const bool is_last) const -> bool {
         return is_last and reach_ == path_reach::to_end;
+    }
+
+    // walks the elements from the root: the root resolved, then each field
+    // stepped, e.g. 'w', 'w.rooms' and 'w.rooms.items' of 'w.rooms[i].items',
+    // the indexes are left to the visitor; returns what the last one resolves
+    // to
+    [[nodiscard]] auto walk_path(const toc& tc,
+                                 const prefix_visitor visit) const
+        -> ident_info {
+
+        const token& root_tk{tok()};
+
+        ident_info info{
+            tc.resolve_declared(root_tk, root_tk.text()),
+        };
+
+        for (size_t i{}; i < elems_.size(); ++i) {
+            const type_field* const fld{elems_.at(i).field};
+
+            if (fld != nullptr) {
+                info = info.field(*fld);
+            }
+
+            visit(i, info);
+        }
+
+        return info;
     }
 
     //

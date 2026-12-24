@@ -84,16 +84,18 @@ class report_renderer final {
     // statics
     //
 
-    static auto write(machine& x, const usage_statistics& usage) -> void {
+    static auto write(compile_toc& tc) -> void {
+        machine& x{tc.machine()};
+
         const machine::output_statistics stats{x.statistics()};
 
         x.separate_report();
 
         noinline_report(stats).write_to(x);
-        generics_report(usage).write_to(x);
+        generics_report(tc).write_to(x);
         optimization_report(stats).write_to(x);
 
-        usage_report(stats, usage).write_to(x);
+        usage_report(stats, tc).write_to(x);
 
         const std::vector<std::string> register_lines{x.register_peak_report()};
 
@@ -112,7 +114,7 @@ class report_renderer final {
     // statics
     //
 
-    [[nodiscard]] static auto generics_report(const usage_statistics& usage)
+    [[nodiscard]] static auto generics_report(const compile_toc& tc)
         -> report_section {
 
         report_section section{
@@ -120,7 +122,7 @@ class report_renderer final {
             .entries{},
         };
 
-        for (const std::string& name : usage.uninstantiated_generic_funcs) {
+        for (const std::string& name : tc.uninstantiated_generic_funcs()) {
             section.entries.push_back({
                 .name{name},
                 .value{},
@@ -200,8 +202,11 @@ class report_renderer final {
     }
 
     [[nodiscard]] static auto
-    usage_report(const machine::output_statistics& stats,
-                 const usage_statistics& usage) -> report_section {
+    usage_report(const machine::output_statistics& stats, const compile_toc& tc)
+        -> report_section {
+
+        const data_table& data{tc.data()};
+        const storage_layout& layout{tc.layout()};
 
         return {
             .title{},
@@ -212,19 +217,21 @@ class report_renderer final {
                 },
                 {
                     .name{"max scopes in use"},
-                    .value{std::format("{}", usage.max_scope_count)},
+                    .value{std::format("{}", tc.max_scope_count())},
                 },
                 {
                     .name{"dat size"},
-                    .value{std::format("{} B", usage.dat_size_bytes)},
+                    .value{std::format("{} B", data.total_size_bytes())},
                 },
                 {
                     .name{"dat var padding"},
-                    .value{std::format("{} B", usage.dat_var_padding_bytes)},
+                    .value{std::format("{} B", data.dat_var_padding_bytes())},
                 },
                 {
                     .name{"max body vars size"},
-                    .value{std::format("{} B", usage.max_body_vars_size_bytes)},
+                    .value{
+                        std::format("{} B", layout.max_body_vars_size_bytes()),
+                    },
                 },
                 {
                     .name{"instructions"},
@@ -294,7 +301,7 @@ class program final {
         x.emit_read_only_constants(tc.data().constants());
         emit_data_section(tc);
         x.finish();
-        report_renderer::write(x, tc.usage());
+        report_renderer::write(tc);
 
         x.write_assembly(os);
     }

@@ -243,7 +243,9 @@ class statement {
     // width of 'dst', which can be wider than its type, with its own unary ops
     // applied: no caller does either; may run more than once, what it adds to
     // 'compile_toc' is the same each time or put back, see the class comment
-    // of 'compile_toc'
+    // of 'compile_toc'; a node that ends or joins paths reports it here as in
+    // 'trace_assignment', e.g. by 'compile_toc::join_loop', else a block drops
+    // code that is reached
     virtual auto compile([[maybe_unused]] compile_toc& tc,
                          [[maybe_unused]] const destination& dst) const
         -> void {
