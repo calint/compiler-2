@@ -181,8 +181,10 @@ func sized_types() {
     var total = 1 + small
     total = wide
     assert(total == -56)
-    # a constant has the default type, so '1 + small' is an 'int', write
-    # 'small + 1' to compute as an 'i8'
+    # a constant has the default type, so 'total' is an 'int', 'small + 1'
+    # would make it an 'i8'
+    # a destination gives the width instead, 'small = 1 + small' is computed
+    # as an 'i8'
 }
 
 #
@@ -372,6 +374,9 @@ func strings() {
     # no built-in writes a number: a function puts its digits into an 'i8'
     # array and writes that, a digit is 'i8('0' + n % 10)'; 'i8(n) % 10' would
     # cut 'n' to 8 bits before the division
+    # the remainder of a negative 'n' is negative, its digit is
+    # 'i8('0' - n % 10)', which also serves the minimum, whose '-n' is an
+    # overflow; 'print_num' in 'prog.baz' writes a number of either sign
     # a '\' at the end of a line continues the string on the next line without
     # the line end, the indentation of that line is part of the string
 

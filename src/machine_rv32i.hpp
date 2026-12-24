@@ -60,7 +60,7 @@
 //                (see the note before 'local_label'); 'store_bytes' as
 //                immediates or a copy of a constant ('copy_constant')
 //   comparisons  'compare_and_branch', 'emit_comparison_branch'
-//   checks       'emit_bounds_check' with 'check_upper_bound',
+//   checks       'emit_lower_bound_check', 'emit_upper_bound_check',
 //                'check_divisor', 'check_shift_count',
 //                'check_copy_overlap', 'emit_frame_capacity_check',
 //                'emit_stack_capacity_check', the overflow checks
@@ -993,23 +993,6 @@ class machine_rv32i : public machine {
     // overridden methods
     //
 
-    auto emit_bounds_check(const emit_site site, const bounds_range& range,
-                           const bounds_plan& plan) -> void override {
-
-        for (const operand& value : plan.sign_tested) {
-            branch_to_failure(site, op::blt, value.register_name(), "zero",
-                              bounds_failure_);
-        }
-
-        if (not plan.upper) {
-            return;
-        }
-
-        comment(site, "upper bound");
-
-        check_upper_bound(site, range, plan.lower_checked);
-    }
-
     auto emit_call(const size_t indent, const std::string_view label)
         -> void override {
 
@@ -1089,6 +1072,13 @@ class machine_rv32i : public machine {
         assembler_.bgeu(1, "a5", "a4", "5f");
         emit_write_transfer();
         emit_bad_descriptor_return();
+    }
+
+    auto emit_lower_bound_check(const emit_site site, const operand& value)
+        -> void override {
+
+        branch_to_failure(site, op::blt, value.register_name(), "zero",
+                          bounds_failure_);
     }
 
     // rv32i has no multiply instruction: an unchecked constant factor is
@@ -1244,6 +1234,39 @@ class machine_rv32i : public machine {
 
             assembler_.label(0, spec.label);
             emit_helper_body(spec.routine);
+        }
+    }
+
+    auto emit_upper_bound_check(const emit_site site, const bounds_range& range,
+                                const bool lower_checked) -> void override {
+
+        const operand limit{alloc_word_register(site)};
+
+        const std::string top{upper_bound_top(site, range, lower_checked)};
+
+        // note: array lengths are limited by the variables that hold the
+        //       arrays
+
+        assert(range.array_count <= std::numeric_limits<uint32_t>::max());
+
+        assembler_.li(site.indent, limit.register_name(), range.array_count);
+
+        // unchecked below, a negative index is compared signed and passes, it
+        // is left to the lower check as on x86_64; the end of a range is
+        // compared unsigned, 'upper_bound_top' passed a negative one
+        const bool compared_unsigned{lower_checked or range.count};
+
+        if (range.allow_end) {
+            branch_to_failure(site, compared_unsigned ? op::bltu : op::blt,
+                              limit.register_name(), top, bounds_failure_);
+        } else {
+            branch_to_failure(site, compared_unsigned ? op::bgeu : op::bge, top,
+                              limit.register_name(), bounds_failure_);
+        }
+
+        // 'upper_bound_top' passes a negative end
+        if (range.count and not lower_checked) {
+            assembler_.label(site.indent, check_passed_.name);
         }
     }
 
@@ -1717,41 +1740,6 @@ class machine_rv32i : public machine {
                                width_bits, shift_failure_);
     }
 
-    // fails when the checked value or the end of a range reaches the array
-    // count, with 'allow_end' when it passes it
-    auto check_upper_bound(const emit_site site, const bounds_range& range,
-                           const bool lower_checked) -> void {
-
-        const operand limit{alloc_word_register(site)};
-
-        const std::string top{upper_bound_top(site, range, lower_checked)};
-
-        // note: array lengths are limited by the variables that hold the
-        //       arrays
-
-        assert(range.array_count <= std::numeric_limits<uint32_t>::max());
-
-        assembler_.li(site.indent, limit.register_name(), range.array_count);
-
-        // unchecked below, a negative index is compared signed and passes, it
-        // is left to the lower check as on x86_64; the end of a range is
-        // compared unsigned, 'upper_bound_top' passed a negative one
-        const bool compared_unsigned{lower_checked or range.count};
-
-        if (range.allow_end) {
-            branch_to_failure(site, compared_unsigned ? op::bltu : op::blt,
-                              limit.register_name(), top, bounds_failure_);
-        } else {
-            branch_to_failure(site, compared_unsigned ? op::bgeu : op::bge, top,
-                              limit.register_name(), bounds_failure_);
-        }
-
-        // 'upper_bound_top' passes a negative end
-        if (range.count and not lower_checked) {
-            assembler_.label(site.indent, check_passed_.name);
-        }
-    }
-
     // lists the parts only when an access after the first is wider, which
     // follows a start inside a word; other widths follow the alignment
     auto comment_aligned_parts(const emit_site site,
@@ -2221,9 +2209,8 @@ class machine_rv32i : public machine {
                                    far_jump_register());
     }
 
-    // a sum or difference computed by 'emit_binary_instruction' must fit the
-    // width of the destination, 'left' holds the first operand and receives
-    // the result, which the check proves fits the width
+    // a sum or difference must fit the width of the destination, 'left' holds
+    // the first operand and receives the result
     //   32 bit: 'emit_checked_word', a second operand that is not in a
     //           register of its own or a small immediate is loaded into one
     //           first

@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 722 (2026-12-24, bug hunt: the built-ins on memory and
+    programs with one mistake; design: the x86_64 backend; newcomer walk of a
+    fixed point rotation and a small neural network on x86_64, rv32i and
+    rv32i-qemu, a check of chapters 1 and 3 of the manual and of
+    'machine_rv32i.hpp')
+    => design: 'check_bounds' packed its decision into a 'bounds_plan' that
+       both backends unpacked with the same loop; it walks the decision
+       itself and a backend gives only the two tests; no listing changes
+    => design: the product of bytes had a function of its own on x86_64 and
+       the other widths three branches; one path computes every product
+       ('emit_multiply'), 5 tests change, none is longer; a move onto itself
+       is recognized in one place ('is_in_place') instead of two; 67 source
+       lines fewer
+    => walk: no defect; 1.7 and chapter 8 of the manual and the tutorial said
+       that a list led by a literal is always computed in the default type, a
+       destination gives the width instead ('r = 1 << k'); the numeric labels
+       of rv32i are in 1.6.1; the tutorial gives the digit of a negative
+       number; a message is in 'etc/todo.txt' (round 597 item, 4)
+    => bug hunt: no defect; 39000 runs of copies, compares, 'foo' and whole
+       values against a byte exact model, padding included, 33000 mutants of
+       tests, 13000 accepted programs reached by random edits, each compared
+       inlined, 'noinline', '--nopt' and with its values read ahead into
+       variables; every seeded fault was found
+    round not clean (clean count 0)
 [x] easy: round 721 (2026-12-24, bug hunt: the output passes, the versions
     and far code; design: the rv32i backend; newcomer walk of a generic
     container library on x86_64, rv32i and rv32i-fpga, a check of chapters 4,

@@ -382,9 +382,11 @@ func.NAME      a noinline body, 'func.NAME..len.4' for array lengths,
 baz_NAME       a failure handler, a routine or its data, e.g.
                'baz_bounds_panic'; with '--checks=line' a stub per line,
                e.g. baz_bounds_line_9
-.Lbaz_NAME.N   a jump inside one operation; on rv32i
+.Lbaz_NAME.N   x86_64: a jump inside one operation; rv32i:
                '.Lbaz_jump.0' the skip of a grown branch, '.Lbaz_landing.NAME'
                where a far jump that borrowed 't0' restores it
+1, 2, ...      rv32i: the other jumps inside one operation; the numbers
+               repeat, '2f' is the next '2:' and '1b' the previous '1:'
 ```
 
 E.g. 'if.7.5.36.13' is the 'if' at 7:5 in a body inlined by the call at
@@ -468,11 +470,12 @@ value known at compile time. Its result, 'folded_value', is either:
 
 The default type ('int') is the width of a register: 'i64' on x86_64, 'i32'
 on rv32i (7.12). A variable without a type has it, and so has a list led by
-a literal, since the first element decides the type: '1 << k' is computed
-in the default type. Its arithmetic depends on the target (chapter 8); a
-portable program writes the type. The narrowing rules treat it as 64 bits
-wide on every target ('type::is_wider_than'), so they do not depend on the
-target.
+a literal where no destination gives the width, since the first element
+decides the type: 'var m = 1 << k' is computed in the default type,
+'r = 1 << k' at the width of 'r'. Its arithmetic depends on the target
+(chapter 8); a portable program writes the type. The narrowing rules treat
+it as 64 bits wide on every target ('type::is_wider_than'), so they do not
+depend on the target.
 
 Where a value is used is a 'value_use': the width it is computed at and
 whether its overflow is checked ('compile_toc::use_of', 'toc::use_at').
@@ -1042,9 +1045,9 @@ address    | result address         |    the callee's frame base
    memory goes through a temporary of the call. The arguments are computed
    in their order (1711).
 2. The frame starts after the caller's storage, aligned to the size of an
-   address, not at the stack pointer. The frame base is 'rbx' or 's1'; 'main' uses the
-   variables base, 'rbp' or 's0'. A body's frame size is the peak of its
-   storage, a constant named after the body ('frame_size_label').
+   address, not at the stack pointer. The frame base is 'rbx' or 's1'; 'main'
+   uses the variables base, 'rbp' or 's0'. A body's frame size is the peak of
+   its storage, a constant named after the body ('frame_size_label').
 3. 'machine::call_function' saves the registers allocated at the call on the
    stack, loads the receiver's address, sets the frame base, calls and
    restores them. The return address is on the stack too, on rv32i the body
@@ -1581,8 +1584,9 @@ What depends on the target, and nothing else does:
    constants and its shift counts, e.g. 'var k = 3000000000' is rejected on
    rv32i. Some values are computed in it whatever is written: an index, the
    start and count of a bulk, io or 'foo', the code of 'exit', and a list
-   led by a literal. E.g. 'a[i + i]' with 'i' an 'i32' of 2000000000 panics
-   'bounds' on x86_64 and 'overflow' on rv32i. Affects acceptance and result.
+   led by a literal where no destination gives the width (1.7). E.g.
+   'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and
+   'overflow' on rv32i. Affects acceptance and result.
 2. The types a target has: 'i64' is rejected on rv32i. Affects acceptance.
 3. The number of scratch registers and the registers an instruction fixes
    (7.11); a run-time check may take some. E.g.

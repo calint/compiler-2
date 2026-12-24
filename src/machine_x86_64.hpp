@@ -35,12 +35,12 @@
 //   memory       'copy_block', 'store_bytes', 'zero' unrolled or with
 //                'rep', the bulk operations with 'rsi', 'rdi' and 'rcx'
 //   comparisons  'compare_and_branch', 'store_condition', 'memory_equal'
-//   checks       'emit_bounds_check' with 'check_lower_bound' and
-//                'check_upper_bound', 'check_divisor', 'check_shift_count',
-//                'check_copy_overlap', 'emit_frame_capacity_check', the
-//                overflow checks 'branch_on_overflow' and 'check_byte_product',
-//                each jumps to its handler, all but the frame check with a stub
-//                per line for '--checks=line'
+//   checks       'emit_lower_bound_check', 'emit_upper_bound_check',
+//                'check_divisor', 'check_shift_count', 'check_copy_overlap',
+//                'emit_frame_capacity_check', the overflow checks
+//                'branch_on_overflow' and 'check_byte_product', each jumps to
+//                its handler, all but the frame check with a stub per line for
+//                '--checks=line'
 //   handlers     'emit_panic_message', 'emit_report_line_routine'
 //   calls        'emit_call', 'emit_target_call', the shared exit routine
 //                'emit_exit_routine', the routines 'emit_io_routines' and
@@ -335,18 +335,6 @@ class machine_x86_64 final : public machine {
 
         assert(dst.is_register() or dst.is_memory());
 
-        const bool is_same_register{
-            dst.is_register() and src.is_register() and
-                registers_mask(dst) == registers_mask(src),
-        };
-
-        // the low part of a register is in place, e.g. 'r15b' of 'r15'
-        if (is_same_register and
-            dst.type_ref().size_bytes() <= src.type_ref().size_bytes()) {
-
-            return;
-        }
-
         mov(site, dst, src);
     }
 
@@ -587,20 +575,6 @@ class machine_x86_64 final : public machine {
     // overridden methods
     //
 
-    auto emit_bounds_check(const emit_site site, const bounds_range& range,
-                           const bounds_plan& plan) -> void override {
-
-        for (const operand& value : plan.sign_tested) {
-            check_lower_bound(site, value);
-        }
-
-        if (plan.upper) {
-            comment(site, "upper bound");
-
-            check_upper_bound(site, range, plan.lower_checked);
-        }
-    }
-
     auto emit_call(const size_t indent, const std::string_view label)
         -> void override {
 
@@ -714,36 +688,53 @@ class machine_x86_64 final : public machine {
         assembler_.instruction(1, op::ret);
     }
 
+    auto emit_lower_bound_check(const emit_site site, const operand& value)
+        -> void override {
+
+        cmp(site, value, immediate(0));
+        branch_to_failure(site, condition::s, bounds_failure_);
+    }
+
+    // 'imul' writes only a register: the product is computed in its own, in a
+    // factor that may be overwritten or in a scratch one; it has no
+    // two-operand byte form, so bytes are multiplied at the default width,
+    // the low byte is the result
     auto emit_multiply(const emit_site site, const operand& product,
                        const operand& factor, const factor_use use,
                        const runtime_check& check) -> void override {
 
-        if (product.type_ref().size_bytes() == size_byte_) {
-            emit_byte_multiply(site, product, factor, check);
+        const operation_scope scope{*this};
+
+        const bool is_byte{product.type_ref().size_bytes() == size_byte_};
+
+        const type& computed_type{
+            is_byte ? default_type() : product.type_ref(),
+        };
+
+        const bool is_in_factor{
+            product.is_memory() and use == factor_use::may_overwrite,
+        };
+
+        const operand& first{is_in_factor ? factor : product};
+        const operand& second{is_in_factor ? product : factor};
+
+        const operand result{
+            first.is_register() ? register_view(first, computed_type)
+                                : alloc_scratch_register(site, computed_type),
+        };
+
+        mov(site, result, first);
+        emit_op(site, op::imul, result, second);
+        mov(site, product, result);
+
+        if (not check.enabled) {
             return;
         }
 
-        // note: 'imul' writes only a register; the move that stores the
-        //       product of a memory 'product' keeps the flags for the check
-
-        const operation_scope scope{*this};
-
-        if (product.is_register()) {
-            emit_op(site, op::imul, product, factor);
-        } else if (use == factor_use::may_overwrite) {
-            emit_op(site, op::imul, factor, product);
-            mov(site, product, factor);
+        if (is_byte) {
+            check_byte_product(site, result);
         } else {
-            const operand reg{
-                alloc_scratch_register(site, product.type_ref()),
-            };
-
-            mov(site, reg, product);
-            emit_op(site, op::imul, reg, factor);
-            mov(site, product, reg);
-        }
-
-        if (check.enabled) {
+            // note: the move that stores the product keeps the flags
             branch_on_overflow(site);
         }
     }
@@ -1021,6 +1012,51 @@ class machine_x86_64 final : public machine {
         call_saving_live(site.indent, label, sector_clobbered);
     }
 
+    auto emit_upper_bound_check(const emit_site site, const bounds_range& range,
+                                const bool lower_checked) -> void override {
+
+        const condition out_of_bounds{
+            out_of_bounds_condition(range.allow_end, lower_checked),
+        };
+
+        if (not range.count) {
+            cmp(site, range.checked, immediate(range.array_count));
+
+            branch_to_failure(site, out_of_bounds, bounds_failure_);
+
+            return;
+        }
+
+        const operand& count{*range.count};
+
+        const operand top{
+            alloc_scratch_register(site, default_type()),
+        };
+
+        // the end of a range is 'start + count'; after the lower checks
+        // neither is negative, the sum can pass the signed maximum and then
+        // looks negative to a signed compare, the unsigned compare sees it
+        // large, e.g. 'array_copy(x[i], y, n)' on 'i8[4]' with 'i' 1 and 'n'
+        // 0x7fffffffffffffff ends at 0x8000000000000000, signed it is below 4
+        // and passes
+        if (lower_checked) {
+            lea(site, top,
+                operand::mem(count.register_name(),
+                             range.checked.register_name(), 1, 0,
+                             builtins().i64));
+        } else {
+            // an end that does not fit 64 bits fails, a negative end is left
+            // to the lower check
+            mov(site, top, range.checked);
+            emit_op(site, op::add, top, count);
+
+            branch_to_failure(site, condition::o, bounds_failure_);
+        }
+
+        cmp(site, top, immediate(range.array_count));
+        branch_to_failure(site, out_of_bounds, bounds_failure_);
+    }
+
     // an absolute address: 'vars' follows the dats, which may put it beyond
     // the 2 GiB of a 'rip' relative 'lea'
     // note: 'variables_base_past_vars_bytes' is 0, so the base is 'vars'
@@ -1246,12 +1282,6 @@ class machine_x86_64 final : public machine {
         comment(site, "division check end");
     }
 
-    // a negative value is out of bounds
-    auto check_lower_bound(const emit_site site, const operand& value) -> void {
-        cmp(site, value, immediate(0));
-        branch_to_failure(site, condition::s, bounds_failure_);
-    }
-
     // a count in 'rcx', read at the width of 'dst_type', below zero or not
     // below its bit count jumps to the failure handler, a negative count is a
     // large unsigned one
@@ -1264,53 +1294,6 @@ class machine_x86_64 final : public machine {
         branch_to_failure(site, condition::ae, shift_failure_);
 
         comment(site, "shift check end");
-    }
-
-    // 'checked', or 'checked + count' of a range, jumps to the failure handler
-    // when not below the array count, or above it with 'allow_end'
-    auto check_upper_bound(const emit_site site, const bounds_range& range,
-                           const bool lower_checked) -> void {
-
-        const condition out_of_bounds{
-            out_of_bounds_condition(range.allow_end, lower_checked),
-        };
-
-        if (not range.count) {
-            cmp(site, range.checked, immediate(range.array_count));
-
-            branch_to_failure(site, out_of_bounds, bounds_failure_);
-
-            return;
-        }
-
-        const operand& count{*range.count};
-
-        const operand top{
-            alloc_scratch_register(site, default_type()),
-        };
-
-        // the end of a range is 'start + count'; after the lower checks
-        // neither is negative, the sum can pass the signed maximum and then
-        // looks negative to a signed compare, the unsigned compare sees it
-        // large, e.g. 'array_copy(x[i], y, n)' on 'i8[4]' with 'i' 1 and 'n'
-        // 0x7fffffffffffffff ends at 0x8000000000000000, signed it is below 4
-        // and passes
-        if (lower_checked) {
-            lea(site, top,
-                operand::mem(count.register_name(),
-                             range.checked.register_name(), 1, 0,
-                             builtins().i64));
-        } else {
-            // an end that does not fit 64 bits fails, a negative end is left
-            // to the lower check
-            mov(site, top, range.checked);
-            emit_op(site, op::add, top, count);
-
-            branch_to_failure(site, condition::o, bounds_failure_);
-        }
-
-        cmp(site, top, immediate(range.array_count));
-        branch_to_failure(site, out_of_bounds, bounds_failure_);
     }
 
     // 'test' of a register with itself sets the flags of a compare with 0 and
@@ -1332,37 +1315,6 @@ class machine_x86_64 final : public machine {
 
         assembler_.instruction(indent, code, to_argument(dst),
                                to_argument(src));
-    }
-
-    // 'imul' has no two-operand byte form, the bytes are multiplied at the
-    // default width
-    auto emit_byte_multiply(const emit_site site, const operand& product,
-                            const operand& factor, const runtime_check& check)
-        -> void {
-
-        const operation_scope scope{*this};
-
-        // a register product holds the wide product in place, its low byte
-        // is the result
-        const bool is_in_place{product.is_register()};
-
-        const operand wide_product{
-            is_in_place ? register_view(product, default_type())
-                        : alloc_scratch_register(site, default_type()),
-        };
-
-        // note: 'emit_op' widens a factor that is not an immediate
-
-        mov(site, wide_product, product);
-        emit_op(site, op::imul, wide_product, factor);
-
-        if (check.enabled) {
-            check_byte_product(site, wide_product);
-        }
-
-        if (not is_in_place) {
-            mov(site, product, wide_product);
-        }
     }
 
     // a 'jne' after each compare but the last skips the rest at the first
@@ -1395,7 +1347,7 @@ class machine_x86_64 final : public machine {
     auto emit_op(const emit_site site, const op code, const operand& dst_op,
                  const operand& src_op) -> void {
 
-        if (code == op::mov and same_operand(dst_op, src_op)) {
+        if (code == op::mov and is_in_place(dst_op, src_op)) {
             return;
         }
 
@@ -1572,6 +1524,23 @@ class machine_x86_64 final : public machine {
     template <std::integral value_t>
     [[nodiscard]] auto immediate(const value_t value) const -> operand {
         return operand::imm(value, default_type());
+    }
+
+    // 'dst' is 'src' or its low part, e.g. 'r15b' of 'r15', so a move changes
+    // nothing
+    [[nodiscard]] auto is_in_place(const operand& dst, const operand& src) const
+        -> bool {
+
+        const bool is_same_register{
+            dst.is_register() and src.is_register() and
+                registers_mask(dst) == registers_mask(src),
+        };
+
+        if (not is_same_register and not dst.is_same_address(src)) {
+            return false;
+        }
+
+        return dst.type_ref().size_bytes() <= src.type_ref().size_bytes();
     }
 
     auto lea(const emit_site site, const operand& dst, const operand& address)
@@ -1892,24 +1861,6 @@ class machine_x86_64 final : public machine {
         const size_t qword_count{size_bytes / size_qword_};
         const size_t tail_bytes{size_bytes % size_qword_};
         return qword_count + static_cast<size_t>(std::popcount(tail_bytes));
-    }
-
-    [[nodiscard]] static auto same_operand(const operand& lhs,
-                                           const operand& rhs) -> bool {
-
-        if (lhs.is_register()) {
-            return rhs.is_register() and
-                   lhs.register_name() == rhs.register_name();
-        }
-
-        assert(lhs.is_memory());
-
-        if (not rhs.is_memory()) {
-            return false;
-        }
-
-        return lhs.type_ref().size_bytes() == rhs.type_ref().size_bytes() and
-               lhs.is_same_address(rhs);
     }
 
     [[nodiscard]] static auto string_compare(const size_t size_bytes) -> op {

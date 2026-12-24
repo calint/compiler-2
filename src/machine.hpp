@@ -729,19 +729,6 @@ class machine {
         }
     };
 
-    // what a backend emits for a bounds check, decided by 'check_bounds' from
-    // its options and operands
-    struct bounds_plan {
-        // the values tested for a negative sign, in order
-        std::vector<operand> sign_tested;
-        // the range is compared with the array count, unless every index is
-        // below it
-        bool upper{};
-        // the lower bound is checked or covered, so the upper compare is
-        // unsigned
-        bool lower_checked{};
-    };
-
     // a constant factor of 'multiply' at its width, see 'classify_factor'
     struct constant_factor {
         factor_kind kind{};
@@ -1243,20 +1230,22 @@ class machine {
                 (range.count or range.array_count <= default_signed_max()),
         };
 
-        const bounds_plan plan{
-            .sign_tested{lower_bound_tests(site, range, upper_compared)},
-            .upper{upper_compared},
-            .lower_checked{checks.bounds_lower},
-        };
-
         // note: the scratch registers of the check are freed after the end
         //       comment
 
         const operation_scope scope{*this};
 
-        emit_bounds_check(site, range, plan);
+        for (const operand& value :
+             lower_bound_tests(site, range, upper_compared)) {
 
-        if (checks.bounds_upper and not upper_compared) {
+            emit_lower_bound_check(site, value);
+        }
+
+        if (upper_compared) {
+            comment(site, "upper bound");
+
+            emit_upper_bound_check(site, range, checks.bounds_lower);
+        } else if (checks.bounds_upper) {
             comment(site, "upper bound: a {}-bit index is below the count",
                     default_type().size_bits());
         }
@@ -1741,14 +1730,6 @@ class machine {
     // virtual methods
     //
 
-    // the compares and branches of 'check_bounds' after its plan, between the
-    // begin and end comments: the sign tests, then the upper compare; none
-    // for an empty plan, e.g. a start that the walk of its address checked,
-    // under '--checks=lower' alone
-    virtual auto emit_bounds_check(const emit_site site,
-                                   const bounds_range& range,
-                                   const bounds_plan& plan) -> void = 0;
-
     // the call instruction of 'call_function'
     virtual auto emit_call(const size_t indent, const std::string_view label)
         -> void = 0;
@@ -1776,6 +1757,11 @@ class machine {
     // without a system call, so the result does not depend on the target
     virtual auto emit_io_routines(const bool read_used, const bool write_used)
         -> void = 0;
+
+    // the test of 'check_bounds' that jumps to the bounds failure handler when
+    // 'value', an index, a start or a count, is negative
+    virtual auto emit_lower_bound_check(const emit_site site,
+                                        const operand& value) -> void = 0;
 
     // a multiplication that 'multiply' did not resolve: a run-time factor, a
     // constant one that is not one, minus one or a power of two, or a checked
@@ -1832,6 +1818,14 @@ class machine {
 
     // the setup a target needs before 'main', none by default
     virtual auto emit_target_setup() -> void {}
+
+    // the compare of 'check_bounds' that jumps to the bounds failure handler
+    // when 'checked', or 'checked + count' of a range, is not below the array
+    // count, or above it with 'allow_end'; with 'lower_checked' a negative
+    // value fails too, else it passes and is left to the lower check
+    virtual auto emit_upper_bound_check(const emit_site site,
+                                        const bounds_range& range,
+                                        const bool lower_checked) -> void = 0;
 
     // the variables base register gets its address, after it is reserved
     virtual auto emit_variables_base_load() -> void = 0;

@@ -159,10 +159,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
 [ ] easy: (round 649, a walk of a word counter) a run-time range check
     prints one "lower bound" comment above the sign tests of both the
     start and the count ('test r15, r15; js ...; test rdx, rdx; js ...');
-    one comment per tested value in 'machine_x86_64::emit_bounds_check'
-    ('plan.sign_tested') (listings change)
+    one comment per tested value in 'machine::check_bounds' (listings
+    change)
     => round 650 (a walk of a cellular automaton on rv32i-fpga): rv32i
-       too, 'machine_rv32i::emit_bounds_check' lists one "lower bound"
+       too, one "lower bound"
        above 'blt t1, zero' and 'blt a2, zero'
 [ ] easy: (round 645, a walk of a generic stack) the temporaries of a call
     are named by the byte offset of the call token ('temporary_name' in
@@ -614,6 +614,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
        could name 'x'
     4. 'var grid = [3][3]' says "an array literal is not an operand here,
        store it in a variable first", a hint that cannot be followed
+       (round 722) a field 'r[3][3]' says "expected ',' followed by another
+       field"; neither says that there is no array of arrays
     5. 'x = x++' says "expected a constant, a name or a call" where the
        statement 'i++' names the fix; 'res = x ? 1 : 2' says "'?' is not a
        valid name"
@@ -2203,7 +2205,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     with 8 stores where the whole instance takes 4 (test 8241); the
     threshold of 4 gaps was measured on the average
 [ ] easy: (round 596, mutation tests of the backends) two comparisons no
-    test and no probe reaches: the sizes in 'machine_x86_64::same_operand'
+    test and no probe reaches: the sizes in 'machine_x86_64::is_in_place'
     and 'has_same_representation' in the self-copy test of
     'machine_rv32i::copy_value' (a move between one address at two widths
     is never emitted, an expression that reads its destination goes
