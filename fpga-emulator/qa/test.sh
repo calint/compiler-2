@@ -1,8 +1,9 @@
 #!/bin/sh
 # tests the emulator: the instructions ('ram.S' assembled with
 # 'riscv64-elf-g++', run by 'main.cpp'), the sd card ('sdcard.cpp',
-# 'sdcard-firmware.cpp') and the stops at a misaligned access, an instruction
-# that is not rv32i and a device address ('misaligned.S'); needs
+# 'sdcard-firmware.cpp'), the stops at a misaligned access, an instruction
+# that is not rv32i and a device address ('misaligned.S') and the output to a
+# slow terminal; needs
 # 'riscv64-elf-g++', 'riscv64-elf-objcopy' and 'riscv64-elf-objdump'
 # usage: fpga-emulator/qa/test.sh
 set -e
@@ -60,7 +61,8 @@ $CXX -o sdcard-test sdcard.cpp
 # sparse images, sized above 4 GB without using the space
 IMAGE="$(mktemp)"
 FIRMWARE_IMAGE="$(mktemp)"
-trap 'rm -f "$IMAGE" "$FIRMWARE_IMAGE"' EXIT
+TERMINAL="$(mktemp -u)"
+trap 'rm -f "$IMAGE" "$FIRMWARE_IMAGE" "$TERMINAL"' EXIT
 ./sdcard-test "$IMAGE"
 
 echo " * run sd card firmware test in the emulator"
@@ -149,5 +151,45 @@ misaligned 12 174 "CPU error: 1710"
 misaligned 13 86 "CPU error: 1110"
 
 rm misaligned.bin misaligned.err
+
+echo " * run output test in the emulator"
+
+# writes 100000 bytes to the uart, more than a pipe holds
+$CC -march=rv32i \
+    -mabi=ilp32 \
+    -nostartfiles \
+    -nostdlib \
+    -Wl,-Ttext=0x0 \
+    -Wl,--no-relax \
+    -o output -x assembler - <<'EOF'
+.global _start
+_start:
+	li a0, 100000
+1:
+	sw a0, -8(x0)
+	addi a0, a0, -1
+	bnez a0, 1b
+	ebreak
+EOF
+
+$OBJCOPY output --output-target=binary output.bin
+rm output
+
+# the input and the output are one open file, as on a terminal, read late
+mkfifo "$TERMINAL"
+exec 3<>"$TERMINAL"
+timeout 10 ../osqa output.bin "$IMAGE" <&3 >&3 &
+sleep 1
+COUNT="$(timeout 5 head -c 100000 <&3 | wc -c)"
+exec 3>&-
+
+STATUS=0
+wait $! || STATUS=$?
+if [ "$STATUS" != 0 ] || [ "$COUNT" != 100000 ]; then
+    echo "output test FAILED: exit code $STATUS, $COUNT of 100000 bytes"
+    exit 1
+fi
+
+rm output.bin
 
 echo "test: PASSED"

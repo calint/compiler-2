@@ -16,7 +16,6 @@
 #include "toc.hpp"
 #include "token.hpp"
 #include "ub_reads.hpp"
-#include "unary_ops.hpp"
 
 // e.g. 'i8(x)' converts 'x' to the type, a narrowing store truncates on
 // purpose; 'int(x)' converts to the default type of the target
@@ -29,11 +28,9 @@
 // else) and its own unary ops apply at W. the conversion's own '-' and '~'
 // apply where the value is used, at the width D of the destination
 //
-// where the conversion's own unary ops apply ('is_made_at_type'): when D > T,
-// or D == T with ops, the value is made at T in the destination register (a
-// scratch one for memory), widened in place to D, the ops applied at D;
-// otherwise (D < T, or D == T without ops) with the argument, at the width of
-// its computation below
+// a conversion with unary ops of its own, or with D > T, is made at T in the
+// destination register (a scratch one for memory), then widened to D before
+// the ops apply ('compile_at_type_register'); any other is its argument
 //
 // where the argument is computed for a target 't' at most T wide,
 // 'plan_scratch_type', the first row that matches:
@@ -88,12 +85,20 @@ class stmt_builtin_convert final : public statement {
         // at, e.g. the 'i16' 'b' of 'i8(a + b)' is narrowed to 'i8'
         argument().assert_not_narrowed(tc, width_type());
 
-        if (is_made_at_type(dst)) {
+        // note: widths as the checks see them, so a call in 'v = i32(f(v))'
+        //       of an 'int' 'v' gets a register for its result on rv32i too
+        //       and no target rejects it for sharing storage with 'v'
+
+        // a wider destination would compute the argument at its own width and
+        // keep the bits that the conversion drops
+        if (dst.type_ref().is_wider_than(get_type()) or
+            not get_unary_ops().is_empty()) {
+
             compile_at_type_register(tc, dst);
             return;
         }
 
-        compile_argument(tc, dst, get_unary_ops());
+        compile_argument(tc, dst);
     }
 
     // a constant of the type, which wraps at the width of its use: the
@@ -148,33 +153,37 @@ class stmt_builtin_convert final : public statement {
         return argument_.arg;
     }
 
-    // 'target' is at most as wide as the type; the arithmetic of the argument
-    // wraps, 'uops' apply to the converted value as the target checks them;
-    // the argument is an operand, so a narrower call result widens into a
-    // wider register, e.g. 'i16(g())'
-    auto compile_argument(compile_toc& tc, const destination& target,
-                          const unary_ops& uops) const -> void {
-
-        const machine::runtime_check uops_check{tc.overflow_check(target)};
+    // the argument converted into 'target', which is at most as wide as the
+    // type; its arithmetic wraps; the argument is an operand, so a narrower
+    // call result widens into a wider register, e.g. 'i16(g())'
+    auto compile_argument(compile_toc& tc, const destination& target) const
+        -> void {
 
         const type* const scratch_type{plan_scratch_type(target)};
 
-        if (scratch_type != nullptr) {
-            compile_in_scratch(tc, target, uops, uops_check, *scratch_type);
+        if (scratch_type == nullptr) {
+            argument().compile(tc, target.as_wrapping());
             return;
         }
 
-        argument().compile(tc, target.as_wrapping());
-
         machine& x{tc.machine()};
 
-        uops.compile(x, tc.indent(), target.operand(), uops_check);
+        machine::held_registers held{x};
+
+        const operand reg{
+            held.alloc_scratch_register({tok(), tc.indent()}, *scratch_type),
+        };
+
+        argument().compile(tc, destination::of_register(reg).as_wrapping());
+
+        x.copy_value({tok(), tc.indent()}, target.operand(), reg);
     }
 
-    // the value is made in the register at the width of the type, the unary
-    // ops apply after it widens in place, e.g. '-i8(x)' of an 'x' of 128
-    // overflows 'i8' there; a memory destination gets it from a scratch
-    // register
+    // the value is made in a register at the width of the type and widened in
+    // place to a wider 'dst', whose width is that of the unary ops, e.g.
+    // 'w + -i8(v)' of a 'v' of -128 adds 128; a memory destination gets it
+    // from a scratch register, so a call in the argument never writes 'dst',
+    // e.g. not 'x' for the 'g(x)' of 'x = -i8(g(x))'
     auto compile_at_type_register(compile_toc& tc, const destination& dst) const
         -> void {
 
@@ -188,92 +197,23 @@ class stmt_builtin_convert final : public statement {
                 : held.alloc_scratch_register({tok(), tc.indent()}, get_type()),
         };
 
-        // the argument is made at the width of the type, where its
-        // arithmetic wraps, without the ops, which apply at the width of 'dst'
-        compile_argument(tc, destination::of_register(converted), {});
+        compile_argument(tc, destination::of_register(converted));
 
-        const operand widened{x.register_view(converted, dst.type_ref())};
+        // note: a narrower 'dst' is the argument of an outer conversion, whose
+        //       arithmetic wraps: '-' and '~' give the same low bits at any
+        //       width and the last copy narrows their result
 
-        if (dst.type_ref().is_wider_than(get_type())) {
-            x.copy_value({tok(), tc.indent()}, widened, converted);
-        }
-
-        get_unary_ops().compile(x, tc.indent(), widened,
-                                tc.overflow_check(dst));
-
-        if (dst.is_register()) {
-            return;
-        }
-
-        x.copy_value({tok(), tc.indent()}, dst.operand(), widened);
-    }
-
-    // the argument in a scratch register of 'scratch_type', the unary ops
-    // applied, then stored to 'target'
-    auto compile_in_scratch(compile_toc& tc, const destination& target,
-                            const unary_ops& uops,
-                            const machine::runtime_check& uops_check,
-                            const type& scratch_type) const -> void {
-
-        machine& x{tc.machine()};
-
-        machine::held_registers held{x};
-
-        const operand wide{
-            held.alloc_scratch_register({tok(), tc.indent()}, scratch_type),
+        const operand value{
+            x.register_view(converted, *wider(dst.type_ref(), get_type())),
         };
 
-        argument().compile(tc, destination::of_register(wide).as_wrapping());
+        // note: a copy of a register to itself at the same width emits nothing
 
-        // a register no wider than the target gets the type of the target
-        // first, so the ops apply at its width, e.g. the '-' of '-i16(g(v))'
-        // of an 'i8' -128 gives 128, and never to a 'bool'
-        if (not uops.is_empty() and
-            not scratch_type.is_wider_than(target.type_ref())) {
+        x.copy_value({tok(), tc.indent()}, value, converted);
 
-            const operand widened{
-                x.register_view(wide, target.type_ref()),
-            };
+        get_unary_ops().compile(x, tc.indent(), value, tc.overflow_check(dst));
 
-            x.copy_value({tok(), tc.indent()}, widened, wide);
-
-            uops.compile(x, tc.indent(), widened, uops_check);
-
-            x.copy_value({tok(), tc.indent()}, target.operand(), widened);
-
-            return;
-        }
-
-        // '-' and '~' give the same low bits at any width, so the one
-        // store also narrows their result
-        uops.compile(x, tc.indent(), wide, uops_check);
-
-        x.copy_value({tok(), tc.indent()}, target.operand(), wide);
-    }
-
-    // a wider destination would compute the argument at its own width and
-    // keep the bits that the conversion drops; the unary ops apply where the
-    // value is used, e.g. 'w + -i8(v)' of a 'v' of -128 adds 128, and under
-    // the overflow check to the converted value; a destination of the type
-    // gets them in the register too, with the check on or off, so a call in
-    // the argument writes the same storage, e.g. not 'x' for the 'g(x)' of
-    // 'x = -i8(g(x))', which is then accepted either way
-    [[nodiscard]] auto is_made_at_type(const destination& dst) const -> bool {
-        // note: widths as the checks see them, so a call in 'v = i32(f(v))'
-        //       of an 'int' 'v' gets a register for its result on rv32i too
-        //       and no target rejects it for sharing storage with 'v'
-
-        if (dst.type_ref().is_wider_than(get_type())) {
-            return true;
-        }
-
-        if (get_unary_ops().is_empty()) {
-            return false;
-        }
-
-        // a narrower destination is only the argument of an outer conversion,
-        // whose arithmetic wraps, the ops apply with the argument
-        return not dst.type_ref().is_narrower_than(get_type());
+        x.copy_value({tok(), tc.indent()}, dst.operand(), value);
     }
 
     // the argument is computed at the width of the type; null when the target

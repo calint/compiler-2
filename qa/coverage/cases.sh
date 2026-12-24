@@ -9185,3 +9185,6 @@ SRC=9058 && COMPERR
 # an order error caused by a constructor names the constructor
 SRC=9059 && COMPERR
 SRC=9060 && COMPERR
+
+# a conversion with unary operators inside a narrower one
+SRC=9061 && EXP=0 && RUN

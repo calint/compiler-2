@@ -16,7 +16,9 @@ done
 
 # the sources have every '[[nodiscard]]' and 'const' that 'fix-source.py' adds
 echo "fix-source.py"
-if ! ./fix-source.py | tee /dev/stderr |
+additions="$(./fix-source.py)"
+printf '%s\n' "$additions"
+if ! printf '%s\n' "$additions" |
     grep -q "^0 '\[\[nodiscard\]\]' and 0 'const' to add$"; then
     echo "run 'qa/lint/fix-source.py --apply'" >&2
     exit 1

@@ -59,7 +59,8 @@ class register_use_report final {
     // the live registers fixed by an instruction or the calling convention
     size_t named_count{};
     // at a failure, the scratch registers that an operation keeps from being
-    // picked without holding them, e.g. those a helper call changes
+    // picked without holding them, e.g. 'a0' of an rv32i helper call while
+    // the second argument is loaded
     size_t kept_count{};
     std::vector<frame_use> frames;
 
@@ -350,7 +351,7 @@ class register_reporter final {
     }
 
     // the scratch registers that are unavailable but not allocated: an
-    // operation keeps them for its operands or the registers it changes
+    // operation protects them, see 'machine::operation_scope'
     [[nodiscard]] auto kept_register_count() const -> size_t {
         const machine& x{machine_.get()};
 

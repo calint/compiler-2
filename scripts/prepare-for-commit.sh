@@ -14,6 +14,9 @@ echo clang tidy
 qa/lint/clang-tidy.sh fix
 echo format source
 qa/lint/format-source.sh
+echo build with -O3
+# note: 'check-all.sh' compiles the examples of the documentation
+./make.sh build -O3
 echo check all
 qa/lint/check-all.sh
 echo test lsp

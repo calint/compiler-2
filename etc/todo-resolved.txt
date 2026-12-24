@@ -1,6 +1,31 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 717 (2026-12-24, bug hunt: the fpga emulator, the editor
+    support and the scripts; design: arithmetic and conditions; a walk of the
+    driver and the backends)
+    => bug hunt: 1000 random programs of the emulator against
+       'qemu-riscv32' without a difference; five defects around the compiler:
+       the emulator made its input non-blocking, which the output shares on a
+       terminal, so output that a slow terminal did not take was lost (it
+       polls now, a test in 'fpga-emulator/qa/test.sh'); 'check-all.sh'
+       truncated the log it was written to and ignored a failure of
+       'fix-source.py'; the prepare scripts checked the examples of the
+       documents with the 'baz' of before; the tree-sitter grammar took '1.5'
+       and functions named 'mut' or 'noinline'
+    => design: the unary ops of a conversion applied in one of two places,
+       'compile_at_type_register' or 'compile_argument', by the width of the
+       destination; a conversion with ops is always made at its type in a
+       register now; 'n = i8(-i16(half(n)))' is accepted as 'n = -i8(half(n))'
+       was; of 2889 cases only 5420 and 7100 change, 2 to 6 instructions more
+       on x86_64, 0 to 2 fewer on rv32i, roome is equal; test 9061; the
+       backends assert "the constant changes nothing" by the identity in the
+       operator table, not by three functions of rv32i
+    => walk: twelve comments; the four thresholds measured again, each value
+       stays the best, the numbers of their notes were of an older test set;
+       'memory_counter_pressure_count_' has no slack left, every other value
+       fails a test; reasons added where the backends differ
+    round not clean (clean count 0)
 [x] easy: round 716 (2026-12-24, bug hunt: the command line, the driver, the
     images and the run scripts; design: the assemblers, the optimizations and
     the versions; a walk of the source along one generic method call)

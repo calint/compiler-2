@@ -178,8 +178,8 @@ class machine_rv32i_bare_metal : public machine_rv32i {
         // note: the options are checked before the source is parsed, so an
         //       error in the source does not hide them
 
-        // the stack fits the memory and what 'main' may use without a stack
-        // check, which 'finish_target' and the stack limit rely on
+        // the stack fits in the memory and holds what 'main' may use without
+        // a stack check, which 'finish_target' and the stack limit rely on
         if (stack_size_bytes > memory_size_bytes) {
             throw option_error{
                 std::format("invalid --stack: {} B exceeds the {} B of device "

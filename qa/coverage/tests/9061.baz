@@ -1,0 +1,25 @@
+# a conversion with unary operators narrowed by an outer one: the operators
+# apply to the value at the width it is used at, in a register and in memory
+
+func noinline same(a i16) res i16 { res = a }
+
+func noinline half(a i8) res i8 { res = a / 2 }
+
+func main() {
+    var w = i16(300)
+    var n = i8(-128)
+
+    if i8(~i16(w)) != -45 { exit(1) }
+    if i8(- -i16(w)) != 44 { exit(2) }
+    if i8(-i16(w)) != -44 { exit(3) }
+    if i8(~i16(same(w))) != -45 { exit(4) }
+    if i16(-i32(half(n))) != 64 { exit(5) }
+    if i16(-i32(n)) != 128 { exit(6) }
+
+    var m = i8(~i16(w))
+    if m != -45 { exit(7) }
+    m = i8(~i16(m + 1))
+    if m != 43 { exit(8) }
+    n = i8(-i16(half(n)))
+    if n != 64 { exit(9) }
+}

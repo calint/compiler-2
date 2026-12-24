@@ -12,14 +12,14 @@ echo clang tidy
 qa/lint/clang-tidy.sh fix
 echo format source
 qa/lint/format-source.sh
+echo build with -O3
+./make.sh build -O3
 echo check all
 qa/lint/check-all.sh
 echo test lsp
 etc/nvim/tree-sitter-baz/qa/test.sh
 echo parse sources
 etc/nvim/tree-sitter-baz/qa/parse-sources.sh
-echo build with -O3
-./make.sh build -O3
 echo test roome
 roome/qa/test.sh
 echo run tests

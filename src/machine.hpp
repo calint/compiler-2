@@ -1787,7 +1787,8 @@ class machine {
                                const runtime_check& check) -> void = 0;
 
     // a jump to a handler or a routine that does not return, so the registers
-    // are dead at the target; a 'branch' by default
+    // are dead at the target but the ones that pass it the exit code and the
+    // line; a 'branch' by default
     virtual auto emit_no_return_jump(const size_t indent,
                                      const std::string_view target) -> void {
 
@@ -2156,6 +2157,16 @@ class machine {
         }
 
         return static_cast<uint64_t>(value.immediate());
+    }
+
+    // a constant 'src' that leaves the destination of 'operation' as it is,
+    // e.g. an added 0, which the front end folds away
+    [[nodiscard]] static auto
+    keeps_destination(const arithmetic_operator operation, const operand& src)
+        -> bool {
+
+        return src.is_immediate() and
+               traits_of(operation).identity == src.immediate();
     }
 
     // 4 and 8 bytes are read as signed so a value that fits a signed 32-bit

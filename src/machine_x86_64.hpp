@@ -83,7 +83,7 @@ class machine_x86_64 final : public machine {
     static constexpr std::string_view exit_label_{"baz_exit"};
 
     //
-    // code-size thresholds, each measured, see its note
+    // code-size thresholds, each with its reason or measurement
     //
 
     // the instructions of a 'rep stosb' or 'rep movsb' with its setup: a zero
@@ -100,10 +100,14 @@ class machine_x86_64 final : public machine {
     static constexpr size_t immediate_store_threshold_bytes_{16};
 
     // note: measured on the tests, 'roome' and stores of 1 to 128 B, 16 was
-    //       smallest, 24 and 32 larger by 7 and 11 instructions in the tests
+    //       smallest, 24 and 32 larger by 8 and 19 instructions in the tests
 
-    // up to this many qwords single compares cost less than loading 'rcx'
+    // up to this many qwords single compares take fewer bytes than loading
+    // 'rcx' for a 'repe cmpsq'
     static constexpr size_t threshold_for_repe_cmpsq_count_{2};
+
+    // note: 6 B against 8 B for two qwords, 10 B for three; in instructions
+    //       the two compares and their 'jne' are one more
 
     // see 'target_description::max_padding_gaps_zeroed_one_by_one'
     static constexpr size_t max_padding_gaps_zeroed_one_by_one_{4};
@@ -119,10 +123,9 @@ class machine_x86_64 final : public machine {
     // values that need one once many are live
     static constexpr size_t memory_counter_pressure_count_{6};
 
-    // note: measured on the tests and 'roome', from 5 the code size is flat
-    //       within 1 instruction and below it up to 9 larger; 6 to 8 accept
-    //       what the tests expect, 5 accepts 0716 and from 9 1798 runs out of
-    //       registers
+    // note: measured on the tests, from 4 to 9 the code size is flat within 8
+    //       instructions and at 2 larger by 233; only 6 accepts what the tests
+    //       expect, 5 accepts 0716 and from 7 2686 runs out of registers
 
     static constexpr size_t width_count_{assembler_x86_64::width_count};
 
@@ -192,10 +195,7 @@ class machine_x86_64 final : public machine {
         assert(operation == arithmetic_operator::add or
                operation == arithmetic_operator::subtract);
 
-        // note: the front end folds away an add or subtract of 0, as rv32i
-        //       asserts in 'assert_folded'
-
-        assert(immediate_bits(src) != 0);
+        assert(not keeps_destination(operation, src));
 
         const bool is_add{operation == arithmetic_operator::add};
 
@@ -242,6 +242,8 @@ class machine_x86_64 final : public machine {
 
     auto bitwise(const emit_site site, const arithmetic_operator operation,
                  const operand& dst, const operand& src) -> void override {
+
+        assert(not keeps_destination(operation, src));
 
         if (operation == arithmetic_operator::bit_and) {
             emit_op(site, op::and_op, dst, src);
@@ -1587,7 +1589,8 @@ class machine_x86_64 final : public machine {
     // the bulk registers of 'rep movsb' and 'repe cmpsb': 'rsi' the first
     // address of the request, 'rdi' the second and 'rcx' the count in bytes,
     // which the request emits in elements; freed by the 'operation_scope' of
-    // the caller
+    // the caller; an address is offered no register to be built in, the 'lea'
+    // adds its base and index itself
     auto load_bulk_registers(const emit_site site,
                              const elements_request& request) -> void {
 

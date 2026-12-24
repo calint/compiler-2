@@ -86,11 +86,7 @@ module.exports = grammar({
       optional(field('modifier', $.noinline_keyword)),
       optional(field('modifier', $.mut_keyword)),
       optional(seq(field('receiver_type', $.identifier), '.')),
-      field('name', choice(
-        $.identifier,
-        alias($.noinline_keyword, $.identifier),
-        alias($.mut_keyword, $.identifier),
-      )),
+      field('name', $.identifier),
       optional($.generic_parameters),
       '(',
       optional($.parameter_list),
@@ -509,7 +505,7 @@ module.exports = grammar({
     number_literal: $ => choice(
       /0[xX][0-9a-fA-F]+/, // Hex
       /0[bB][01]+/,        // Binary
-      /\d+(\.\d+)?/,       // Decimal (int or float)
+      /\d+/,               // Decimal
     ),
 
     character_literal: $ => /'([^'\\\n]|\\x[0-9a-fA-F]{2}|\\[^\n])'/,

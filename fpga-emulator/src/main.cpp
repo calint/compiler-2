@@ -1,8 +1,9 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
-#include <fcntl.h>
+#include <cstdlib>
 #include <fstream>
+#include <poll.h>
 #include <termios.h>
 #include <unistd.h>
 #include <vector>
@@ -24,6 +25,24 @@ static osqa::sdcard sdcard;
 
 // preserved terminal settings
 static struct termios saved_termios;
+
+// the next byte of the input, -1 when there is none yet or it has ended
+// note: 'poll' and not 'O_NONBLOCK', which the output shares when both are the
+//       terminal, so that what a slow terminal does not take would be lost
+static auto read_input() -> int {
+
+    struct pollfd input{STDIN_FILENO, POLLIN, 0};
+    if (poll(&input, 1, 0) != 1) {
+        return -1;
+    }
+
+    uint8_t byte = 0;
+    if (read(STDIN_FILENO, &byte, 1) != 1) {
+        return -1;
+    }
+
+    return byte;
+}
 
 // writes a device register, the soft core decodes the whole address and
 // ignores the access width
@@ -112,10 +131,10 @@ static auto load_device(uint32_t const address, uint32_t& data)
         return 0;
     }
     case osqa::uart_in: {
-        int const ch = getchar();
+        int const ch = read_input();
         // convert terminal to serial
         switch (ch) {
-        case EOF:               // no data available
+        case -1:                // no data available
             data = 0xffff'ffff; // -1
             break;
         case '\n': // newline to carriage return
@@ -258,21 +277,13 @@ auto main(int argc, char** argv) -> int {
         return 3;
     }
 
-    // configure terminal to not echo and enable non-blocking getchar()
+    // configure terminal to not echo and to pass on each byte at once
     tcgetattr(STDIN_FILENO, &saved_termios);
     struct termios newt = saved_termios;
     newt.c_lflag &= tcflag_t(~(ICANON | ECHO));
     tcsetattr(STDIN_FILENO, TCSANOW, &newt);
-    { // note: code block to not get shadowed by 'flags' in 'atexit'
-        int const flags = fcntl(STDIN_FILENO, F_GETFL, 0);
-        fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
-    }
     // reset terminal settings at exit
-    atexit([] {
-        tcsetattr(STDIN_FILENO, TCSANOW, &saved_termios);
-        int const flags = fcntl(STDIN_FILENO, F_GETFL, 0);
-        fcntl(STDIN_FILENO, F_SETFL, flags & ~O_NONBLOCK);
-    });
+    atexit([] { tcsetattr(STDIN_FILENO, TCSANOW, &saved_termios); });
 
     rv32i::cpu cpu{bus};
 

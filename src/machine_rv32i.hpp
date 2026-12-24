@@ -90,7 +90,7 @@ class machine_rv32i : public machine {
     //       of a load or store, and 's0' stays aligned
 
     //
-    // code-size thresholds, each measured, see its note
+    // code-size thresholds, each with its reason or measurement
     //
 
     // a copy or a compare of a known size up to this is unrolled, up to twice
@@ -99,19 +99,19 @@ class machine_rv32i : public machine {
     static constexpr size_t unroll_threshold_bytes_{12};
 
     // note: measured on the tests, 'roome' and copies and compares of 1 to
-    //       128 B, 12 was smaller than 16 by 229, 20 and 319 words, a compare
+    //       128 B, 12 was smaller than 16 by 406, 20 and 319 words, a compare
     //       gains most (two loads and a branch per word); below 10 a loop of a
     //       start 3 B before a word boundary can have one chunk
     //       ('plan_known_loop')
 
-    // a constant up to this is stored as immediates when they are smaller
-    // than its copy ('are_immediates_smaller'), a larger one is copied
+    // a constant up to this is stored as immediates when they take no more
+    // code than its copy ('are_immediates_smaller'), a larger one is copied
     static constexpr size_t immediates_threshold_bytes_{16};
 
-    // note: measured on the tests and stores of 1 to 128 B, 24 and 32 were
-    //       smaller by 16 and 20 words on the tests but larger by 34 and 132 on
-    //       the stores, 12 larger on both; it stays above the unroll threshold
-    //       of copies, which 12 and 16 together measured smallest
+    // note: measured on the tests and stores of 1 to 128 B, 16 was smallest,
+    //       24 and 32 larger by 13 and 46 words on the tests and by 34 and 132
+    //       on the stores, 12 larger on both; it stays above the unroll
+    //       threshold of copies, which 12 and 16 together measured smallest
 
     // stores run faster than the loop's 3 instructions per word, the cap only
     // bounds the code size
@@ -445,8 +445,8 @@ class machine_rv32i : public machine {
     static constexpr std::string_view report_exit_code_register_{"s3"};
 
     // the scratch of a far jump to code that does not return, a failure
-    // handler or the exit routine: it reads no scratch register, so the
-    // register is dead there
+    // handler or a routine it ends in: it reads at most the exit code and the
+    // line, never this register, so the register is dead there
     static constexpr std::string_view no_return_jump_register_{"t0"};
 
     assembler_rv32i assembler_;
@@ -462,6 +462,8 @@ class machine_rv32i : public machine {
 
         assert(operation == arithmetic_operator::add or
                operation == arithmetic_operator::subtract);
+
+        assert(not keeps_destination(operation, src));
 
         binary_operation(
             site, operation == arithmetic_operator::add ? op::add : op::sub,
@@ -508,6 +510,7 @@ class machine_rv32i : public machine {
         //       conversion, is normalized by 'binary_operation'
 
         assert(not dst.type_ref().is_bool() and not src.type_ref().is_bool());
+        assert(not keeps_destination(operation, src));
 
         op instruction{op::xor_op};
 
@@ -1080,7 +1083,8 @@ class machine_rv32i : public machine {
         address_of(site, start, frame_address);
 
         // note: a frame fits in '--vars' when compiled, so the end of 'vars'
-        //       less the frame size does not wrap
+        //       less the frame size does not wrap, nor does the start: it is in
+        //       the frame of the caller or at its end, which passed this check
 
         // the highest start at which the frame fits, compared unsigned since
         // an address can be 2 GiB or more
@@ -1133,7 +1137,8 @@ class machine_rv32i : public machine {
     }
 
     // rv32i has no multiply instruction: an unchecked constant factor is
-    // shifts and adds, a run-time or checked one calls the helper
+    // shifts and adds, a run-time or checked one calls the helper; 'use' is
+    // not needed, the factor is copied to an argument register of the helper
     auto emit_multiply(const emit_site site, const operand& product,
                        const operand& factor,
                        [[maybe_unused]] const factor_use use,
@@ -1506,8 +1511,6 @@ class machine_rv32i : public machine {
         const std::optional<int32_t> constant{
             narrowed_immediate(src, dst.type_ref()),
         };
-
-        assert_folded(instruction, dst, constant);
 
         const operation_scope scope{*this, dst, src};
 
@@ -2587,7 +2590,8 @@ class machine_rv32i : public machine {
                                  const loaded_destination& loaded,
                                  const digit_sequence& sequence) -> void {
 
-        // a single digit needs only the final shift
+        // a single digit has no partial sum, only the final shift and, when
+        // negated, the final 'sub'
         const operand partial{
             sequence.lowest == sequence.top ? operand{}
                                             : alloc_word_register(site),
@@ -3830,19 +3834,6 @@ class machine_rv32i : public machine {
         //       the addend of 'a[i + K]' may pass the address range
     }
 
-    // folding removes the operations that keep the destination, an operation
-    // of a location with itself is a valid one that an aliased result reaches
-    static auto
-    assert_folded([[maybe_unused]] const op instruction, const operand& dst,
-                  [[maybe_unused]] const std::optional<int32_t> constant)
-        -> void {
-
-        const size_t width{dst.type_ref().size_bytes()};
-
-        assert(not constant.has_value() or
-               not keeps_destination(instruction, *constant, width));
-    }
-
     // a base register and an offset that a load or store holds, e.g. the
     // result of 'lower_address' or 'memory_at'
     static auto assert_lowered(const operand& at) -> void {
@@ -4100,17 +4091,6 @@ class machine_rv32i : public machine {
                            describe_start(starts.back()));
     }
 
-    [[nodiscard]] static auto has_all_bits(const int32_t constant,
-                                           const size_t width) -> bool {
-
-        const uint32_t mask{
-            std::numeric_limits<uint32_t>::max() >>
-                ((word_size_bytes_ - width) * bits_per_byte),
-        };
-
-        return (static_cast<uint32_t>(constant) & mask) == mask;
-    }
-
     [[nodiscard]] static auto helper_spec_of(const helper_routine routine)
         -> const helper_spec& {
 
@@ -4165,18 +4145,6 @@ class machine_rv32i : public machine {
 
     [[nodiscard]] static auto is_register(const std::string_view name) -> bool {
         return assembler_rv32i::register_number(name).has_value();
-    }
-
-    // 'x op constant' is 'x': all bits for 'and', zero for the others
-    [[nodiscard]] static auto keeps_destination(const op instruction,
-                                                const int32_t constant,
-                                                const size_t width) -> bool {
-
-        if (instruction == op::and_op) {
-            return has_all_bits(constant, width);
-        }
-
-        return constant == 0;
     }
 
     // a narrow value is sign extended, a 'bool' too: it is 0 or 1, which
