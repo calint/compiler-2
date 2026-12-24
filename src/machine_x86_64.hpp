@@ -345,6 +345,18 @@ class machine_x86_64 final : public machine {
 
         assert(dst.is_register() or dst.is_memory());
 
+        const bool is_same_register{
+            dst.is_register() and src.is_register() and
+                registers_mask(dst) == registers_mask(src),
+        };
+
+        // the low part of a register is in place, e.g. 'r15b' of 'r15'
+        if (is_same_register and
+            dst.type_ref().size_bytes() <= src.type_ref().size_bytes()) {
+
+            return;
+        }
+
         mov(site, dst, src);
     }
 

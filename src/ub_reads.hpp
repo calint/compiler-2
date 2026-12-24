@@ -49,9 +49,8 @@ using read_visitor = std::function_ref<void(const stmt_identifier& read)>;
 struct call_effect {
     // the call, where an error points
     token call_tk;
-    // e.g. 'gx', the global or the argument as written; valid during the
-    // visit only, an effect kept after it has none
-    // ('stmt_call::make_reference')
+    // e.g. 'gx', the global or the argument as written, valid during the visit
+    // only
     std::string_view name;
     storage_path storage{};
     bool is_write{};

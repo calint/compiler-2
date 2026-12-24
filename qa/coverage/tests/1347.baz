@@ -1,5 +1,5 @@
-# an indexed 'bool' operand is converted as a whole, the hint does not name
-# only its array
+# an indexed 'bool' operand is converted as a whole, the hint names it with its
+# index
 func main() {
     var bs = bool[2]
     var x = 1 + bs[1]

@@ -1766,7 +1766,6 @@ class builtin_arguments final {
 // reached through another one or be a global the callee uses, so it may be
 // read or written under another name, see 'stmt_call::assert_no_shared_storage'
 class shared_storage_check final {
-  public:
     // the result destination or an argument that names a variable, with
     // what the callee reaches of it, kept to compare with the next ones
     struct reference {
@@ -1774,10 +1773,9 @@ class shared_storage_check final {
         // e.g. "argument 1 'a'" or "the result destination 'x'"
         std::string text;
         // the parts reached, all below the root of what 'text' names
-        std::vector<call_effect> reached;
+        std::vector<body_uses::storage_use> reached;
     };
 
-  private:
     static constexpr std::string_view use_temporary_fix_{
         "use a temporary variable for one of them",
     };
@@ -1819,7 +1817,7 @@ class shared_storage_check final {
     auto assert_not_shared_with_globals() const -> void {
         const stmt_def_func& callee{callee_.get()};
 
-        for (const body_uses::global_use& global : callee.uses().globals()) {
+        for (const body_uses::storage_use& global : callee.uses().globals()) {
             assert_not_shared_with_global(global);
         }
     }
@@ -1829,12 +1827,12 @@ class shared_storage_check final {
     // global it uses, or what it writes to the global may be what it reaches
     // through them, e.g. 'g = add_g()' where 'add_g' sets 'res' and reads 'g'
     auto
-    assert_not_shared_with_global(const body_uses::global_use& global) const
+    assert_not_shared_with_global(const body_uses::storage_use& global) const
         -> void {
 
         for (const reference& ref : references_) {
-            for (const call_effect& reached : ref.reached) {
-                if (not(reached.is_write or global.is_written) or
+            for (const body_uses::storage_use& reached : ref.reached) {
+                if (not(reached.is_written or global.is_written) or
                     not reached.storage.may_overlap(global.storage)) {
 
                     continue;
@@ -1859,9 +1857,9 @@ class shared_storage_check final {
     [[nodiscard]] static auto may_share(const reference& lhs,
                                         const reference& rhs) -> bool {
 
-        for (const call_effect& l : lhs.reached) {
-            for (const call_effect& r : rhs.reached) {
-                if ((l.is_write or r.is_write) and
+        for (const body_uses::storage_use& l : lhs.reached) {
+            for (const body_uses::storage_use& r : rhs.reached) {
+                if ((l.is_written or r.is_written) and
                     l.storage.may_overlap(r.storage)) {
 
                     return true;
@@ -2253,10 +2251,14 @@ class stmt_call final : public statement {
         const std::optional<storage_path> dst_storage{dst.storage()};
 
         if (dst_storage) {
-            check.add(make_reference(
-                tc, std::nullopt, callee_name_token(),
-                std::format("the result destination {}", in_quotes(dst.text())),
-                *dst_storage));
+            check.add({
+                .tk{callee_name_token()},
+                .text{
+                    std::format("the result destination {}",
+                                in_quotes(dst.text())),
+                },
+                .reached{reached_parts(tc, std::nullopt, *dst_storage)},
+            });
         }
 
         for (size_t i{}; i < args_.size(); ++i) {
@@ -2270,11 +2272,14 @@ class stmt_call final : public statement {
             const expr_any& arg{args_.at(i)};
             const storage_path target{place_storage(tc, *arg_place)};
 
-            check.add(
-                make_reference(tc, i, arg.tok(),
-                               std::format("{} {}", describe_argument(i),
-                                           in_quotes(trimmed_source(arg))),
-                               target));
+            check.add({
+                .tk{arg.tok()},
+                .text{
+                    std::format("{} {}", describe_argument(i),
+                                in_quotes(trimmed_source(arg))),
+                },
+                .reached{reached_parts(tc, i, target)},
+            });
         }
 
         // note: always, a body compiled once for all calls, a noinline one,
@@ -2448,28 +2453,22 @@ class stmt_call final : public statement {
         };
     }
 
-    // 'param_index' is none for the result destination
-    [[nodiscard]] auto make_reference(const toc& tc,
-                                      const std::optional<size_t> param_index,
-                                      const token& tk, std::string text,
-                                      const storage_path& target) const
-        -> shared_storage_check::reference {
+    // the name the body has for the argument of the parameter at 'param_index'
+    // or, when 'param_index' is none, for the result destination
+    [[nodiscard]] auto
+    name_in_body(const std::optional<size_t> param_index) const
+        -> std::string_view {
 
-        shared_storage_check::reference result{
-            .tk{tk},
-            .text{std::move(text)},
-            .reached{},
-        };
+        if (param_index) {
+            return callee().params().at(*param_index).name();
+        }
 
-        // note: the name is left empty, only the parts are compared and the
-        //       effects are kept after the visit ('call_effect::name')
+        const std::optional<func_result>& result{callee().result()};
 
-        visit_effects_of(tc, param_index, {}, target,
-                         [&](const call_effect& effect) -> void {
-                             result.reached.push_back(effect);
-                         });
+        // note: only a call with a result has a destination
+        assert(result);
 
-        return result;
+        return result->name_tk.text();
     }
 
     // e.g. 'a' and 'b + 1' of 'f(a, b + 1)', the argument at 'arg_index',
@@ -2618,6 +2617,49 @@ class stmt_call final : public statement {
         args_.emplace_back(tc, tz, param_type,
                            is_written_type ? literal_typing::written
                                            : literal_typing::from_destination);
+    }
+
+    // what the body reaches of 'target', the argument of the parameter at
+    // 'param_index' or the result when 'param_index' is none, by its record;
+    // a call of the function it is in, whose record the parse is still
+    // making, reaches it whole, written unless the parameter is read-only
+    // note: only a function that calls itself has an incomplete record
+    //       ('assert_callee_body_parsed')
+    [[nodiscard]] auto reached_parts(const toc& tc,
+                                     const std::optional<size_t> param_index,
+                                     const storage_path& target) const
+        -> std::vector<body_uses::storage_use> {
+
+        if (is_call_in_own_body(tc)) {
+            const bool is_written{
+                not param_index or
+                    not callee().params().at(*param_index).is_read_only(),
+            };
+
+            return {
+                {
+                    .storage{target},
+                    .is_written{is_written},
+                },
+            };
+        }
+
+        const std::string_view name{name_in_body(param_index)};
+
+        std::vector<body_uses::storage_use> parts;
+
+        for (const body_uses::storage_use& u : callee().uses().bindings()) {
+            if (u.storage.root.name != name) {
+                continue;
+            }
+
+            parts.push_back({
+                .storage{target.extended_by(u.storage.path)},
+                .is_written{u.is_written},
+            });
+        }
+
+        return parts;
     }
 
     // e.g. the ',' of 'f(a, b)', before the argument at 'arg_index'
@@ -2769,21 +2811,26 @@ class stmt_call final : public statement {
     }
 
     // the globals the callee uses and what its body reaches of each argument
-    // through its parameter ('visit_effects_of')
+    // through its parameter ('reached_parts')
     auto
     visit_callee_effects(const toc& tc,
                          const std::span<const std::optional<place>> places,
                          const call_effect_visitor visitor) const -> void {
 
-        const body_uses& callee_uses{callee().uses()};
+        const auto visit_use{
+            [&](const std::string_view name,
+                const body_uses::storage_use& use) -> void {
+                visitor({
+                    .call_tk{callee_name_token()},
+                    .name{name},
+                    .storage{use.storage},
+                    .is_write{use.is_written},
+                });
+            },
+        };
 
-        for (const body_uses::global_use& u : callee_uses.globals()) {
-            visitor({
-                .call_tk{callee_name_token()},
-                .name{u.storage.root.name},
-                .storage{u.storage},
-                .is_write{u.is_written},
-            });
+        for (const body_uses::storage_use& global : callee().uses().globals()) {
+            visit_use(global.storage.root.name, global);
         }
 
         for (size_t i{}; i < places.size(); ++i) {
@@ -2794,51 +2841,14 @@ class stmt_call final : public statement {
                 continue;
             }
 
-            const stmt_identifier& ident{*passed->ident};
             const storage_path target{place_storage(tc, *passed)};
-            const std::string name{ident.path_text()};
+            const std::string name{passed->ident->path_text()};
 
-            visit_effects_of(tc, i, name, target, visitor);
-        }
-    }
+            for (const body_uses::storage_use& part :
+                 reached_parts(tc, i, target)) {
 
-    // what the body reaches of 'target', the argument of the parameter at
-    // 'param_index' or the result when 'param_index' is none, by its record;
-    // a call of the function it is in, whose record the parse is still
-    // making, reaches it whole, written unless the parameter is read-only
-    // note: only a function that calls itself has an incomplete record
-    //       ('assert_callee_body_parsed')
-    auto visit_effects_of(const toc& tc,
-                          const std::optional<size_t> param_index,
-                          const std::string_view name,
-                          const storage_path& target,
-                          const call_effect_visitor visitor) const -> void {
-
-        if (is_call_in_own_body(tc)) {
-            visitor({
-                .call_tk{callee_name_token()},
-                .name{name},
-                .storage{target},
-                .is_write{
-                    not param_index or
-                        not callee().params().at(*param_index).is_read_only(),
-                },
-            });
-
-            return;
-        }
-
-        for (const body_uses::binding_use& u : callee().uses().bindings()) {
-            if (u.param_index != param_index) {
-                continue;
+                visit_use(name, part);
             }
-
-            visitor({
-                .call_tk{callee_name_token()},
-                .name{name},
-                .storage{target.extended_by(u.path)},
-                .is_write{u.is_written},
-            });
         }
     }
 

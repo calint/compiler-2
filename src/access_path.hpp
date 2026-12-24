@@ -136,8 +136,8 @@ class access_path final {
 // a variable: its name and the scope it is declared in, a callee's local of
 // the name of a variable of the caller is another variable; 'scope_index' is
 // the index on the scope stack, so two roots compare only while the scopes up
-// to it are unchanged: a root is kept no longer than its scope (a global,
-// index 0, always)
+// to it are unchanged: a root is compared no longer than its scope lives (a
+// global, index 0, always)
 struct root_variable {
     std::string name;
     size_t scope_index{};

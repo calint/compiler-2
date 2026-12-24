@@ -28,18 +28,20 @@
 // else) and its own unary ops apply at W. the conversion's own '-' and '~'
 // apply where the value is used, at the width D of the destination
 //
-// a conversion with unary ops of its own, or with D > T, is made at T in the
-// destination register (a scratch one for memory), then widened to D before
-// the ops apply ('compile_at_type_register'); any other is its argument
+// a conversion with unary ops of its own, or with D > T, is made at T in a
+// register, then widened to D before the ops apply
+// ('compile_at_type_register'); any other is its argument; every register
+// below is that of the destination, a scratch one for memory
+// ('value_register')
 //
 // where the argument is computed for a target 't' at most T wide,
-// 'plan_scratch_type', the first row that matches:
+// 'plan_register_type', the first row that matches:
 //   1   a list narrower than T: at T, in 't' when it is as wide as T, else
-//       in a scratch register of T
+//       in a register of T
 //   2   't' has the argument's type or the argument keeps its low bits: in
 //       't'
 //   3a  an argument at least as wide as T, or a single operand without unary
-//       ops: in a scratch register of the argument's type
+//       ops: in a register of the argument's type
 //   3b  a narrower single operand with unary ops, e.g. 'i16(-g())': as row 1
 //
 // wider and narrower compare the widths as the checks see them
@@ -159,9 +161,9 @@ class stmt_builtin_convert final : public statement {
     auto compile_argument(compile_toc& tc, const destination& target) const
         -> void {
 
-        const type* const scratch_type{plan_scratch_type(target)};
+        const type* const register_type{plan_register_type(target)};
 
-        if (scratch_type == nullptr) {
+        if (register_type == nullptr) {
             argument().compile(tc, target.as_wrapping());
             return;
         }
@@ -170,9 +172,7 @@ class stmt_builtin_convert final : public statement {
 
         machine::held_registers held{x};
 
-        const operand reg{
-            held.alloc_scratch_register({tok(), tc.indent()}, *scratch_type),
-        };
+        const operand reg{value_register(tc, held, target, *register_type)};
 
         argument().compile(tc, destination::of_register(reg).as_wrapping());
 
@@ -181,9 +181,7 @@ class stmt_builtin_convert final : public statement {
 
     // the value is made in a register at the width of the type and widened in
     // place to a wider 'dst', whose width is that of the unary ops, e.g.
-    // 'w + -i8(v)' of a 'v' of -128 adds 128; a memory destination gets it
-    // from a scratch register, so a call in the argument never writes 'dst',
-    // e.g. not 'x' for the 'g(x)' of 'x = -i8(g(x))'
+    // 'w + -i8(v)' of a 'v' of -128 adds 128
     auto compile_at_type_register(compile_toc& tc, const destination& dst) const
         -> void {
 
@@ -191,11 +189,7 @@ class stmt_builtin_convert final : public statement {
 
         machine::held_registers held{x};
 
-        const operand converted{
-            dst.is_register()
-                ? x.register_view(dst.operand(), get_type())
-                : held.alloc_scratch_register({tok(), tc.indent()}, get_type()),
-        };
+        const operand converted{value_register(tc, held, dst, get_type())};
 
         compile_argument(tc, destination::of_register(converted));
 
@@ -217,7 +211,7 @@ class stmt_builtin_convert final : public statement {
     }
 
     // the argument is computed at the width of the type; null when the target
-    // is as wide as the type, see 'plan_scratch_type'
+    // is as wide as the type, see 'plan_register_type'
     [[nodiscard]] auto plan_at_type(const destination& target) const
         -> const type* {
 
@@ -232,9 +226,9 @@ class stmt_builtin_convert final : public statement {
         return nullptr;
     }
 
-    // the type of the scratch register the argument is computed in, null
-    // when it is computed in the target
-    [[nodiscard]] auto plan_scratch_type(const destination& target) const
+    // the type of the register the argument is computed in, null when it is
+    // computed in the target at the type of the target
+    [[nodiscard]] auto plan_register_type(const destination& target) const
         -> const type* {
 
         const type& arg_type{argument().get_type()};
@@ -276,9 +270,26 @@ class stmt_builtin_convert final : public statement {
         return plan_at_type(target);
     }
 
+    // the register that a value on its way to 'dst' is made in: that of 'dst'
+    // at the type of the value, wider or narrower; a scratch one for memory,
+    // so a call in the argument never writes 'dst', e.g. not 'x' for the
+    // 'g(x)' of 'x = -i8(g(x))'
+    [[nodiscard]] auto value_register(compile_toc& tc,
+                                      machine::held_registers& held,
+                                      const destination& dst,
+                                      const type& value_type) const -> operand {
+
+        const machine& x{tc.machine()};
+
+        if (dst.is_register()) {
+            return x.register_view(dst.operand(), value_type);
+        }
+
+        return held.alloc_scratch_register({tok(), tc.indent()}, value_type);
+    }
+
     // the wider of the type and the argument's type, which is that of its
-    // first element; on a tie the argument's type, so the 'b' of 'i8(b)' is
-    // checked as a 'bool'
+    // first element; on a tie, e.g. a 'bool' and 'i8', either serves
     [[nodiscard]] auto width_type() const -> const type& {
         return *wider(argument().get_type(), get_type());
     }

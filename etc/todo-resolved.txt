@@ -1,6 +1,30 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 718 (2026-12-24, bug hunt: narrow values in registers and
+    conversions after round 717; design: calls and the checks they need; a
+    walk of the expression, 'ub_*' and built-in files)
+    => design: the record of what a body reaches had two kinds of uses, of a
+       global by its storage and of a parameter by its index, with two add
+       functions and a search for the index in 'scope'; both are a
+       'storage_use' now, a call finds those of an argument by the name of
+       the parameter; what a callee reaches of an argument is a list
+       ('stmt_call::reached_parts') instead of a visit whose effects were
+       kept after it with an empty name; no listing or message changes, the
+       long run of 'fuzz-alias.sh' is clean
+    => walk: '1 + bs[1]' of a 'bool' array hinted 'int(...)', for a reason
+       that was no longer true, it names 'int(bs[1])' now (test 1347); ten
+       comments that said something else than the code, e.g. when the bulk
+       checks run and which literals give an array its size
+    => bug hunt: one defect, of round 717: a call, a '/' or a shift inside a
+       conversion made in a register took one more scratch register, so an
+       expression 12 levels deep was rejected on x86_64 that was accepted
+       before; every value of a conversion is made in the register of the
+       destination ('value_register'), a scratch one only for memory, and
+       'copy_value' of x86_64 emits nothing for a register onto itself: 101
+       instructions fewer over the tests on x86_64, 80 on rv32i, none more,
+       roome is equal; test 9070; 870000 cases of exact models otherwise clean
+    round not clean (clean count 0)
 [x] easy: round 717 (2026-12-24, bug hunt: the fpga emulator, the editor
     support and the scripts; design: arithmetic and conditions; a walk of the
     driver and the backends)

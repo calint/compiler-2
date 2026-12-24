@@ -1291,7 +1291,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     1. the one more 'mv' of test 1218 on rv32i goes away when the
        argument is compiled into the target register viewed at the
        argument's type where both have one representation; a case more
-       in 'plan_scratch_type'
+       in 'plan_register_type'
     2. messages name the default type 'i64' on x86_64 and 'int' on
        rv32i, so a test of a message that names it needs two expected
        files (the round 419 item covers only the label of 'f<int>')
@@ -1957,7 +1957,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
        it, the code never runs, and a dry run at every call in four kinds
        of skipped code goes against the simplicity goal of AGENTS.md
 [ ] medium: low priority: conversions: rows 1 and 2 of
-    'stmt_builtin_convert::plan_scratch_type' decide alike at W in one
+    'stmt_builtin_convert::plan_register_type' decide alike at W in one
     predicate, so a list narrower than the type is also measured and computed
     in a narrower target; changes the code of cases correct today, measure
     the instruction counts first (phase R4b, plan 1 rejected alternative 2)

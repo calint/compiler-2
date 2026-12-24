@@ -32,8 +32,9 @@
 //
 //   'stmt_array_size'  the constant size of an array in its brackets, an
 //                      expression folded when parsed
-//   'expr_any'         the value of an initializer, an argument or a field:
-//                      a number, a condition, an instance or an array form
+//   'expr_any'         a value whose destination gives its type, e.g. that of
+//                      an assignment, an argument, a field or an index: a
+//                      number, a condition, an instance or an array form
 
 class expr_any;
 
@@ -107,11 +108,11 @@ class stmt_array_size final : public statement {
         -> void;
 };
 
-// the value of an initializer, an argument or a field, parsed at the type of
-// its destination; one of the forms below, an array form only where the
-// destination is an array; a value in parts holds a value for each part: an
-// array literal for each element listed, an instance literal ('expr_type') for
-// each field listed
+// a value parsed at the type of its destination, e.g. that of an assignment,
+// an argument, a field or an index; one of the forms below, an array form only
+// where the destination is an array; a value in parts holds a value for each
+// part: an array literal for each element listed, an instance literal
+// ('expr_type') for each field listed
 class expr_any final : public statement {
     using expr_variant = std::variant<expr_arith, expr_bool, expr_type,
                                       expr_path, expr_call_result>;

@@ -113,66 +113,47 @@ enum class use_kind : uint8_t { read, write };
 class body_uses final {
   public:
     // e.g. 'entities' and '.array[?].messages' of 'entities.array[e].messages'
-    struct global_use {
+    // or, of a parameter, 'self' and '.messages.len' of 'self.messages.len = 0'
+    struct storage_use {
         storage_path storage{};
-        bool is_written{};
-    };
-
-    // e.g. parameter 0 and '.messages.len' of 'self.messages.len = 0'
-    struct binding_use {
-        // empty for the result
-        std::optional<size_t> param_index;
-        access_path path{};
         bool is_written{};
     };
 
   private:
     // in the order of first use, one per path
-    std::vector<global_use> globals_;
-    std::vector<binding_use> bindings_;
+    std::vector<storage_use> globals_;
+    // the parameters and the result; a call finds them by the name of the
+    // root, its scope ended with the parse ('stmt_call::reached_parts')
+    std::vector<storage_use> bindings_;
     // the result is passed to a 'mut' parameter, so an inlined call keeps it
     // in memory, see 'call_site::has_result_temporary'
     bool is_result_passed_as_mut_{};
 
   public:
-    auto add_binding(const std::optional<size_t> param_index,
-                     const access_path& path, const bool is_written) -> void {
+    // the root of 'storage' is a global, a parameter or the result
+    auto add(const storage_path& storage, const bool is_written) -> void {
+        std::vector<storage_use>& uses{
+            storage.root.is_global() ? globals_ : bindings_,
+        };
 
-        for (binding_use& u : bindings_) {
-            if (u.param_index == param_index and u.path.is_same(path)) {
-                u.is_written = u.is_written or is_written;
-                return;
-            }
-        }
-
-        bindings_.push_back({
-            .param_index{param_index},
-            .path{path},
-            .is_written{is_written},
-        });
-    }
-
-    auto add_global(const storage_path& storage, const bool is_written)
-        -> void {
-
-        for (global_use& u : globals_) {
+        for (storage_use& u : uses) {
             if (u.storage.is_same(storage)) {
                 u.is_written = u.is_written or is_written;
                 return;
             }
         }
 
-        globals_.push_back({
+        uses.push_back({
             .storage{storage},
             .is_written{is_written},
         });
     }
 
-    [[nodiscard]] auto bindings() const -> std::span<const binding_use> {
+    [[nodiscard]] auto bindings() const -> std::span<const storage_use> {
         return bindings_;
     }
 
-    [[nodiscard]] auto globals() const -> std::span<const global_use> {
+    [[nodiscard]] auto globals() const -> std::span<const storage_use> {
         return globals_;
     }
 
@@ -310,9 +291,6 @@ class scope final {
         // the name of the result, empty when there is none
         std::string result_name;
 
-        // the parameters, in order
-        std::vector<std::string> param_names;
-
         // while the body is parsed: what its callers name too
         body_uses uses;
     };
@@ -365,10 +343,6 @@ class scope final {
 
         if (kind == var_kind::result) {
             func_part().result_name = var.name;
-        }
-
-        if (kind == var_kind::param) {
-            func_part().param_names.emplace_back(var.name);
         }
 
         return vars_.get_ref(var.name);
@@ -464,21 +438,6 @@ class scope final {
 
     [[nodiscard]] auto name() const -> std::string_view {
         return func_part().name;
-    }
-
-    // the index of the parameter 'name'
-    [[nodiscard]] auto param_index(const std::string_view name) const
-        -> size_t {
-
-        const std::vector<std::string>& names{func_part().param_names};
-
-        for (size_t i{}; i < names.size(); ++i) {
-            if (names.at(i) == name) {
-                return i;
-            }
-        }
-
-        std::unreachable();
     }
 
     [[nodiscard]] auto reach_of_func() -> func_reach& {
@@ -615,7 +574,6 @@ class scope final {
             .is_without_call{},
             .takes_from_call{},
             .result_name{},
-            .param_names{},
             .uses{},
         };
 
@@ -1201,29 +1159,17 @@ class scope_stack final {
     auto record_storage_use(const storage_path& storage, const bool is_written)
         -> void {
 
-        scope& func{current_func_scope()};
-
-        if (storage.root.is_global()) {
-            func.body_uses_of_func().add_global(storage, is_written);
-            return;
-        }
-
-        if (storage.root.scope_index != func_scope_index()) {
-            return;
-        }
-
-        if (func.is_result(storage.root.name)) {
-            func.body_uses_of_func().add_binding(std::nullopt, storage.path,
-                                                 is_written);
-
-            return;
-        }
-
         // note: at the parse a function scope declares only its parameters
         //       and its result ('add_signature_vars')
 
-        func.body_uses_of_func().add_binding(
-            func.param_index(storage.root.name), storage.path, is_written);
+        const bool is_named_by_callers{
+            storage.root.is_global() or
+                storage.root.scope_index == func_scope_index(),
+        };
+
+        if (is_named_by_callers) {
+            current_func_scope().body_uses_of_func().add(storage, is_written);
+        }
     }
 
     // the scopes of 'reach_state_now' are open ('compile_toc::version_scope')

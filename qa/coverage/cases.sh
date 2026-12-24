@@ -9188,3 +9188,6 @@ SRC=9060 && COMPERR
 
 # a conversion with unary operators inside a narrower one
 SRC=9061 && EXP=0 && RUN
+
+# a call in a conversion takes no register besides that of the destination
+SRC=9070 && EXP=0 && RUN

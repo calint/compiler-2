@@ -185,7 +185,7 @@ class stmt_def_dat final : public statement {
     static auto compile_data_instance(machine& x, const type& tp,
                                       const elem::fields& instance) -> void {
 
-        // bytes of the instance emitted so far, fields in order then padding
+        // bytes emitted so far: the listed fields and the padding before each
         size_t written_bytes{};
 
         const std::span<const type_field> flds{tp.fields()};

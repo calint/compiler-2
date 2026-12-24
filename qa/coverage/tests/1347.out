@@ -1,4 +1,4 @@
 
-1347.baz:5:17: a 'bool' is not an arithmetic operand, convert it, e.g. 'int(...)'
+1347.baz:5:17: a 'bool' is not an arithmetic operand, convert it, e.g. 'int(bs[1])'
     var x = 1 + bs[1]
                 ^~

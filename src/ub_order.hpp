@@ -37,7 +37,7 @@
 //                  it
 //
 // the definite assignment ('ub_assigned.hpp') walks the statements in the same
-// order by name, it runs before 'toc' resolves the names; the aliasing of the
+// order at the parse and follows the result only; the aliasing of the
 // arguments of a call is not an order: 'stmt_call::assert_no_shared_storage';
 // every check by the undefined behavior it rules out: README 8.1
 

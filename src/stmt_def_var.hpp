@@ -38,7 +38,7 @@
 // the name of a definition, its '=' and the type and the array size that its
 // initializer gives, e.g. 'var a = i8[]{1, 2}' or 'dat p = point{1, 2}', and
 // its value at them; the initializer is parsed once to learn them and again
-// at them, where an unsized literal gives the size
+// at them, where a string or an array literal gives the size
 class initializer_declaration final {
     token name_tk_;
     // the tokenizer past the name, where 'stmt_def_var' reads the name again
@@ -86,7 +86,7 @@ class initializer_declaration final {
     [[nodiscard]] auto after_name() const -> tokenizer { return after_name_; }
 
     // the variable the definition declares, a 'var', a 'let' or a 'dat'; of
-    // unknown length before 'parse_value' for an unsized literal
+    // unknown length before 'parse_value' for a string or an array literal
     [[nodiscard]] auto declared_var() const -> var_info {
         return {
             .name{name_tk_.text()},
@@ -103,9 +103,9 @@ class initializer_declaration final {
 
     [[nodiscard]] auto name_tk() const -> const token& { return name_tk_; }
 
-    // the value at the deduced type and size; the size of an unsized string
-    // or array literal is the count it gives, e.g. 'var a = i8[]{1, 2}' or
-    // 'var s = "hi"'
+    // the value at the deduced type and size; the size of a string or an
+    // array literal is the one it gives, written or counted, e.g. 4 of
+    // 'i8[4]{1, 2}' and 2 of 'i8[]{1, 2}' or '"hi"'
     [[nodiscard]] auto parse_value(parse_toc& tc, tokenizer& tz) -> expr_any {
         // note: set by the parse, which throws when it fails
         std::optional<expr_any> value;
@@ -131,7 +131,8 @@ class initializer_declaration final {
     //       argument tells its type only as a whole term, see
     //       'generic_call::value_type'
 
-    // the type, and the shape of an array copy or of an unsized literal
+    // the type, and the shape of an array copy or, of unknown length, of a
+    // string or an array literal
     auto deduce_from_initializer(parse_toc& tc, tokenizer& tz) -> void {
         // 'expr_arith' cannot parse the '{' of an instance literal
         const token tk{tz.next_token()};
@@ -157,8 +158,8 @@ class initializer_declaration final {
             return;
         }
 
-        // a string or an array literal gives the element type, its length is
-        // counted after; one that is an operand of a longer expression is
+        // a string or an array literal gives the element type, 'parse_value'
+        // gets its length; one that is an operand of a longer expression is
         // rejected below, e.g. 'var b = [2]{1, 2} == a'
         if (tm == term_kind::string and not continues_expression(tz)) {
             set_unsized_array(tc.builtins().i8());

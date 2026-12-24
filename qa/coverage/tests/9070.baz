@@ -1,0 +1,11 @@
+# a call narrower than the conversion around it is made in the register of the
+# destination, not in one more, where every other register is held
+
+func noinline same(a i8) res i8 { res = a }
+
+func main() {
+    var b = i8(3)
+
+    b = b - (b ^ (b - (b ^ (b - (b ^ (b - (b ^ (b - (b ^ (b - (b ^ i8(~int(same(b))))))))))))))
+    if b != -4 { exit(1) }
+}

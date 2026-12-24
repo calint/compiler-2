@@ -31,8 +31,8 @@
 // built-in gives them, e.g. 'source' and 'destination'
 // invariants: after parsing, each array is an array or an element of one where
 // the operation starts; the element types match and a constant count is in the
-// bounds of both once 'check' has run, which is at compile time because the
-// types are resolved then
+// bounds of both once 'check' has run, at compile time, where a call gives an
+// unsized array parameter its length
 class bulk_operands final {
     // the two arrays and the count
     static constexpr size_t argument_count_{3};
@@ -61,7 +61,7 @@ class bulk_operands final {
         // address until the walk has returned and the ranges are checked
         struct held_start {
             // holds the register of the start, none for a constant start,
-            // without a bounds check and once the start is freed
+            // without a range check and once the start is freed
             std::optional<machine::held_registers> holder;
             bool is_walked{};
 

@@ -69,9 +69,7 @@ class stmt_builtin_array_length final : public statement {
         //       folds and the 'expr_arith' holding it compiles the constant
         //       without calling this; the length is unknown only in a
         //       function checked without a call or a body it checks, whose
-        //       code is discarded, e.g. the left side of
-        //       'array_length(a) * i', which an operation with a run-time
-        //       right side compiles without folding
+        //       code is discarded
 
         assert(src_info.is_length_unknown());
     }

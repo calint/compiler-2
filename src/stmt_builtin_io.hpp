@@ -234,8 +234,8 @@ class stmt_builtin_io final : public statement {
     }
 
     // 'builtin_arguments' took an array or an element of one, the buffer must
-    // be the array; the sector size and the constant range need the types,
-    // 'assert_buffer' checks them at compile time
+    // be the array; 'assert_buffer' checks the sector size and the constant
+    // range at compile time, where a call gives an unsized array its length
     auto assert_buffer_path() const -> void {
         const stmt_identifier& buffer{buffer_path()};
 
