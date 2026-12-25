@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 740 (2026-12-25, bug hunt: asserts that input can reach, with
+    numbers at the limits and two errors in one statement, the bare-metal
+    targets; design: jobs done by two mechanisms; newcomer walk of a Rust
+    programmer with a JSON checker, chapters 4 to 6 of the manual, the
+    headers of registers, of operands and of the rv32i backend)
+    => design: nothing to change; for 15 jobs, from the resolution of a name
+       to the layout of records, each second mechanism does what the first
+       cannot or is a recorded decision; by reading, nothing was measured
+    => walk: 5080 runs equal to a model; the tutorial says that an 'if' gives
+       no value, that there is no enum and that a function has one result, one
+       row of 6.8 corrected; the messages for habits of Rust are item 21 of
+       the newcomer list in 'todo.txt'
+    => bug hunt: no defect; about a million compiles with numbers at the
+       limits, crossed kinds of values and mutated sources reached no assert,
+       27000 layouts and 62000 option lists equal to models; 29000 runs on
+       the bare-metal targets right, also at the smallest storage and stack;
+       21 of 22 seeded faults found, the other reaches no assert
+    round clean (clean count 1)
 [x] easy: round 739 (2026-12-25, bug hunt: 'read' and 'write' at extreme
     ranges, shared storage against copies, constants against run time, the
     parameters round 737 removed; design: state that lives longer than it

@@ -284,12 +284,14 @@ func control_flow() {
     }
     assert(kind == 1)
     # conditions need no parentheses
+    # an 'if' gives no value, 'kind = if n < 0 ...' is a compile error
 
     if n == 3 kind = 2
     assert(kind == 2)
     # a single statement needs no braces
-    # there is no 'switch', an 'else if' chain compares in the order written, so
-    # in a hot loop the frequent cases come first
+    # there is no 'switch' and no enum: constants name the cases, an 'else if'
+    # chain compares in the order written, so in a hot loop the frequent cases
+    # come first
 
     var sum = 0
     var i = 0
@@ -497,6 +499,7 @@ func twice(v) res {
 }
 # the result 'res' is named and assigned like a variable, 'return' takes no
 # value
+# a function has one result, more values are the fields of a user type
 # argument and result types are the default type when omitted
 
 func increment(v mut) {

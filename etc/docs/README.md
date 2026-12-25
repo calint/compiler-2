@@ -1344,7 +1344,8 @@ path_address::indexed_element         a run-time index and its scale
 path_address::fold_indexed_address    the second index
 path_address::compile_index           the bounds check and the '+ c' of 6.4
                                       (stmt_identifier_impl.hpp)
-stmt_identifier::info_at_address      a path that needs no walk
+stmt_identifier::info_at_address      what a path names, 'compile_lea' only
+                                      where a walk is needed
                                       ('needs_compile_lea')
 machine_x86_64::lower_address, machine_rv32i::lower_address
                                       what the target encodes
