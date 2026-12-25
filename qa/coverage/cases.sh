@@ -26,8 +26,9 @@
 #   SDCARD=SIZE  the sd card image of this case, sparse, e.g. 1M; without it
 #                an empty image
 #
-# These and 'EXP' apply to one case: the helper clears them, so a case that
-# judges an exit code and sets no 'EXP' fails.
+# These and 'EXP' apply to one case: the helper clears them. A case that judges
+# an exit code ('RUN', 'RUN_ERR', 'DIFFNOPT') needs an 'EXP', the others take
+# none.
 #
 # A case expects 'NNN.TARGET.out' instead of 'NNN.out' when that file exists.
 # For the output of a compile (COMPERR, LISTING) TARGET is the target of the
@@ -44,8 +45,8 @@
 # 'test-coverage.sh' keeps it. A commented case is disabled on purpose.
 #
 # A case is written 'SRC=NNN && EXP=N && OPTS="..." SDCARD=SIZE HELPER', in
-# that order, all but 'SRC' and the helper optional; 'test-coverage.sh'
-# rejects a line of another form before it runs any case.
+# that order, the options optional; 'test-coverage.sh' rejects a line of
+# another form before it runs any case.
 #
 # The cases are mostly in the order they were written, related ones in runs.
 # The test of a rule is found by its comment here, the test of an error
@@ -9203,3 +9204,18 @@ SRC=9073 && DIFFPY
 
 # a path through nested arrays takes few registers
 SRC=9080 && EXP=0 && RUN
+
+# a computed right side of a comparison is narrowed to the type of its first
+# element, as a left one
+SRC=9090 && COMPERR
+
+# rv32i: a constant in an index that does not fit 'int' is rejected also
+# without the bounds checks, where the last constant of the index goes into the
+# address
+if [[ $MACHINE != x86_64 ]]; then SRC=9091 && OPTS="--checks=line" COMPERR; fi
+
+# a constructor call is no initializer of a global, like a function call
+SRC=9092 && COMPERR
+
+# a result named like a built-in type is told that the name comes first
+SRC=9093 && COMPERR

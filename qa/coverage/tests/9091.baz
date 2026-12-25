@@ -1,0 +1,11 @@
+# rv32i: a constant in an index that does not fit 'int' is rejected also
+# without the bounds checks, where the last constant of the index goes into the
+# address
+
+var a = i8[4]
+
+func main() {
+    var i = 1
+
+    a[i + 3000000000] = 1
+}

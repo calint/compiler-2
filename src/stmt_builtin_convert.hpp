@@ -80,12 +80,11 @@ class stmt_builtin_convert final : public statement {
     auto compile(compile_toc& tc, const destination& dst) const
         -> void override {
 
-        // note: a list copies a constant itself
-        assert(not fold(tc, tc.use_of(dst)));
+        // note: a list copies a constant itself, it folds each element before
+        //       it compiles one ('expr_arith::make_steps'), so 'fold' checked
+        //       the narrowing in the argument
 
-        // the argument follows the rule of a list at the width it is computed
-        // at, e.g. the 'i16' 'b' of 'i8(a + b)' is narrowed to 'i8'
-        argument().assert_not_narrowed(tc, width_type());
+        assert(not fold(tc, tc.use_of(dst)));
 
         // note: widths as the checks see them, so a call in 'v = i32(f(v))'
         //       of an 'int' 'v' gets a register for its result on rv32i too
@@ -111,6 +110,8 @@ class stmt_builtin_convert final : public statement {
     [[nodiscard]] auto fold(const toc& tc, const value_use& use) const
         -> std::optional<folded_value> override {
 
+        // the argument follows the rule of a list at the width it is computed
+        // at, e.g. the 'i16' 'b' of 'i8(a + b)' is narrowed to 'i8'
         // note: a single operand is not narrowed: W is at least its type, and
         //       an untyped constant converts whole, e.g. 'i32(0xfedc1234)' on
         //       a target whose default type is 'i32'; a list is a list at W

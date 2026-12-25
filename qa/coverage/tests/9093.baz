@@ -1,0 +1,7 @@
+# a result named like a built-in type is told that the name comes first
+
+func f() i8 {
+}
+
+func main() {
+}

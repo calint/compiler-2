@@ -829,7 +829,10 @@ class expr_bool_op final : public statement {
 
         const compile_toc::indent_scope nested{tc, tc.indent() + 1};
 
-        expr.compile_checked(tc, destination::of_register(reg));
+        // note: at its own type, 'compile_comparison' checked the narrowing and
+        //       a shorthand is a 'bool', which is never narrowed
+
+        expr.compile(tc, destination::of_register(reg));
 
         return reg;
     }
@@ -981,8 +984,8 @@ class expr_bool_op final : public statement {
         if (lhs.is_computed() and action.destination.is_register()) {
             const compile_toc::indent_scope nested{tc, tc.indent() + 1};
 
-            lhs.compile_checked(tc,
-                                destination::of_register(action.destination));
+            // note: a shorthand is a 'bool', which is never narrowed
+            lhs.compile(tc, destination::of_register(action.destination));
 
             return action.destination;
         }

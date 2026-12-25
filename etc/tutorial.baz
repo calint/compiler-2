@@ -416,9 +416,11 @@ func strings() {
     var word = "baz\n"
     assert(array_length(word) == 4 and word[0] == 'b')
     # a string initializes an 'i8' array of its size, assigned to a longer one
-    # it zeroes the rest; it is not an argument, that is a named array:
+    # it zeroes the rest
+    # a string is no argument, a named array is:
     # 'write(1, "baz\n")' is a compile error
-    # nor a side of a comparison: 'word == "baz\n"' is a compile error
+    # nor is it a side of a comparison:
+    # 'word == "baz\n"' is a compile error
     # no built-in writes a number: a function puts its digits into an 'i8'
     # array and writes that, a digit is 'i8('0' + n % 10)'; 'i8(n) % 10' would
     # cut 'n' to 8 bits before the division
@@ -464,12 +466,13 @@ func sectors() {
     # 'sector_read' and 'sector_write' transfer one 512 byte sector of the sd
     # card, the optional start index says where in the array the sector is
     # the array holds at least a sector and its element size divides 512
-    # the elements may be of a user type, a single record is an array of one,
-    # 'var rec = record[1]': a field starts at a multiple of the size of its
-    # built-in type, a nested instance at one of its largest built-in type,
-    # which also rounds up the size of the whole, e.g. '{ a i8, b i32 }' is 8
-    # bytes; 'int' is 8 bytes on x86_64 and 4 on rv32i, so a record kept on
-    # the card writes its types
+    # the elements may be of a user type, see 'user types', a single record is
+    # an array of one, 'var rec = record[1]'
+    # a field starts at a multiple of the size of its built-in type, a nested
+    # instance at one of its largest built-in type, which also rounds up the
+    # size of the whole, e.g. '{ a i8, b i32 }' is 8 bytes
+    # 'int' is 8 bytes on x86_64 and 4 on rv32i, so a record kept on the card
+    # writes its types
     # the fpga reads its card, x86_64 and rv32i the file 'sdcard.img', see
     # '--sdcard'; rv32i-qemu has no card, a transfer there panics
     # the sector is an unsigned 32 bit number; a value of 32 bits or less is
@@ -874,10 +877,11 @@ func non_inlined() {
     # a function that nothing calls is not emitted
 
     # 'noinline' saves code when several calls share a long body, a short body
-    # or one that is called once is mostly smaller inlined; on rv32i a call is
-    # at least 3 instructions, with '--checks=noub' 7, on bare metal 10, and 2
-    # more for each argument, more when it saves registers, the body adds 5; the
-    # end of the listing has the calls and the instructions of each such
+    # or one that is called once is mostly smaller inlined
+    # on rv32i a call is at least 3 instructions, with '--checks=noub' 7 (10 on
+    # bare metal), 2 more for each argument and more when it saves registers;
+    # the body adds 5
+    # the end of the listing has the calls and the instructions of each such
     # function and marks one whose code no call shares with 'no reuse'
 
     # '--checks=frame' checks at run time that the frames of non-inlined calls

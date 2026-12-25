@@ -338,15 +338,10 @@ expected_compile_output() {
     first_existing "$SRC.$COMPILER_MACHINE.out" "$SRC.out"
 }
 
-# fails the case when the exit code '$2' is not the expected '$1' or the case
-# sets no expected code
+# fails the case when the exit code '$2' is not the expected '$1'
 expect_exit() {
     local expected=$1
     local exit_code=$2
-    if [[ -z $expected ]]; then
-        echo "FAILED. the case sets no 'EXP'"
-        exit 1
-    fi
     if [[ $exit_code -ne $expected ]]; then
         echo "FAILED. expected $expected got $exit_code"
         exit 1
@@ -465,14 +460,8 @@ DIFFNOPT() {
 
 # the part of the listing that 'listing.py' extracts for the kind of the
 # argument, compiled for the target of the compiler with its defaults (no
-# checks), compared with 'NNN.TARGET.KIND'; the 'OPTS' of the case are ignored
+# checks), compared with 'NNN.TARGET.KIND'
 LISTING() {
-    # the listing is compiled without options, an 'OPTS' prefix would be
-    # ignored; read before 'begin_case' clears it
-    if [[ -n ${OPTS+set} ]]; then
-        echo "FAILED. case $SRC: 'LISTING' takes no 'OPTS'"
-        exit 1
-    fi
     begin_case
     local expected="$SRC.$COMPILER_MACHINE.$1"
     if skipped_with_versions; then
@@ -505,14 +494,16 @@ COMPERR() {
 # malformed one fails before the cases run instead of passing silently, e.g.
 # a case without its helper, or failing after those before it passed
 check_cases_lines() {
-    # one case: its source, the expectations of the helper and its options
-    # note: 'LISTING' compiles with the defaults, so it takes no 'OPTS'
-    local case_line='SRC=[0-9]{4} && ((EXP=[0-9]+ && )?(OPTS="[^"]*" )?(SDCARD=[0-9]+[KMGT]? )?(RUN|RUN_ERR|DIFF|DIFFINP|DIFFLINES|DIFFPY|DIFFNOPT|COMPERR)|LISTING [a-z]+)'
-    # a guard on the targets that run the cases after it
-    local guard_line='if \[\[ \$MACHINE [!=]= (x86_64|rv32i|rv32i-qemu|rv32i-fpga)( \|\| \$MACHINE == (rv32i|rv32i-fpga))? \]\]; then'
+    # one case: its source, its options and the helper, with the 'EXP' that
+    # only some helpers read, so one that is ignored is malformed too
+    # note: 'LISTING' compiles with the defaults, an 'OPTS' would be ignored
+    local options='(OPTS="[^"]*" )?(SDCARD=[0-9]+[KMGT]? )?'
+    local case_line="SRC=[0-9]{4} && (EXP=[0-9]+ && $options(RUN|RUN_ERR|DIFFNOPT)|$options(DIFF|DIFFINP|DIFFLINES|DIFFPY|COMPERR)|LISTING [a-z]+)"
+    # a guard on the targets that run its case, on one line for 'ONLY'
+    local guard='if \[\[ \$MACHINE [!=]= (x86_64|rv32i|rv32i-qemu|rv32i-fpga)( \|\| \$MACHINE == (rv32i|rv32i-fpga))? \]\]; then'
     local line_numbers
     line_numbers=$(sed -E "s/$case_line/CASE/g" "$SCRIPT_DIR/cases.sh" |
-        grep -nvE "^ *(#.*)?$|^ *CASE$|^$guard_line( CASE;( else CASE;)? fi)?$|^(else|fi)$" |
+        grep -nvE "^ *(#.*)?$|^CASE$|^$guard CASE;( else CASE;)? fi$" |
         cut -d: -f1)
     if [[ -z $line_numbers ]]; then
         return

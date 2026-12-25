@@ -698,6 +698,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
        declared with 'let'"; with 'var' it compiles and changes a copy; when
        the 'let' is made from a path add "a copy of 'objs[1]'" (about 12
        expected files)
+    17. (round 734) 'write(s)' without the descriptor says "array 's' must be
+       indexed", and 'write(s[0])' then "'write' takes 2 to 4 arguments",
+       which is the mistake; test the argument count first
+    18. (round 734) 'mat4{1, 2, 3}' of a type whose first field is an array
+       says "'1' is not an array"; the field and "write '{{1, 2, 3}}'" name
+       the fix
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;
@@ -846,7 +852,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     the program, only the message differs): a constant index and the
     fit of a constant argument are checked at the parse
     ('narrow_to_element', 'stmt_call'), before the folds of earlier
-    parts ('x = (10 / kz) + a8[7]' names the index); 'compile_checked'
+    parts ('x = (10 / kz) + a8[7]' names the index); 'emit_write_plan'
     checks narrowing of every element before any is folded ('v8 = v8 +
     (10 / kz) + 300' names '300'); a comparison folds both sides and
     checks their fit before the left side compiles ('if v8 + vk ==

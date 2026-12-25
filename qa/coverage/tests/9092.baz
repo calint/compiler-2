@@ -1,0 +1,12 @@
+# a constructor call is no initializer of a global, like a function call
+
+type point {x}
+
+func point.at(x) self {
+    self.x = x
+}
+
+var g = point.at(1)
+
+func main() {
+}

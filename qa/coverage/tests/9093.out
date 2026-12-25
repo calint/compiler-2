@@ -1,0 +1,4 @@
+
+9093.baz:3:10: 'i8' is a built-in type, a name comes before its type, e.g. 'a i8'
+func f() i8 {
+         ^~

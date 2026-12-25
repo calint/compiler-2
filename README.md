@@ -176,14 +176,36 @@ the binary image itself.
 
   runs with `./run.sh hello.baz`, `./run.sh hello.baz --target=rv32i` and so
   on for each target; the program ends with exit code 0 at the end of `main`
+* finding a mistake
+  * without `--checks` a wrong index or an overflow goes on silently, `run.sh`
+    turns the checks on; `frame overflow` asks for a larger `--vars`, `stack
+    overflow` for a larger `--stack`
+  * a panic names the line of the failed check, in an inlined function not
+    which call failed; `write` does not buffer, so values written before that
+    line, e.g. with `print_num` of [`prog.baz`](prog.baz), appear before the
+    panic
+  * on x86_64 `gdb` steps through the listing, whose comments have the source
+    locations and the addresses of the variables; for `panic: bounds at
+    NAME.baz:14`:
+
+    ```text
+    ./baz --checks=noub,line NAME.baz > NAME.s
+    nasm -g -F dwarf -f elf64 NAME.s
+    ld -T baz.ld -o NAME NAME.o
+    gdb -ex 'break baz_bounds_line_14' -ex run -ex bt NAME
+    ```
+
+    `bt` shows the lines of `NAME.s` that the `noinline` calls return to, so
+    a function made `noinline` shows which call failed
 * a `--vars` and `--stack` that are enough for a program with `noinline`
-  functions on a bare-metal target, along its deepest chain of calls:
+  functions, along its deepest chain of calls:
   * `--vars`: the variables of `main`, at most the `max body vars size` at the
     end of the listing, then for each call the frame of the function,
-    `size.func.NAME` in the listing, rounded up to 4 bytes
-  * `--stack`: 48 bytes, then for each call 16 bytes and the registers it
-    saves, 4 bytes each, rounded up to 16 together; `--report=registers` lists
-    the most registers a call of each function saves
+    `size.func.NAME` in the listing, rounded up to 4 bytes (8 on x86_64)
+  * `--stack` (bare metal): 48 bytes, then for each call 16 bytes and the
+    registers it saves, 4 bytes each, rounded up to 16 together;
+    `--report=registers` lists the most registers a call of each function
+    saves
   * with `--checks=frame,stack` a call that does not fit panics with `frame
     overflow` or `stack overflow`
   * with `--checks=stack` a `--stack` that is no multiple of 4096 costs one
@@ -322,10 +344,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9336           8372          26666
+C/C++ Header                    64           9335           8377          26660
 C++                              1            229            141            863
 -------------------------------------------------------------------------------
-SUM:                            65           9565           8513          27529
+SUM:                            65           9564           8518          27523
 -------------------------------------------------------------------------------
 ```
 

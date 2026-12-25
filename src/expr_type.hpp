@@ -396,7 +396,9 @@ inline auto emit_write_plan(compile_toc& tc, const write_plan& plan,
                 std::get_if<value_write>(&step.action),
             }) {
 
-            value->item->compile_checked(tc, part_dst);
+            // the narrowing first, as in 'statement::fold_checked'
+            value->item->assert_not_narrowed(tc, part_dst.type_ref());
+            value->item->compile(tc, part_dst);
             continue;
         }
 

@@ -1,0 +1,4 @@
+
+9090.baz:8:17: 'b' of type 'i32' is narrowed to 'i8', use 'i8(...)'
+    if b == a + b {
+                ^

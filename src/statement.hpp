@@ -338,14 +338,6 @@ class statement {
         x.comment({tok(), tc.indent()}, trimmed_source(*this));
     }
 
-    // the compile of a value that must fit 'dst', checked like 'fold_checked'
-    auto compile_checked(compile_toc& tc, const destination& dst) const
-        -> void {
-
-        assert_not_narrowed(tc, dst.type_ref());
-        compile(tc, dst);
-    }
-
     // the fold of a value that must fit where it is used, checked as its
     // compile is, so a folded value is rejected where a computed one is: the
     // narrowing first, then the first operation that fails in evaluation
