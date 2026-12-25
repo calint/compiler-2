@@ -237,7 +237,7 @@ class expr_any final : public statement {
         -> void override {
 
         // note: an array is written by its plan, which checks a constant
-        //       element where it is planned ('constant_bytes') and any other
+        //       element where it is planned ('constant_values') and any other
         //       where it is emitted ('emit_write_plan')
 
         assert(not is_array());
@@ -698,32 +698,6 @@ class expr_any final : public statement {
         return parse_array_form(tc, tz, tp, typing);
     }
 
-    // appends a step that stores 'bytes', the constant elements from the
-    // start of the array at 'at', none for no bytes
-    auto plan_constant_elements(const part_location& at,
-                                const token& src_loc_tk, std::string bytes,
-                                write_plan& plan) const -> void {
-
-        if (bytes.empty()) {
-            return;
-        }
-
-        const size_t count{bytes.size() / get_type().size_bytes()};
-
-        plan.push_back({
-            .at{at},
-            .action{
-                bytes_write{
-                    .src_loc_tk{src_loc_tk},
-                    .bytes{std::move(bytes)},
-                },
-            },
-            .covered{
-                {at.elements_path(0, count)},
-            },
-        });
-    }
-
     // the listed elements, each at its index; when all are constants they
     // are stored like a string so the backend can pack them into wider
     // immediates or copy them from read-only data
@@ -731,14 +705,14 @@ class expr_any final : public statement {
                        const part_location& at, write_plan& plan) const
         -> void {
 
-        if (std::optional<std::string> bytes{
-                constant_bytes(tc, list, get_type()),
+        if (std::optional<std::vector<int64_t>> values{
+                constant_values(tc, list, get_type()),
             }) {
 
             // note: only a list in braces has elements to pack
             assert(list.open_brace_tk);
 
-            plan_constant_elements(at, *list.open_brace_tk, std::move(*bytes),
+            plan_constant_elements(at, *list.open_brace_tk, std::move(*values),
                                    plan);
 
             return;
@@ -813,7 +787,7 @@ class expr_any final : public statement {
                      const std::optional<size_t> dst_count,
                      write_plan& plan) const -> void {
 
-        std::string bytes{string_tk.literal_bytes()};
+        const std::string bytes{string_tk.literal_bytes()};
 
         const size_t size_bytes{bytes.size()};
 
@@ -823,7 +797,8 @@ class expr_any final : public statement {
                                 string_overflows(size_bytes, *dst_count)};
         }
 
-        plan_constant_elements(at, string_tk, std::move(bytes), plan);
+        plan_constant_elements(at, string_tk, {bytes.begin(), bytes.end()},
+                               plan);
 
         // no rest to zero without a size, which is unknown only where the
         // code is discarded
@@ -999,18 +974,18 @@ class expr_any final : public statement {
         }
     }
 
-    // the little endian bytes of the elements, empty when an element is not a
-    // constant or there are no elements to store
-    [[nodiscard]] static auto constant_bytes(const toc& tc,
-                                             const element_list& list,
-                                             const type& element_type)
-        -> std::optional<std::string> {
+    // the values of the elements, empty when an element is not a constant or
+    // there are no elements to store
+    [[nodiscard]] static auto constant_values(const toc& tc,
+                                              const element_list& list,
+                                              const type& element_type)
+        -> std::optional<std::vector<int64_t>> {
 
         if (list.elements.empty()) {
             return std::nullopt;
         }
 
-        std::string bytes;
+        std::vector<int64_t> values;
         for (const expr_any& item : list.elements) {
             // a condition is compiled, not packed, so the operands after the
             // one that decides it are checked, e.g. the 'a / 0 == 1' of
@@ -1030,10 +1005,10 @@ class expr_any final : public statement {
                 return std::nullopt;
             }
 
-            bytes += bytes_of(*value, element_type);
+            values.push_back(*value);
         }
 
-        return bytes;
+        return values;
     }
 
     // a call of a generic function or method without type arguments is the
@@ -1277,6 +1252,33 @@ class expr_any final : public statement {
         return expr_arith{
             std::make_unique<expr_zero>(tp, open_brace_tk, close_brace_tk),
         };
+    }
+
+    // appends a step that stores 'values', the constant elements from the
+    // start of the array at 'at', none for no values
+    static auto plan_constant_elements(const part_location& at,
+                                       const token& src_loc_tk,
+                                       std::vector<int64_t> values,
+                                       write_plan& plan) -> void {
+
+        if (values.empty()) {
+            return;
+        }
+
+        const size_t count{values.size()};
+
+        plan.push_back({
+            .at{at},
+            .action{
+                constants_write{
+                    .src_loc_tk{src_loc_tk},
+                    .values{std::move(values)},
+                },
+            },
+            .covered{
+                {at.elements_path(0, count)},
+            },
+        });
     }
 
     // the parse checks a string for a known length ('assert_string_fits'),

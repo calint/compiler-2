@@ -8,10 +8,7 @@
 #include <functional>
 #include <optional>
 #include <ostream>
-#include <ranges>
 #include <string_view>
-#include <tuple>
-#include <utility>
 
 #include "compile_error.hpp"
 #include "expr_any.hpp"
@@ -52,35 +49,18 @@ class bulk_operands final {
     // the addresses of the two arrays and the count, emitted in the order of
     // the arguments: 'copy_elements' and 'equal_elements' of the machine call
     // them through 'elements', a known size gets both addresses from
-    // 'both_addresses' before 'copy_block' or 'memory_equal'; a range is
-    // checked after the count, or after the second address when the count is
-    // constant, so the later arguments run before it, e.g. the call of
-    // 'array_copy(a[k], b[f()], 4)'
+    // 'both_addresses' before 'copy_block' or 'memory_equal'; the ranges are
+    // checked after the last argument emitted, so the later arguments run
+    // before it, e.g. the call of 'array_copy(a[k], b[f()], 4)'
     class argument_emitters final {
-        // a run-time start, held in a register from before the walk of its
-        // address until the walk has returned and the ranges are checked
-        struct held_start {
-            // holds the register of the start, none for a constant start,
-            // without a range check and once the start is freed
-            std::optional<machine::held_registers> holder;
-            bool is_walked{};
-
-            [[nodiscard]] auto start() const -> std::optional<operand> {
-                if (not holder) {
-                    return std::nullopt;
-                }
-
-                return holder->registers().front();
-            }
-        };
-
         const bulk_operands& operands_;
         compile_toc& tc_;
         // none for a run-time count
         std::optional<int64_t> constant_count_;
-        // the start of the first and of the second array
-        std::array<held_start, 2> starts_{};
-        bool are_ranges_checked_{};
+        // the run-time start of each array in a register, from before the walk
+        // of its address until the ranges are checked, freed after the walk;
+        // none for a constant start and without a range check
+        std::array<std::optional<machine::held_registers>, 2> starts_{};
 
       public:
         argument_emitters(const bulk_operands& operands, compile_toc& tc)
@@ -100,12 +80,20 @@ class bulk_operands final {
                                          const operand& second_address)>
                 use) -> void {
 
-            first()(std::nullopt, [&](const operand& first_address) -> void {
-                second()(std::nullopt,
-                         [&](const operand& second_address) -> void {
-                             use(first_address, second_address);
-                         });
+            // note: the second walk nests in the first, so each start is freed
+            //       after the registers of its own walk
+
+            walk_address(0, std::nullopt, [&](const operand& first) -> void {
+                walk_address(1, std::nullopt,
+                             [&](const operand& second) -> void {
+                                 check_ranges(constant_count());
+                                 use(first, second);
+                             });
+
+                starts_.at(1).reset();
             });
+
+            starts_.at(0).reset();
         }
 
         // the request of 'copy_elements' and 'equal_elements' on the
@@ -116,63 +104,35 @@ class bulk_operands final {
             return {
                 .element_size_bytes{element_type.size_bytes()},
                 .alignment{element_type.alignment()},
-                .first{first()},
-                .second{second()},
+                .first{address_emitter_of(0)},
+                .second{address_emitter_of(1)},
                 .emit_count{count()},
             };
         }
 
       private:
-        // a run-time start of a checked range gets its register before the
-        // walk of the address, so the registers of the walk, allocated later,
-        // are freed first; 'checks_ranges' checks the ranges before the
-        // address is used
-        [[nodiscard]] auto address_emitter_of(const stmt_identifier& array,
-                                              held_start& held,
-                                              const bool checks_ranges)
+        [[nodiscard]] auto address_emitter_of(const size_t array_index)
             -> machine::address_emitter {
 
-            return [this, &array, &held, checks_ranges](
-                       const std::optional<operand>& address_register,
-                       const machine::address_use use) -> void {
-                if (tc_.checks().is_bounds() and
-                    not array.constant_start_index(tc_)) {
-
-                    machine& x{tc_.machine()};
-
-                    held.holder.emplace(x);
-
-                    // 'held.start' reads the register back from the holder
-                    std::ignore = held.holder->alloc_scratch_register(
-                        {array.tok(), tc_.indent()},
-                        tc_.builtins().default_type());
-                }
-
-                walk_address(array, held.start(), address_register,
-                             checks_ranges, use);
-
-                held.is_walked = true;
-
-                free_done_starts();
+            return [this,
+                    array_index](const std::optional<operand>& address_register,
+                                 const machine::address_use use) -> void {
+                walk_address(array_index, address_register, use);
             };
         }
 
-        // the ranges of both arrays after the later arguments,
-        // 'count_register' holds a run-time count, none for a constant one
-        auto check_ranges(const std::optional<operand>& count_register)
-            -> void {
+        // the ranges of both arrays, 'count' is an immediate when constant
+        auto check_ranges(const operand& count) -> void {
+            if (not tc_.checks().is_bounds()) {
+                return;
+            }
 
             const std::optional<machine::bounds_range> first{
-                range_to_check(operands_.first(), starts_.at(0).start(),
-                               count_register, false),
+                range_to_check(0, count),
             };
 
-            // note: the check of the first range tested the sign of a
-            //       run-time count where '--checks=lower' asks for it
-
-            const std::optional<machine::bounds_range> second{
-                range_to_check(operands_.second(), starts_.at(1).start(),
-                               count_register, true),
+            std::optional<machine::bounds_range> second{
+                range_to_check(1, count),
             };
 
             // a range past the end names the count, as the check of a
@@ -187,15 +147,27 @@ class bulk_operands final {
 
             // e.g. 'array_copy(a, b, n)' of two arrays of one length tests
             // 'n' once
-            if (second and not(first and tests_alike(*first, *second))) {
-                x.check_bounds({count_tk, tc_.indent()}, *second);
+            if (not second or (first and tests_alike(*first, *second))) {
+                return;
             }
 
-            are_ranges_checked_ = true;
+            // the check of the first range tested the sign of the count
+            if (count.is_register()) {
+                second->lower_checked_register = count.register_name();
+            }
+
+            x.check_bounds({count_tk, tc_.indent()}, *second);
+        }
+
+        [[nodiscard]] auto constant_count() const -> operand {
+            assert(constant_count_);
+
+            return operand::imm(*constant_count_,
+                                tc_.builtins().default_type());
         }
 
         // compiles the count into the register the machine asks for, then
-        // checks the ranges of a run-time count
+        // checks the ranges
         // note: the compile of the count comments its source, as the
         //       arguments of 'read' and 'exit' do
         [[nodiscard]] auto count() -> std::function<void(const operand&)> {
@@ -204,107 +176,24 @@ class bulk_operands final {
                     tc_, destination::of_register(count_register));
 
                 // note: only 'array_copy' with the overlap check emits a
-                //       constant count here, its ranges were checked after the
-                //       second address
+                //       constant count here
 
-                if (constant_count_) {
-                    return;
-                }
+                check_ranges(constant_count_ ? constant_count()
+                                             : count_register);
 
-                check_ranges(count_register);
-                free_done_starts();
+                // note: the last allocated is freed first
+                starts_.at(1).reset();
+                starts_.at(0).reset();
             };
         }
 
-        [[nodiscard]] auto first() -> machine::address_emitter {
-            return address_emitter_of(operands_.first(), starts_.at(0), false);
-        }
-
-        // once the ranges are checked, frees the starts whose walk has
-        // returned, the last allocated first; when 'both_addresses' nests the
-        // walks, the first start is under the registers of the first address
-        // and is freed after its walk returns
-        auto free_done_starts() -> void {
-            if (not are_ranges_checked_) {
-                return;
-            }
-
-            for (held_start& held : std::views::reverse(starts_)) {
-                if (not held.holder) {
-                    continue;
-                }
-
-                // note: an earlier start is freed only after this one
-                if (not held.is_walked) {
-                    return;
-                }
-
-                held.holder.reset();
-            }
-        }
-
-        // the range 'range_to_check' tests, none when the start and the count
-        // are constant
-        [[nodiscard]] auto
-        range_of(const stmt_identifier& array, const size_t array_count,
-                 const std::optional<operand>& start,
-                 const std::optional<operand>& count_register,
-                 const bool count_lower_checked) const
+        // the range of an array, from its start, that a run-time check tests,
+        // none without one
+        [[nodiscard]] auto range_to_check(const size_t array_index,
+                                          const operand& count) const
             -> std::optional<machine::bounds_range> {
 
-            const type& default_type{tc_.builtins().default_type()};
-
-            const std::optional<int64_t> constant_start{
-                array.constant_start_index(tc_),
-            };
-
-            // note: a start is held unless it is constant
-            //       ('address_emitter_of'), a count is in a register unless it
-            //       is constant
-
-            assert(start or constant_start);
-            assert(count_register or constant_count_);
-
-            const operand start_operand{
-                start ? *start : operand::imm(*constant_start, default_type),
-            };
-
-            const operand count_operand{
-                count_register ? *count_register
-                               : operand::imm(*constant_count_, default_type),
-            };
-
-            std::optional<machine::bounds_range> range{
-                machine::bounds_range::of_range(start_operand, count_operand,
-                                                array_count),
-            };
-
-            // the value checked is the count after a constant start, else the
-            // start
-            if (range) {
-                range->checked_lower_checked =
-                    not start.has_value() and count_lower_checked;
-
-                range->count_lower_checked = count_lower_checked;
-            }
-
-            return range;
-        }
-
-        // the range of 'array', from its start, that a run-time check tests,
-        // none without one; 'start' holds a run-time start, 'count_register' a
-        // run-time count, none for a constant one; 'count_lower_checked' when
-        // an earlier range tested the count's sign
-        [[nodiscard]] auto
-        range_to_check(const stmt_identifier& array,
-                       const std::optional<operand>& start,
-                       const std::optional<operand>& count_register,
-                       const bool count_lower_checked) const
-            -> std::optional<machine::bounds_range> {
-
-            if (not tc_.checks().is_bounds()) {
-                return std::nullopt;
-            }
+            const stmt_identifier& array{operands_.args_.array_at(array_index)};
 
             const array_shape shape{array.resolve_path(tc_).shape()};
 
@@ -315,29 +204,51 @@ class bulk_operands final {
                 return std::nullopt;
             }
 
-            return range_of(array, shape.element_count(), start, count_register,
-                            count_lower_checked);
+            const std::optional<int64_t> constant_start{
+                array.constant_start_index(tc_),
+            };
+
+            const std::optional<machine::held_registers>& held{
+                starts_.at(array_index),
+            };
+
+            // note: a start is held unless it is constant ('walk_address')
+            assert(held or constant_start);
+
+            const operand start{
+                held ? held->registers().front()
+                     : operand::imm(*constant_start,
+                                    tc_.builtins().default_type()),
+            };
+
+            return machine::bounds_range::of_range(start, count,
+                                                   shape.element_count());
         }
 
-        // a constant count checks the ranges once the second address is
-        // built, a run-time count once it is computed ('count')
-        [[nodiscard]] auto second() -> machine::address_emitter {
-            return address_emitter_of(operands_.second(), starts_.at(1),
-                                      constant_count_.has_value());
-        }
-
-        // the address of 'array' passed to 'use' while the registers of its
-        // walk are held, then they are freed; 'checks_ranges' checks the
-        // ranges first
-        auto walk_address(const stmt_identifier& array,
-                          const std::optional<operand>& start,
+        // the address of an array passed to 'use' while the registers of its
+        // walk are held, then they are freed; a run-time start of a checked
+        // range gets its register before them and keeps it
+        auto walk_address(const size_t array_index,
                           const std::optional<operand>& address_register,
-                          const bool checks_ranges,
                           const machine::address_use use) -> void {
 
-            array.comment_source(tc_);
+            const stmt_identifier& array{operands_.args_.array_at(array_index)};
 
             machine& x{tc_.machine()};
+
+            std::optional<operand> start;
+
+            if (tc_.checks().is_bounds() and
+                not array.constant_start_index(tc_)) {
+
+                start =
+                    starts_.at(array_index)
+                        .emplace(x)
+                        .alloc_scratch_register({array.tok(), tc_.indent()},
+                                                tc_.builtins().default_type());
+            }
+
+            array.comment_source(tc_);
 
             machine::held_registers walk{x};
 
@@ -349,10 +260,6 @@ class bulk_operands final {
                                   }),
             };
 
-            if (checks_ranges) {
-                check_ranges(std::nullopt);
-            }
-
             use(address);
         }
 
@@ -360,15 +267,13 @@ class bulk_operands final {
         // statics
         //
 
-        // the second test would repeat the first: one value in one register
-        // against one limit, the first test covers both bounds
+        // the second test would repeat the first: one value in one register,
+        // the count alone, against one limit
         [[nodiscard]] static auto
         tests_alike(const machine::bounds_range& first,
                     const machine::bounds_range& second) -> bool {
 
             return not first.count and not second.count and
-                   first.checked.is_register() and
-                   second.checked.is_register() and
                    first.checked.register_name() ==
                        second.checked.register_name() and
                    first.array_count == second.array_count;

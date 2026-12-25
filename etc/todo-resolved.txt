@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 738 (2026-12-25, bug hunt: the code of the four approved
+    changes of this day and of round 737; design: what those changes make
+    possible; newcomer walk of a Python programmer through the readme and the
+    tutorial from the first line to the last, a word count, a text adventure
+    and a sieve on x86_64 and rv32i, the manual against those commits, the
+    'stmt_*' headers)
+    => design: the bulk functions check their ranges in one place, after the
+       last argument emitted, so the bookkeeping of which start is walked,
+       checked and freed is gone, 'range_of' is part of 'range_to_check' (an
+       item of round 604) and 'bounds_range' has one field for a sign already
+       tested; a plan step holds constants, not bytes, which a 'dat' unpacked
+       again; 124 source lines fewer; 6 listings change, one on rv32i-fpga is
+       1 instruction shorter, 33000 runs of the ranges equal to a model
+    => walk: no defect; the tutorial explains 'wraps', 'inlined', 'register',
+       'frame', 'bare-metal' and 'uart' where they first appear and says that
+       'write' of a padded string writes its zeroes too; a comment that took
+       'int' for 'i32' on rv32i
+    => bug hunt: no defect; 13000 runs of generated dats and vars, 11600
+       rejected initializers, 39000 conversion statements, 127000 runs of
+       bulk operations and 330000 rv32i products equal to models; 27 of 28
+       seeded faults found, the other gives the same values
+    round not clean (clean count 0)
 [x] easy: round 737 (2026-12-25, bug hunt: the order of evaluation with calls
     that write what the statement reads, generics with records as type
     arguments; design: parameters, fields and results that carry nothing;

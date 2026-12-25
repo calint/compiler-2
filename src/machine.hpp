@@ -271,11 +271,9 @@ class machine {
         operand checked;
         // the count of a range, none otherwise
         std::optional<operand> count;
-        // 'checked' is known not to be negative, e.g. a count checked for the
-        // first array of a copy
-        bool checked_lower_checked{};
-        // the count, if any, is known not to be negative
-        bool count_lower_checked{};
+        // the register of a value whose sign an earlier check tested, the count
+        // checked for the first array of a copy, empty for none
+        std::string lower_checked_register;
         // the limit of the value tested: the array length, less the constant
         // part of a range ('up_to')
         size_t array_count{};
@@ -294,8 +292,7 @@ class machine {
             return {
                 .checked{index},
                 .count{},
-                .checked_lower_checked{},
-                .count_lower_checked{},
+                .lower_checked_register{},
                 .array_count{array_count},
                 .allow_end{},
             };
@@ -331,8 +328,7 @@ class machine {
             return {
                 .checked{value},
                 .count{},
-                .checked_lower_checked{},
-                .count_lower_checked{},
+                .lower_checked_register{},
                 .array_count{limit},
                 .allow_end{true},
             };
@@ -352,8 +348,7 @@ class machine {
             return {
                 .checked{start},
                 .count{count},
-                .checked_lower_checked{},
-                .count_lower_checked{},
+                .lower_checked_register{},
                 .array_count{array_count},
                 .allow_end{true},
             };
@@ -470,7 +465,7 @@ class machine {
         ~held_registers() {
             // note: an error unwinds through scopes that already put the pool
             //       back, e.g. the 'operation_scope' of a bulk operation frees
-            //       the start register that 'held_start::holder' of
+            //       the start register that 'argument_emitters::starts_' of
             //       'bulk_operands.hpp' still holds
 
             if (std::uncaught_exceptions() > uncaught_at_start_) {
@@ -2595,28 +2590,25 @@ class machine {
             return {};
         }
 
-        std::vector<operand> tested;
-
-        if (range.checked_lower_checked) {
-            comment(site, "{} lower bound already checked",
-                    range.checked.register_name());
-        } else {
-            tested.push_back(range.checked);
-        }
-
-        if (not range.count) {
-            return tested;
-        }
-
-        if (range.count_lower_checked) {
-            comment(site, "count {} lower bound already checked",
-                    range.count->register_name());
-
-            return tested;
-        }
+        std::vector<operand> tested{range.checked};
 
         // a negative count passes 'start + count' but spans the address space
-        tested.push_back(*range.count);
+        if (range.count) {
+            tested.push_back(*range.count);
+        }
+
+        const size_t already_tested_count{
+            std::erase_if(tested,
+                          [&range](const operand& value) -> bool {
+                              return value.register_name() ==
+                                     range.lower_checked_register;
+                          }),
+        };
+
+        if (already_tested_count > 0) {
+            comment(site, "count {} lower bound already checked",
+                    range.lower_checked_register);
+        }
 
         return tested;
     }

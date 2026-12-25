@@ -28,7 +28,7 @@ class stmt_def_dat final : public statement {
     initializer_declaration declaration_;
     expr_any initializer_;
     // the steps lie one after the other, no byte of the dat is left out, a
-    // 'value_write' is folded to a 'bytes_write'
+    // 'value_write' is folded to a 'constants_write'
     write_plan plan_;
     // past the start of the dats, given by the parse
     size_t offset_bytes_{};
@@ -127,18 +127,17 @@ class stmt_def_dat final : public statement {
         }
 
         // note: 'plan_data' folded every 'value_write'
-        const bytes_write& data{std::get<bytes_write>(step.action)};
+        const constants_write& data{std::get<constants_write>(step.action)};
 
         x.comment({data.src_loc_tk, 0}, part_type.name());
 
         // a string is emitted as it is written
         if (data.src_loc_tk.is_string()) {
-            x.emit_string_data(data.bytes);
+            x.emit_string_data(data.src_loc_tk.literal_bytes());
             return;
         }
 
-        x.emit_data_array(part_type.size_bytes(),
-                          constants_of(data.bytes, part_type));
+        x.emit_data_array(part_type.size_bytes(), data.values);
     }
 
     // the steps that write 'value', each value folded
@@ -169,9 +168,9 @@ class stmt_def_dat final : public statement {
                 throw_not_constant(item);
             }
 
-            step.action = bytes_write{
+            step.action = constants_write{
                 .src_loc_tk{item.tok()},
-                .bytes{bytes_of(folded->value, part_type)},
+                .values{folded->value},
             };
         }
 

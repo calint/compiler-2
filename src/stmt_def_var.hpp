@@ -375,9 +375,9 @@ class stmt_def_const final : public statement {
         // note: one untyped constant at the default type keeps its value
         //       whole and is checked where it is used, as the literal it
         //       names, e.g. 'let k = 0x80000000' on a target whose default
-        //       type is 'i32'; it is folded whole first, so '-m' of an 'm'
-        //       of -0x80000000 is 0x80000000 there; a list is computed and
-        //       checked at 'tp'
+        //       type has 32 bits; it is folded whole first, so '-m' of an
+        //       'm' of -0x80000000 is 0x80000000 there; a list is computed
+        //       and checked at 'tp'
 
         if (is_default_type and value.is_single_operand()) {
             const std::optional<folded_value> whole{

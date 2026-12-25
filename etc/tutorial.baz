@@ -127,8 +127,9 @@ func sized_types() {
 
     small = i8(small + small)
     assert(small == -56)
-    # the arithmetic of a conversion wraps at the width of the type, without
-    # the conversion the sum is an overflow, see the checks below
+    # the arithmetic of a conversion wraps at the width of the type: only the
+    # low 8 bits of 200 are kept, which are -56; without the conversion the sum
+    # is an overflow, see the checks below
 
     var pair = i16(300)
     var part = i8(pair - small)
@@ -420,7 +421,8 @@ func strings() {
     var word = "baz\n"
     assert(array_length(word) == 4 and word[0] == 'b')
     # a string initializes an 'i8' array of its size, assigned to a longer one
-    # it zeroes the rest
+    # it zeroes the rest; 'write' writes these zeroes too, so a text shorter
+    # than its array keeps its length beside it, for the count of 'write'
     # a string is no argument, a named array is:
     # 'write(1, "baz\n")' is a compile error
     # nor is it a side of a comparison:
@@ -445,11 +447,11 @@ func reading() {
     write(1, line, got)
     # 'read' fills an array from a file descriptor, here 0 is standard input
     # it returns the number of bytes read, 0 at the end of the input (on the
-    # bare-metal targets a ctrl-d at the start of a read, the uart has no
-    # end of its own), and
-    # takes the same optional count and start index as 'write'; the count is
-    # in elements and the result in bytes, the same for an 'i8' array, and
-    # 'write' returns the bytes it wrote
+    # bare-metal targets, which have no operating system, a ctrl-d at the start
+    # of a read: their terminal is a serial line, the uart, which has no end of
+    # its own), and takes the same optional count and start index as 'write';
+    # the count is in elements and the result in bytes, the same for an 'i8'
+    # array, and 'write' returns the bytes it wrote
     # a read may give fewer than the count, e.g. one line of a terminal (always
     # at most one on the bare-metal targets), so a fixed amount is read in a
     # 'loop' that adds up the results and passes the sum as the start index
@@ -585,7 +587,8 @@ func functions() {
 
     var arr = i32[]{9, 8}
     assert(first(arr) == 9)
-    # functions are inlined at every call by default
+    # a call is inlined by default: the code of the body is repeated in place
+    # of the call, see 'non-inlined functions'
 
     clear(arr)
     assert(arr[0] == 0 and arr[1] == 0)
@@ -850,9 +853,10 @@ func noinline factorial(n) res {
 # 'func noinline mut point.move(dx, dy)'
 # a call follows the same rules as an inlined call, for types and for
 # arguments that share storage (aliasing, see 'checks')
-# an inlined call keeps the registers its caller holds, so a chain of inlined
-# calls ends where the registers of the target do, sooner on x86_64 than on
-# rv32i; the error lists the calls and what making each 'noinline' frees
+# a register is one of the few places in the processor that hold the values
+# being computed; an inlined call keeps those its caller holds, so a chain of
+# inlined calls ends where the registers of the target do, sooner on x86_64
+# than on rv32i; the error lists the calls and what making each 'noinline' frees
 
 func noinline add_all(a []) res {
     res = 0
@@ -888,8 +892,8 @@ func non_inlined() {
     # the end of the listing has the calls and the instructions of each such
     # function and marks one whose code no call shares with 'no reuse'
 
-    # '--checks=frame' checks at run time that the frames of non-inlined calls
-    # fit in the variable storage
+    # '--checks=frame' checks at run time that the frames of non-inlined calls,
+    # each the variables of one call, fit in the variable storage
 }
 
 #
