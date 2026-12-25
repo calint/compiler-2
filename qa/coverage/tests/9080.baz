@@ -1,0 +1,18 @@
+# an address inside nested arrays is folded into the register of its base, so a
+# long path takes few registers beside nine that hold a value
+
+type c { v i32[3], w }
+type b { cs c[3], n }
+type a { bs b[3], m }
+
+func noinline pick(as a[], i i32, j i32, k i32, l i32) res i32 {
+    res = i - (l - (k - (j - (i - (l - (k - (j - (i -
+        as[i].bs[j].cs[k].v[l]))))))))
+}
+
+func main() {
+    var as = a[2]
+    as[1].bs[1].cs[1].v[1] = 7
+    if pick(as, 1, 1, 1, 1) == -6 exit(0)
+    exit(1)
+}

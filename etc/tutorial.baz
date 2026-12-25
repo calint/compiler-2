@@ -358,7 +358,8 @@ func arrays() {
     #   'e': the current element
     #   'i': the index starting at 0
     #   'n': the constant size of the array
-    # in the body they hide a variable of the same name defined outside it;
+    # in the body they hide a variable of the same name defined outside it,
+    # also the 'e', 'i' and 'n' of a 'foo' around it, 'let r = i' keeps one;
     # 'continue' goes to the next element and 'break' leaves the 'foo', which
     # is the innermost loop for them
 
@@ -710,6 +711,8 @@ type stack {
 # a field can be an array, its size is part of the type
 # there is no array of arrays such as 'int[3][3]', an array of a type with an
 # array field serves: 'var grid = stack[3]' and 'grid[1].items[2]'
+# in a literal each row has the braces of the instance and those of its array:
+# with 'type row { cells[2] }' it is 'row[2]{{{1, 2}}, {{3, 4}}}'
 
 func mut stack.push(v) {
     self.items[self.count] = v
@@ -763,6 +766,8 @@ dat history = stack{{1, 2}, 2}
 # with array fields
 # 'dat' is only allowed at the top level and the initializer is made of
 # constants, 'dat twice = calls' is a compile error
+# a table is best a 'dat', also one that is only read: an array of a 'let' or
+# 'var' in a function is written again at every call
 
 var visits = calls + 1
 # a 'var' at the top level is global too, its initializer runs before 'main'
@@ -857,10 +862,10 @@ func non_inlined() {
 
     # 'noinline' saves code when several calls share a long body, a short body
     # or one that is called once is mostly smaller inlined; on rv32i a call is
-    # at least 3 instructions, about 10 with '--checks=noub', and 2 more for
-    # each argument, more when it saves registers, the body adds 5; the end of
-    # the listing has the calls and the instructions of each such function and
-    # marks one whose code no call shares with 'no reuse'
+    # at least 3 instructions, with '--checks=noub' 7, on bare metal 10, and 2
+    # more for each argument, more when it saves registers, the body adds 5; the
+    # end of the listing has the calls and the instructions of each such
+    # function and marks one whose code no call shares with 'no reuse'
 
     # '--checks=frame' checks at run time that the frames of non-inlined calls
     # fit in the variable storage

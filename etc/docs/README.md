@@ -1110,7 +1110,7 @@ a caller passes first the version without the extra register
 A choice inside a version or a dry run is not measured: it emits its first
 version ('machine::emit_most_efficient'). So the code under a choice
 compiles twice whatever its depth, instead of doubling per level of nested
-choices. This costs 0.17% of the rv32i code of the tests.
+choices. This costs 0.15% of the rv32i code of the tests.
 '--versions=nested' measures every choice and '--versions=last' keeps the
 second of every choice, at that compile time cost.
 

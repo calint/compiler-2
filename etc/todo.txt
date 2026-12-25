@@ -683,6 +683,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
        and 'loop (k < 3) {' "unexpected '('"; "'loop' takes no condition,
        leave it with 'if ... break'" names the fix; needs a look ahead,
        'loop if a break' is valid
+    13. (round 730) 'if (a > 3) && a < 9' says "a comparison makes a
+       condition, which is not an operand here" at the '>'; without the
+       parentheses "'&&' is not an operator, use 'and'" names the fix; needs
+       a test for a doubled '&' or '|' after the ')'
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;

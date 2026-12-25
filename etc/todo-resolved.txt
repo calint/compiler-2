@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 730 (2026-12-25, bug hunt: scoping, definite assignment,
+    control flow, errors of mutated programs; design: rules with exceptions
+    in all of 'src/'; newcomer walk of a chess move generator with a search
+    on x86_64, rv32i and rv32i-fpga, a check of chapters 5 and 7 of the
+    manual, of 'stmt_identifier.hpp', 'register_pool.hpp' and 'ub_*.hpp')
+    => design: no change; 13 exceptions switched off one at a time over 11446
+       compiles on x86_64 and rv32i-fpga: 8 shorten code, one saves registers
+       in paths of nested arrays, which no test covered (9080), two save
+       compile time, two decide which programs are accepted; closest:
+       'has_indexed_addressing' (+15 instructions, -629 B over all x86_64
+       tests without it, longer in 24 of 29)
+    => walk: no defect, the counts of positions are the known ones up to
+       4865609; the tutorial says that an inner 'foo' hides the 'e', 'i' and
+       'n' of an outer one, how a table literal is written, that a table is
+       best a 'dat' and what a noinline call costs without checks; two
+       numbers measured anew; an item on a message in 'etc/todo.txt'
+    => bug hunt: no defect; 76000 rejected programs with colliding names and
+       paths without an assignment against a model of the first error and its
+       position, 73000 calls with results assigned in parts, 43000 programs
+       of nested loops, breaks and calls against an interpreter, 106000
+       mutants with one or three tokens changed under a build with asserts;
+       eight seeded faults found
+    => round clean: no defect fixed, no design change (clean count 1)
 [x] easy: round 729 (2026-12-25, bug hunt: generics with long arrays, the sd
     card end to end; design: instruction selection of both backends, the
     bare-metal and linux targets, tokenizer, driver and emulator; newcomer

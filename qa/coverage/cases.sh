@@ -9200,3 +9200,6 @@ SRC=9072 && DIFFPY
 
 # waiting output is kept when the pipe of the input has ended
 SRC=9073 && DIFFPY
+
+# a path through nested arrays takes few registers
+SRC=9080 && EXP=0 && RUN
