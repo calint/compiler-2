@@ -1,6 +1,35 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 732 (2026-12-25, bug hunt: the x86_64 backend with its fixed
+    registers and stale upper bits, recursion at the limits of the storage;
+    design: the data model of the backends, assemblers, options and sources;
+    newcomer walk of a virtual machine with an assembler on x86_64, rv32i and
+    rv32i-qemu, a check of chapter 9 and of 6.1, 6.6 and 6.7 of the manual,
+    of the scripts in 'qa', of 'stmt_def_func.hpp', 'expr_any.hpp' and
+    'stmt_if.hpp')
+    => design: on rv32i a constant was split into 'byte_part's that repeat
+       'access_part' with a flag for the next stage, one walk stores them
+       now ('store_immediates'); 'known_loop' repeated 'loop_start' with two
+       numbers that follow from the size; both types are gone, 56 lines, no
+       listing or image changes; every other state of the types occurs in
+       the tests or has a recorded reason
+    => walk: no defect; the tutorial says that a call of a function that
+       always exits does not end a path and that an 'else if' chain compares
+       in the order written; 6.7 said that a path uses the scratch registers
+       of its caller until it has its own, it only adds its own to them; a
+       note in 'expr_any.hpp' contradicted the declaration; two items on
+       messages in 'etc/todo.txt'
+    => bug hunt: no defect; with garbage in every register and in the unused
+       storage and guards around it: 32000 runs of x86_64 programs with up to
+       14 live registers, 16 million operators and compares at the edges of
+       every width, also with a copy where every far offset and long constant
+       takes the long form; 72000 runs of recursions at the exact '--vars' and
+       '--stack' and 16 and 32 B below on four targets, the rv32i ones in an
+       emulator that stops at any access outside the storage; 20 of 24
+       seeded faults found, one of the others shows only with 14 live
+       registers, where the compiler rejects
+    round not clean (clean count 0)
 [x] easy: round 731 (2026-12-25, bug hunt: records in memory, order of
     evaluation and aliasing, globals, large offsets and far code; design: the
     data model, every type of 'src/' with its members; newcomer walk of a

@@ -1315,9 +1315,9 @@ A noinline body addresses its locals from its frame base, 'rbx' or 's1'.
 
 ### 6.7 Registers
 
-The scratch registers of a path ('stmt_identifier::path_address') are the
-caller's until the path allocates its own. A fold may overwrite only the
-path's own registers ('path_address::fold_register'):
+A path ('stmt_identifier::path_address') adds the scratch registers it
+allocates to those its caller holds. A fold may overwrite only the path's own
+registers ('path_address::fold_register'):
 
 ```text
 1. the register the caller loads the final address into anyway

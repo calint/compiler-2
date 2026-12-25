@@ -1357,7 +1357,8 @@ inline auto stmt_array_size::check_where_written(const toc& tc) const -> void {
     const std::optional<int64_t> folded{fold_size(tc)};
 
     // note: the names of a size are constants wherever it is written, and
-    //       a length is the same in every call
+    //       the length of an unsized parameter, which a call gives, is none,
+    //       so a call changes what the checks see, never the size
 
     assert(folded == folded_);
 }

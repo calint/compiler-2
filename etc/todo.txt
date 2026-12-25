@@ -687,6 +687,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        condition, which is not an operand here" at the '>'; without the
        parentheses "'&&' is not an operator, use 'and'" names the fix; needs
        a test for a doubled '&' or '|' after the ')'
+    14. (round 732) 'dat t = [3]p{{1}}' (the order of Go) says "expected a
+       definition ('func', ...), got 'p'" and in a function 'var t =
+       [3]i8{1}' "'i8' is a type, not a value"; 'p[3]{...}' names the fix
+    15. (round 732) 'switch x {' and 'match x {' say "'switch' not found"
+       where 'elif' says "use 'else if'"
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;

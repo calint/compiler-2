@@ -283,6 +283,8 @@ func control_flow() {
     if n == 3 kind = 2
     assert(kind == 2)
     # a single statement needs no braces
+    # there is no 'switch', an 'else if' chain compares in the order written, so
+    # in a hot loop the frequent cases come first
 
     var sum = 0
     var i = 0
@@ -502,6 +504,8 @@ func sign(v) res {
 }
 # 'return' leaves early, the result must be assigned on every path or it is a
 # compile error
+# a call of a function that always ends the program counts as a path that goes
+# on, unlike 'exit' itself: assign the result before it
 
 func low_byte(v i32) res i8 {
     res = i8(v & 0xff)

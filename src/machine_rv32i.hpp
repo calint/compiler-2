@@ -101,7 +101,7 @@ class machine_rv32i : public machine {
     //       128 B, 12 was smaller than 16 by 406, 20 and 319 words, a compare
     //       gains most (two loads and a branch per word); below 10 a loop of a
     //       start 3 B before a word boundary can have one chunk
-    //       ('plan_known_loop')
+    //       ('walk_known_loop')
 
     // a constant up to this is stored as immediates, a larger one is copied
     static constexpr size_t immediates_threshold_bytes_{16};
@@ -279,15 +279,6 @@ class machine_rv32i : public machine {
         size_t lowest{};
     };
 
-    // a store of constant bytes at 'offset' with 'size_bytes' of 1, 2 or 4
-    struct byte_part {
-        size_t offset{};
-        size_t size_bytes{};
-        int64_t value{};
-        // zero is stored from register 'zero' and a repeated value is reused
-        bool needs_load{};
-    };
-
     // note: zero, copy and compare share the walk of a known size
     //       ('walk_known_size'), copy and compare that of a run-time count
     //       ('walk_runtime_count'); each operation gives only the access it
@@ -358,22 +349,13 @@ class machine_rv32i : public machine {
         size_t width{};
     };
 
-    // the loop runs 'width' accesses after 'head_size_bytes' of narrower ones
+    // the loop runs accesses of 'width' bytes after 'head_size_bytes' of
+    // narrower ones, the bytes left after them are the tail; e.g. 24 bytes
+    // with both addresses 1 B past a word boundary are a 3 B head, 5 accesses
+    // of 4 B and a 1 B tail
     struct loop_start {
         size_t head_size_bytes{};
         size_t width{};
-    };
-
-    // what a known size needs as a loop; e.g. 24 bytes with both addresses 1 B
-    // past a word boundary and an access of 4 bytes is a 3 B head, 5 chunks of
-    // 4 B and a 1 B tail
-    struct known_loop {
-        size_t head_size_bytes{};
-        size_t width{};
-        // the chunks of 'width' bytes after the head and the bytes after the
-        // chunks
-        size_t chunk_count{};
-        size_t tail_size_bytes{};
     };
 
     // two pointers walked by a run-time byte count, 'access' emits one access
@@ -804,12 +786,10 @@ class machine_rv32i : public machine {
         const access_start dst_start{start_of(dst, alignment)};
 
         if (bytes.size() <= immediates_threshold_bytes_) {
-            const std::vector<byte_part> parts{split_bytes(bytes, dst_start)};
-
             comment_aligned_parts(site, "store", bytes.size(),
                                   std::span{&dst_start, 1});
 
-            store_byte_parts(site, parts, dst, bytes.size());
+            store_immediates(site, bytes, dst, dst_start);
 
             return;
         }
@@ -1746,17 +1726,17 @@ class machine_rv32i : public machine {
 
     // names the parts of a known-size loop
     auto comment_known_loop(const emit_site site, const std::string_view verb,
-                            const known_loop& loop,
+                            const loop_start& start,
                             const std::span<const access_start> starts)
         -> void {
 
         const std::string head{
-            loop.head_size_bytes == 0
+            start.head_size_bytes == 0
                 ? std::string{}
-                : std::format(" after a {} B head", loop.head_size_bytes),
+                : std::format(" after a {} B head", start.head_size_bytes),
         };
 
-        comment(site, "{} loop of {}-byte accesses{}: {}", verb, loop.width,
+        comment(site, "{} loop of {}-byte accesses{}: {}", verb, start.width,
                 head, describe_starts(starts));
     }
 
@@ -3094,42 +3074,6 @@ class machine_rv32i : public machine {
                          at.base_register());
     }
 
-    auto store_byte_parts(const emit_site site,
-                          const std::span<const byte_part> parts,
-                          const operand& dst, const size_t size_bytes) -> void {
-
-        const operand address{
-            unrolled_address(site, dst, size_bytes),
-        };
-
-        const bool has_load{
-            std::ranges::any_of(
-                parts, [](const byte_part& p) -> bool { return p.needs_load; }),
-        };
-
-        const operand value{
-            has_load ? alloc_word_register(site) : operand{},
-        };
-
-        for (const byte_part& p : parts) {
-            const operand at{offset_by(address, p.offset)};
-
-            if (p.value == 0) {
-                store_at(site.indent, access_width_of(p.size_bytes).store,
-                         "zero", at);
-
-                continue;
-            }
-
-            if (p.needs_load) {
-                assembler_.li(site.indent, value.register_name(), p.value);
-            }
-
-            store_at(site.indent, access_width_of(p.size_bytes).store,
-                     value.register_name(), at);
-        }
-    }
-
     // 'constant' is already truncated and extended to the type of 'dst'
     auto store_constant_result(const emit_site site, const operand& dst,
                                const int32_t constant) -> void {
@@ -3149,6 +3093,51 @@ class machine_rv32i : public machine {
 
         assembler_.li(site.indent, value.register_name(), constant);
         store_operation_result(site.indent, dst, address, value, false);
+    }
+
+    // 'bytes' in the widest aligned parts like the unrolled 'copy_block', a
+    // zero from register 'zero', a value the register still holds not loaded
+    // again
+    auto store_immediates(const emit_site site, const std::string_view bytes,
+                          const operand& dst, const access_start& dst_start)
+        -> void {
+
+        const operand address{
+            unrolled_address(site, dst, bytes.size()),
+        };
+
+        const bool is_zero{
+            bytes.find_first_not_of('\0') == std::string_view::npos,
+        };
+
+        const operand value{
+            is_zero ? operand{} : alloc_word_register(site),
+        };
+
+        // what 'value' holds, zero before the first load
+        int64_t loaded{};
+        for (const access_part& part :
+             aligned_parts(bytes.size(), std::span{&dst_start, 1})) {
+
+            const operand at{offset_by(address, part.offset)};
+
+            const int64_t constant{
+                little_endian_value(bytes.substr(part.offset, part.width)),
+            };
+
+            if (constant == 0) {
+                zero_access(site.indent, part.width, at);
+                continue;
+            }
+
+            if (constant != loaded) {
+                assembler_.li(site.indent, value.register_name(), constant);
+                loaded = constant;
+            }
+
+            store_at(site.indent, access_width_of(part.width).store,
+                     value.register_name(), at);
+        }
     }
 
     auto store_low_bits(const emit_site site, const operand& dst,
@@ -3253,15 +3242,23 @@ class machine_rv32i : public machine {
         return top;
     }
 
-    // the chunks of 'loop' through a pointer per address past the head, then
-    // the tail unrolled from the pointers
-    auto walk_known_loop(const known_walk& walk, const known_loop& loop)
-        -> void {
+    // the chunks after the head of 'start', which the caller walked, through a
+    // pointer per address, then the tail unrolled from the pointers
+    auto walk_known_loop(const known_walk& walk, const loop_start& start,
+                         const size_t size_bytes) -> void {
+
+        const size_t after_head_size_bytes{size_bytes - start.head_size_bytes};
+        const size_t tail_size_bytes{after_head_size_bytes % start.width};
+
+        // note: a loop is only chosen above 'unroll_threshold_bytes_' or
+        //       'zero_unroll_threshold_parts_', so there is more than one chunk
+
+        assert(after_head_size_bytes / start.width > 1);
 
         std::vector<operand> pointers;
         std::vector<operand> at;
         for (const operand& address : walk.addresses) {
-            const operand after_head{offset_by(address, loop.head_size_bytes)};
+            const operand after_head{offset_by(address, start.head_size_bytes)};
 
             const operand pointer{
                 load_pointer(walk.site, after_head),
@@ -3273,34 +3270,34 @@ class machine_rv32i : public machine {
 
         const operand end{alloc_word_register(walk.site)};
 
-        comment(walk.site, "{}", describe_loop(walk.verb, loop.width));
+        comment(walk.site, "{}", describe_loop(walk.verb, start.width));
 
         set_loop_end(walk.site, end, pointers.front(),
-                     loop.chunk_count * loop.width);
+                     after_head_size_bytes - tail_size_bytes);
 
         assembler_.label(walk.site.indent, chunk_loop_.name);
-        walk.access(loop.width, at);
+        walk.access(start.width, at);
 
         for (const operand& pointer : pointers) {
-            advance(walk.site.indent, pointer, loop.width);
+            advance(walk.site.indent, pointer, start.width);
         }
 
         assembler_.bne(walk.site.indent, pointers.front().register_name(),
                        end.register_name(), chunk_loop_.reference);
 
-        if (loop.tail_size_bytes == 0) {
+        if (tail_size_bytes == 0) {
             return;
         }
 
-        comment(walk.site, "{} {} B tail", walk.verb, loop.tail_size_bytes);
+        comment(walk.site, "{} {} B tail", walk.verb, tail_size_bytes);
 
         // the pointers are at a boundary of the loop width
         const access_start boundary{
-            .alignment{loop.width},
+            .alignment{start.width},
             .phase{},
         };
 
-        walk_parts(walk, loop.tail_size_bytes, std::span{&boundary, 1}, at);
+        walk_parts(walk, tail_size_bytes, std::span{&boundary, 1}, at);
     }
 
     // unrolled accesses from the direct offsets, or a loop of the widest
@@ -3320,18 +3317,18 @@ class machine_rv32i : public machine {
             return;
         }
 
-        const known_loop loop{plan_known_loop(size_bytes, walk.starts)};
+        const loop_start start{plan_loop_start(walk.starts)};
 
-        comment_known_loop(walk.site, walk.verb, loop, walk.starts);
+        comment_known_loop(walk.site, walk.verb, start, walk.starts);
 
-        if (loop.head_size_bytes != 0) {
+        if (start.head_size_bytes != 0) {
             // a head pointer for a far offset is not needed by the loop
             const operation_scope head_scope{*this};
 
-            walk_unrolled(walk, loop.head_size_bytes);
+            walk_unrolled(walk, start.head_size_bytes);
         }
 
-        walk_known_loop(walk, loop);
+        walk_known_loop(walk, start, size_bytes);
     }
 
     auto walk_runtime_bytes(const runtime_walk& walk) -> void {
@@ -4066,28 +4063,6 @@ class machine_rv32i : public machine {
         return instruction == op::add or instruction == op::sub;
     }
 
-    // the loop starts at the widest boundary every start reaches after a head
-    [[nodiscard]] static auto
-    plan_known_loop(const size_t size_bytes,
-                    const std::span<const access_start> starts) -> known_loop {
-
-        const loop_start start{plan_loop_start(starts)};
-
-        const size_t after_head_size_bytes{size_bytes - start.head_size_bytes};
-
-        // note: a loop is only chosen above 'unroll_threshold_bytes_' or
-        //       'zero_unroll_threshold_parts_', so there is more than one chunk
-
-        assert(after_head_size_bytes / start.width > 1);
-
-        return {
-            .head_size_bytes{start.head_size_bytes},
-            .width{start.width},
-            .chunk_count{after_head_size_bytes / start.width},
-            .tail_size_bytes{after_head_size_bytes % start.width},
-        };
-    }
-
     // the widest width that every start reaches after the same head
     [[nodiscard]] static auto
     plan_loop_start(const std::span<const access_start> starts) -> loop_start {
@@ -4169,37 +4144,6 @@ class machine_rv32i : public machine {
 
         // without a step the access needs no base register of its own
         return src_step != 0 and src_step == base_step(dst.displacement());
-    }
-
-    // the widest aligned parts like the unrolled 'copy_block'
-    [[nodiscard]] static auto split_bytes(const std::string_view bytes,
-                                          const access_start& start)
-        -> std::vector<byte_part> {
-
-        std::vector<byte_part> parts;
-        int64_t loaded_value{};
-        for (const access_part& part :
-             aligned_parts(bytes.size(), std::span{&start, 1})) {
-
-            const int64_t value{
-                little_endian_value(bytes.substr(part.offset, part.width)),
-            };
-
-            const bool needs_load{value != 0 and value != loaded_value};
-
-            if (needs_load) {
-                loaded_value = value;
-            }
-
-            parts.push_back({
-                .offset{part.offset},
-                .size_bytes{part.width},
-                .value{value},
-                .needs_load{needs_load},
-            });
-        }
-
-        return parts;
     }
 
     // no instruction tests '>' or '<=': 'x > y' is 'y < x' and 'x <= y' is
