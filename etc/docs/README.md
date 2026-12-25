@@ -951,7 +951,8 @@ The element 'e' of a 'foo' stands for its array with a run-time index.
 A value is written part by part in the order 'compile' writes it
 ('plan_writes' makes a 'write_plan'): a field list field by field, an array
 literal element by element, a list of constants, a string, the zeroed rest,
-a call or a copy at once. Each read in a part is resolved to its root
+a call or a copy at once. A 'dat' folds the values of the same plan at the
+parse and emits it as data lines. Each read in a part is resolved to its root
 variable ('toc::storage_of'), so the 'e' of a 'foo' and its array are the
 same variable:
 

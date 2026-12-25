@@ -1,6 +1,17 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] medium: (2026-12-25, approved by the user, round 395) a 'dat' laid out by
+    the 'write_plan' of its value instead of a tree of its own
+    => done (2026-12-25): a 'dat' folded its initializer into a tree and walked
+       it with the layout rules of a 'var' written a second time; it makes the
+       same plan, folds each value and emits the steps as data, typed lines
+       as before; 172 source lines fewer; the change of commit dd8585ea
+       (round 724), taken back in round 725; 11240 compiles on four targets:
+       images and errors equal, the comments of the data section name the
+       fields ("copy field 'x'"); a program with two errors in one 'dat' may
+       name the other one; resolves the items of rounds 642 (layout walked
+       twice) and 643 (field names) and the empty string line of round 695
 [x] easy: (2026-12-25, approved by the user, found by the walk of round 737)
     rv32i: 'baz_multiply', the product without the overflow check, looped 32
     times for a negative right side, about 200 instructions for '5 * -3'

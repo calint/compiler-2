@@ -55,10 +55,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
     'bulk_operands.hpp' and 'stmt_builtin_io.hpp'; either the AGENTS.md
     trailing comma rule covers them (a pass over all sources) or it names
     them as an exception
-[ ] easy: (round 695, hunt of global storage) two small outputs:
-    1. a field initialized with '""' ('rec{1, "", {}}') emits an empty
-       'db ``' or '.ascii ""' line; it assembles and runs
-    2. 'var x' without '=' reports the error at the start of the next line
+[ ] easy: (round 695, hunt of global storage) 'var x' without '=' reports the
+    error at the start of the next line
 [p] easy: (round 693, design of calls) need approval: the result
     destination is a reference of the alias checks also when the call
     widens its result, where the body writes a register (inline) or a
@@ -238,28 +236,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     2. './run.sh baz.baz' in the root links the program to './baz' and so
        replaces the compiler, a rebuild restores it; a guard is one more
        special case, another output name changes the documented 'NAME'
-[ ] easy: (round 643, a walk of a 'dat' table searched by a generic
-    'find') the data section comments a scalar field of an instance by its
-    type only: 'dat pts = point[]{{1, 2}, {3, 4}}' lists "[0]", "int",
-    ".word 1", "int", ".word 2", so a reader cannot tell 'x' from 'y'
-    while the code of a 'var' says "copy field 'x'";
-    'stmt_def_dat::compile_data_instance' knows the field ('f.name').
-    proposed: "x: int" ('compile_data_elem' takes an optional field name);
-    changes listings
 [p] easy: (round 642, design of 'expr_any' and 'expr_type') need approval
     (file renames): the class 'expr_type' is an instance literal or a type
     name alone, not a type; proposed: rename it 'expr_instance' with
     'expr_type.hpp' and 'expr_type_impl.hpp' (symbol rename first, then
     the files)
-[ ] hard: (round 642, design of 'expr_any' and 'expr_type')
-    'stmt_def_dat::fold_data' and 'compile_data_instance' repeat the layout
-    walk of 'expr_type::plan_writes' and 'expr_any::plan_writes' (padding
-    before each field, remaining fields and padding, remaining elements,
-    the same comment texts); a 'dat' could walk the 'write_plan' instead
-    ('value_write' folded, 'bytes_write', 'zero_fill' to data); open:
-    constant elements are packed into bytes ('constant_bytes'), so the
-    typed 'dd 2, 3, 5' lines would change in the listings; measure before
-    deciding
 [ ] easy: (round 642, a walk of a record holding an array of records) rv32i
     listing text of the bulk walks: 'write_compare_result' prints "all
     matched or empty: true" also after a compare of a known size, which is
@@ -379,7 +360,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     the data section: "padding: N B" between dats
     ('program::emit_data_section'), "zero padding: N B" and "zero remaining
     fields and padding: N B" inside an instance
-    ('stmt_def_dat::compile_data_instance'); changes listings
+    ('expr_type::plan_writes'); changes listings
 [ ] easy: (round 639, a walk of a 'dat' table) the type layout table of
     'stmt_def_type::compile' ends the row of a field that is not an array
     with spaces (the empty "array size" column padded to 10); changes
@@ -1040,23 +1021,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => checked (2026-11-26): the error is reported at 'src/machine.hpp:912'
        (lambda at 907); writing the lambda with '()' gets past the syntax
        error and cppcheck then crashes
-[p] medium: need approval (round 395): a 'dat' laid out by the
-    'write_plan' of its value instead of its own tree: 'stmt_def_dat' has
-    'elem' with four forms, 'fold_data*' and six 'compile_data_*' beside
-    'plan_writes' and 'emit_write_plan'; discarded on 2026-10-25 because
-    the plan is made at compile time and packed bytes lose their typed
-    lines; 'plan_writes' takes a 'toc', so a 'dat' can plan at the parse,
-    and a packed step can hold typed values; about -275 +90 lines; the
-    bytes stay, the comments of the data section change, with two errors in
-    one program the first reported can differ
-    => round 724 did this without the approval and round 725 took it back:
-       commit dd8585ea holds it ('stmt_def_dat.hpp', 'expr_type.hpp',
-       'expr_any.hpp', a sentence of 3.7 of the docs); measured: src +174 -347
-       lines, every image and verdict of 2892 cases equal, listings 0.13%
-       longer, all comments ("copy field 'x'"), with two errors in one 'dat'
-       the other one can be reported; it also resolves the round 642 item on
-       'fold_data', the round 643 item on the field names and the empty
-       string line of round 695
 [p] medium: need approval (round 395): deduce a generic type argument by
     the trial parse 'var' uses instead of the lookahead of
     'generic_call::argument_type' (about -150 lines in 'stmt_call.hpp');

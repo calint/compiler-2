@@ -20,7 +20,6 @@
 #include "expr_type.hpp"
 #include "expr_zero.hpp"
 #include "ident_info.hpp"
-#include "machine.hpp"
 #include "operand.hpp"
 #include "parse_lookahead.hpp"
 #include "stmt_identifier.hpp"
@@ -321,28 +320,6 @@ class expr_any final : public statement {
         return written_size(*list).value_or(list->elements.size());
     }
 
-    // where an array is written: its element type, its '[' when the type is
-    // the default one, its '{' when the destination gives the type, else its
-    // value, e.g. a string
-    [[nodiscard]] auto array_token() const -> const token& {
-        if (const array_prefix* const prefix{array_prefix_of()}) {
-            if (prefix->element_type_tk) {
-                return *prefix->element_type_tk;
-            }
-
-            return prefix->size.tok();
-        }
-
-        if (const element_list* const list{std::get_if<element_list>(&form_)}) {
-            // note: a list without a prefix has braces
-            assert(list->open_brace_tk);
-
-            return *list->open_brace_tk;
-        }
-
-        return tok();
-    }
-
     // a value that folds is not compiled, and the fold of a condition stops
     // at the operand that decides it, so the operands after it are checked
     // like skipped code, e.g. the 'a / 0 == 1' of 'true or a / 0 == 1'; in
@@ -406,22 +383,6 @@ class expr_any final : public statement {
         return folded_value::value_of(folded);
     }
 
-    // the listed elements of an array literal, each a single value; none for
-    // a string, a single value or the copy of an array
-    [[nodiscard]] auto elements() const -> std::span<const expr_any> {
-        if (const element_list* const list{std::get_if<element_list>(&form_)}) {
-            return list->elements;
-        }
-
-        return {};
-    }
-
-    // the single value when it is an instance literal, else null; not asked
-    // of a string or a list
-    [[nodiscard]] auto instance_literal() const -> const expr_type* {
-        return std::get_if<expr_type>(&value_variant());
-    }
-
     [[nodiscard]] auto is_array() const -> bool {
         return dst_shape_.is_array();
     }
@@ -434,14 +395,6 @@ class expr_any final : public statement {
         };
 
         return arith != nullptr and arith->is_single_operand();
-    }
-
-    [[nodiscard]] auto is_string() const -> bool {
-        return std::holds_alternative<string_array>(form_);
-    }
-
-    [[nodiscard]] auto is_whole_array_copy() const -> bool {
-        return is_array() and std::holds_alternative<single_value>(form_);
     }
 
     // appends the steps that write the value at 'at'; 'dst_count' is the
@@ -529,6 +482,28 @@ class expr_any final : public statement {
         return &*list->prefix;
     }
 
+    // where an array is written: its element type, its '[' when the type is
+    // the default one, its '{' when the destination gives the type, else its
+    // value, e.g. a string
+    [[nodiscard]] auto array_token() const -> const token& {
+        if (const array_prefix* const prefix{array_prefix_of()}) {
+            if (prefix->element_type_tk) {
+                return *prefix->element_type_tk;
+            }
+
+            return prefix->size.tok();
+        }
+
+        if (const element_list* const list{std::get_if<element_list>(&form_)}) {
+            // note: a list without a prefix has braces
+            assert(list->open_brace_tk);
+
+            return *list->open_brace_tk;
+        }
+
+        return tok();
+    }
+
     // the copy size comes from the source, so its length must equal
     // 'dst_count', the destination length; unchecked when either is unknown
     auto assert_whole_array_copy_lengths_match(
@@ -551,6 +526,26 @@ class expr_any final : public statement {
             tok(), std::format("destination array size {} does not match "
                                "source size {}",
                                *dst_count, *src_len)};
+    }
+
+    // the listed elements of an array literal, each a single value; none for
+    // a string, a single value or the copy of an array
+    [[nodiscard]] auto elements() const -> std::span<const expr_any> {
+        if (const element_list* const list{std::get_if<element_list>(&form_)}) {
+            return list->elements;
+        }
+
+        return {};
+    }
+
+    // the single value when it is an instance literal, else null; not asked
+    // of a string or a list
+    [[nodiscard]] auto instance_literal() const -> const expr_type* {
+        return std::get_if<expr_type>(&value_variant());
+    }
+
+    [[nodiscard]] auto is_whole_array_copy() const -> bool {
+        return is_array() and std::holds_alternative<single_value>(form_);
     }
 
     // the form of an array destination: a string, an element list or a whole
@@ -704,11 +699,9 @@ class expr_any final : public statement {
     }
 
     // appends a step that stores 'bytes', the constant elements from the
-    // start of the array at 'at', none for no bytes; 'constant_kind' labels
-    // the read-only constant they may be copied from
+    // start of the array at 'at', none for no bytes
     auto plan_constant_elements(const part_location& at,
                                 const token& src_loc_tk, std::string bytes,
-                                const std::string_view constant_kind,
                                 write_plan& plan) const -> void {
 
         if (bytes.empty()) {
@@ -723,7 +716,6 @@ class expr_any final : public statement {
                 bytes_write{
                     .src_loc_tk{src_loc_tk},
                     .bytes{std::move(bytes)},
-                    .constant_kind{constant_kind},
                 },
             },
             .covered{
@@ -747,7 +739,7 @@ class expr_any final : public statement {
             assert(list.open_brace_tk);
 
             plan_constant_elements(at, *list.open_brace_tk, std::move(*bytes),
-                                   "init", plan);
+                                   plan);
 
             return;
         }
@@ -831,7 +823,7 @@ class expr_any final : public statement {
                                 string_overflows(size_bytes, *dst_count)};
         }
 
-        plan_constant_elements(at, string_tk, std::move(bytes), "str", plan);
+        plan_constant_elements(at, string_tk, std::move(bytes), plan);
 
         // no rest to zero without a size, which is unknown only where the
         // code is discarded
@@ -1038,11 +1030,7 @@ class expr_any final : public statement {
                 return std::nullopt;
             }
 
-            const uint64_t bits{static_cast<uint64_t>(*value)};
-            for (size_t i{}; i < element_type.size_bytes(); ++i) {
-                bytes +=
-                    static_cast<char>(bits >> (machine::bits_per_byte * i));
-            }
+            bytes += bytes_of(*value, element_type);
         }
 
         return bytes;
