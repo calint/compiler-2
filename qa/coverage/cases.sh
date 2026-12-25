@@ -9223,3 +9223,6 @@ SRC=9093 && COMPERR
 # rv32i: a copy without free registers for its loop is unrolled up to 24 B, one
 # of 25 B is rejected
 if [[ $MACHINE != x86_64 ]]; then SRC=9094 && COMPERR; fi
+
+# a product with a negative right side, without the overflow check
+SRC=9095 && EXP=7 && OPTS="--checks=noub,-overflow" RUN

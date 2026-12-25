@@ -1,6 +1,15 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: (2026-12-25, approved by the user, found by the walk of round 737)
+    rv32i: 'baz_multiply', the product without the overflow check, looped 32
+    times for a negative right side, about 200 instructions for '5 * -3'
+    => done (2026-12-25): both signs are changed at the entry when the right
+       side is negative, which keeps the product; 3 instructions once per
+       program that multiplies, one more executed for a right side that is
+       not negative; a mandelbrot with a matrix product executes 39.9M
+       instead of 55.1M instructions; 1629 pairs with every extreme value
+       are right; test 9095
 [x] easy: round 736 (2026-12-25, bug hunt: conditions and control flow, rv32i
     jumps at the limits of their reach; design: every special case of the
     code generation switched off, one at a time; newcomer walk of a

@@ -2403,8 +2403,14 @@ class machine_rv32i : public machine {
     }
 
     // the product of 'a0' and 'a1' modulo 2^32 by shift and add: 'a2' is the
-    // multiplicand, doubled per bit of the multiplier in 'a1', 'a3' that bit
+    // multiplicand, doubled per bit of the multiplier in 'a1', 'a3' that bit;
+    // the loop ends after the highest set bit, so of a negative 'a1' both signs
+    // are changed, which keeps the product
     auto emit_multiply_body() -> void {
+        assembler_.bgez(1, "a1", "4f");
+        assembler_.sub(1, "a0", "zero", "a0");
+        assembler_.sub(1, "a1", "zero", "a1");
+        assembler_.label(0, "4");
         assembler_.mv(1, "a2", "a0");
         assembler_.li(1, "a0", 0);
         assembler_.beqz(1, "a1", "3f");
