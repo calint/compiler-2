@@ -919,7 +919,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => 2026-11-23: it needs a 'trace_assignment' of 'stmt_builtin_io' that
        reads the constant start argument, the element size and the sector
        size into a byte range, and an entry of 'stmt_identifier' that
-       assigns a range other than 'accessed_bytes_' (the buffer is the
+       assigns a range other than 'result_bytes_' (the buffer is the
        whole array, the fill one sector from the start); not done
 [ ] easy: (round 533, booleans) a stored list that ends in a computed
     'bool' ('var b = c and f(y)') computes it in a scratch register and
@@ -1424,6 +1424,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
        calling the next inside 120 parentheses overflows the stack (exit 139);
        the recursive form 'r(60)' compiles"; point 2.1: "16384 to 32768
        globals 0.75 s to 1.66 s"
+[ ] medium: low priority: (round 731, large programs, an extreme input) a
+    generated source of 309 KB whose inlined functions repeat their bodies
+    many times compiled for 50 s and ended with "internal error:
+    std::bad_alloc" at a limit of 12 GB; the 4096 inlined calls of a body
+    bound the count of calls, not the size of what they inline
 [ ] easy: (round 430, a walk of the arithmetic path) '-(-a)' without
     the overflow check emits two 'neg', pairs cancel inside one
     'unary_ops' but not between the unary operators of a list and those

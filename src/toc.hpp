@@ -1284,6 +1284,21 @@ class scope_stack final {
 // use, within the '--vars' capacity and what the target addresses; the size
 // in use is the sum of what the scopes hold
 class storage_layout final {
+  public:
+    // the peaks that a dry run or a version of
+    // 'compile_toc::emit_most_efficient' raises and 'restore_peaks' puts back
+    struct peaks {
+        // the most bytes of variables in use at once in the compile: the
+        // globals with 'main' or with one noinline body, its inlined calls
+        // included; the frames of noinline calls stack at run time, which
+        // '--checks=frame' checks
+        size_t max_body_vars_size_bytes{};
+        // the most bytes of variables in the frame being compiled, see
+        // 'begin_frame'
+        size_t max_frame_size_bytes{};
+    };
+
+  private:
     // where the next variable is placed: 'next_offset_bytes' counts from the
     // base of the frame of the nearest scope with one or, outside a frame,
     // from the label 'vars'
@@ -1296,23 +1311,10 @@ class storage_layout final {
     std::reference_wrapper<scope_stack> scopes_;
     std::reference_wrapper<const data_table> data_;
     size_t vars_capacity_bytes_{};
-    // the most bytes of variables in use at once in the compile: the globals
-    // with 'main' or with one noinline body, its inlined calls included; the
-    // frames of noinline calls stack at run time, which '--checks=frame'
-    // checks
-    size_t max_body_vars_size_bytes_{};
-    // the most bytes of variables in the frame being compiled, see
-    // 'begin_frame'
-    size_t max_frame_size_bytes_{};
+
+    peaks peaks_{};
 
   public:
-    // the peaks that a dry run or a version of
-    // 'compile_toc::emit_most_efficient' raises and 'restore_peaks' puts back
-    struct peaks {
-        size_t max_body_vars_size_bytes{};
-        size_t max_frame_size_bytes{};
-    };
-
     storage_layout(const ::machine& backend, scope_stack& scopes,
                    const data_table& data, const size_t vars_capacity_bytes)
         : machine_{backend}, scopes_{scopes}, data_{data},
@@ -1371,16 +1373,16 @@ class storage_layout final {
         if (location.is_in_frame) {
             // note: the frame's bytes are part of the variables checked above
 
-            max_frame_size_bytes_ = std::max(
+            peaks_.max_frame_size_bytes = std::max(
                 sum_storage_size(next_offset_bytes, allocated_size_bytes),
-                max_frame_size_bytes_);
+                peaks_.max_frame_size_bytes);
         }
 
         scopes_.get().back().add_storage_bytes(allocated_size_bytes);
 
         // note: a dry run puts the peak back ('restore_peaks')
-        max_body_vars_size_bytes_ =
-            std::max(used_vars_size_bytes(), max_body_vars_size_bytes_);
+        peaks_.max_body_vars_size_bytes =
+            std::max(used_vars_size_bytes(), peaks_.max_body_vars_size_bytes);
     }
 
     // the dats, then with the padding after them the whole '--vars' capacity,
@@ -1405,18 +1407,18 @@ class storage_layout final {
     auto begin_frame() -> void {
         assert(not next_storage_location().is_in_frame);
 
-        max_frame_size_bytes_ = 0;
+        peaks_.max_frame_size_bytes = 0;
     }
 
     [[nodiscard]] auto max_body_vars_size_bytes() const -> size_t {
-        return max_body_vars_size_bytes_;
+        return peaks_.max_body_vars_size_bytes;
     }
 
     // asked inside a noinline body, which has a frame
     [[nodiscard]] auto max_frame_size_bytes() const -> size_t {
         assert(next_storage_location().is_in_frame);
 
-        return max_frame_size_bytes_;
+        return peaks_.max_frame_size_bytes;
     }
 
     // a callee frame starts aligned for any variable it holds
@@ -1442,12 +1444,7 @@ class storage_layout final {
                             x.default_type());
     }
 
-    [[nodiscard]] auto peaks_now() const -> peaks {
-        return {
-            .max_body_vars_size_bytes{max_body_vars_size_bytes_},
-            .max_frame_size_bytes{max_frame_size_bytes_},
-        };
-    }
+    [[nodiscard]] auto peaks_now() const -> const peaks& { return peaks_; }
 
     // the storage of the dat 'var' is where the data table placed it,
     // 'offset_bytes' past the start of the dats, before the variables; its
@@ -1463,7 +1460,7 @@ class storage_layout final {
         assert(offset_bytes + var_storage_size_bytes(src_loc_tk, var) <
                x.address_space_bytes());
 
-        // note: the dats end 'vars_start_bytes' before the label 'vars'
+        // note: the dats start 'vars_start_bytes' before the label 'vars'
         const int64_t offset{
             address_offset(offset_bytes) -
                 address_offset(data.vars_start_bytes()),
@@ -1474,10 +1471,7 @@ class storage_layout final {
         std::get<in_storage>(var.placement).address = address;
     }
 
-    auto restore_peaks(const peaks& saved) -> void {
-        max_body_vars_size_bytes_ = saved.max_body_vars_size_bytes;
-        max_frame_size_bytes_ = saved.max_frame_size_bytes;
-    }
+    auto restore_peaks(const peaks& saved) -> void { peaks_ = saved; }
 
     [[nodiscard]] auto var_storage_alignment(const var_info& var) const
         -> size_t {

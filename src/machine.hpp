@@ -741,6 +741,8 @@ class machine {
     // 'takes_line' prints the line of the failure with '--checks=line'
     struct failure_handler {
         std::string_view label;
+        // one word when it 'takes_line', the label of a line is made of it
+        // ('line_failure_label')
         std::string_view name;
         // the comment above it in the listing
         std::string_view comment;

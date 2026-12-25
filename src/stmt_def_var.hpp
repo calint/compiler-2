@@ -41,9 +41,6 @@
 // at them, where a string or an array literal gives the size
 class initializer_declaration final {
     token name_tk_;
-    // the tokenizer past the name, where 'stmt_def_var' reads the name again
-    // as the destination of its assignment ('after_name')
-    tokenizer after_name_;
     token equals_tk_;
     // the name is visible in its initializer, where a read of it is rejected
     // as read in its own initializer, except that a 'dat' may be named like
@@ -62,8 +59,8 @@ class initializer_declaration final {
     // for 'parse_value', the next call
     initializer_declaration(parse_toc& tc, tokenizer& tz,
                             const std::string_view keyword)
-        : name_tk_{read_name(tc, tz)}, after_name_{tz},
-          equals_tk_{read_equals(tz, keyword)}, is_dat_{keyword == "dat"},
+        : name_tk_{read_name(tc, tz)}, equals_tk_{read_equals(tz, keyword)},
+          is_dat_{keyword == "dat"},
           read_only_why_{
               keyword == "let" ? read_only_cause::let : read_only_cause::none,
           } {
@@ -80,10 +77,6 @@ class initializer_declaration final {
             deduce_from_initializer(tc, probe);
         });
     }
-
-    // the destination is read where it ends at '=', past it the '[2]' in
-    // 'var a = [2]{}' would read as an index
-    [[nodiscard]] auto after_name() const -> tokenizer { return after_name_; }
 
     // the variable the definition declares, a 'var', a 'let' or a 'dat'; of
     // unknown length before 'parse_value' for a string or an array literal
@@ -428,8 +421,8 @@ class stmt_def_var final : public statement {
                  const initializer_declaration& declaration, expr_any value)
         : statement{keyword_tk}, declared_{declaration.declared_var()},
           assign_var_{
-              declare_and_assign(tc, declared_, declaration.after_name(),
-                                 declaration.equals_tk(), std::move(value)),
+              declare_and_assign(tc, declared_, declaration.equals_tk(),
+                                 std::move(value)),
           } {
 
         set_type(declaration.type_ref());
@@ -498,7 +491,7 @@ class stmt_def_var final : public statement {
     // the variable is declared during the parse so later statements can name
     // it, its initializer names it as the destination
     [[nodiscard]] static auto
-    declare_and_assign(parse_toc& tc, const var_info& var, tokenizer after_name,
+    declare_and_assign(parse_toc& tc, const var_info& var,
                        const token& equals_tk, expr_any value)
         -> stmt_assign_var {
 
@@ -507,8 +500,12 @@ class stmt_def_var final : public statement {
 
         tc.add_var(var, var_kind::var);
 
+        // the path of the destination ends at the '='; past it the '[2]' in
+        // 'var a = [2]{}' would read as an index
+        tokenizer path_end{tc.source_of(equals_tk), equals_tk};
+
         return {
-            stmt_identifier{tc, var.src_loc_tk, after_name},
+            stmt_identifier{tc, var.src_loc_tk, path_end},
             equals_tk,
             std::move(value),
         };

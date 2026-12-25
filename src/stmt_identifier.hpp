@@ -217,12 +217,12 @@ struct lea_request {
 // a path of names, fields and indexes, e.g. 'w.rooms[i].items[j].x', also the
 // receiver of a method call, or a literal, e.g. '3' or 'true'; it is a place
 // ('as_place') when it reaches storage: a variable, a field or an element; the
-// parse resolves the type and the bytes of the root variable that the path
-// reaches ('accessed_bytes_', the whole array after a run-time index), the
-// compile resolves the root again in the current scopes and steps the fields;
-// a path with an index or an address held in a slot is then walked into one
-// memory operand ('compile_lea', see README chapter 6); a path that names a
-// constant has no storage
+// parse resolves the type and, of a path from the result, the bytes it reaches
+// ('result_bytes_', the whole array after a run-time index), the compile
+// resolves the root again in the current scopes and steps the fields; a path
+// with an index or an address held in a slot is then walked into one memory
+// operand ('compile_lea', see README chapter 6); a path that names a constant
+// has no storage
 class stmt_identifier final : public statement {
     // what an indexed path reaches: the element, or from it to the end of
     // the array, e.g. the 'g[1]' of 'array_copy(s, g[1], 3)'
@@ -408,17 +408,14 @@ class stmt_identifier final : public statement {
     // of what the path names, not an array after an index
     array_shape shape_;
 
-    // bytes of the root variable accessed by this path, after a run-time index
-    // the whole array
-    byte_range accessed_bytes_{};
+    // the bytes of the result of the function being parsed that this path
+    // reaches, after a run-time index the whole array, which the definite
+    // assignment traces; none when the root is not the result
+    std::optional<byte_range> result_bytes_;
 
     // the fields and indexes from the root variable to what this path names,
     // e.g. 'es[1].items[i]'
     access_path access_path_{};
-
-    // the root is the result of the function being parsed, which the
-    // definite assignment traces
-    bool names_result_{};
 
     // a '.' and the field or the method after it, e.g. the '.x' of 'p.x' or the
     // '.add' of 'lst.add(x)'
@@ -586,7 +583,7 @@ class stmt_identifier final : public statement {
     // a read of the result needs the bytes it reaches assigned, the whole
     // array after a run-time index
     auto assert_set_before_read(const assignment_flow& flow) const -> void {
-        if (not names_result_ or flow.is_set(accessed_bytes_)) {
+        if (not result_bytes_ or flow.is_set(*result_bytes_)) {
             return;
         }
 
@@ -769,7 +766,9 @@ class stmt_identifier final : public statement {
     }
 
     // the root is the result of the function the path was parsed in
-    [[nodiscard]] auto names_result() const -> bool { return names_result_; }
+    [[nodiscard]] auto names_result() const -> bool {
+        return result_bytes_.has_value();
+    }
 
     // the operand of what this path names, a variable; the registers of a
     // computed address go into 'held'
@@ -795,11 +794,11 @@ class stmt_identifier final : public statement {
     // only a path from the result is tracked, and a run-time index does not
     // prove which element is written
     auto record_assignment(assignment_flow& flow) const -> void {
-        if (not names_result_ or not is_exact_access()) {
+        if (not result_bytes_ or not is_exact_access()) {
             return;
         }
 
-        flow.assign(accessed_bytes_);
+        flow.assign(*result_bytes_);
     }
 
     // this path is written by 'action', e.g. "assign to" or "read into":
@@ -1043,24 +1042,26 @@ class stmt_identifier final : public statement {
         return not access_path_.has_run_time_index();
     }
 
+    // 'result_bytes_' from 'offset' of the bytes so far to before 'end', none
+    // for their end
     // note: after a run-time index the range stays the whole array
-    auto narrow_accessed_bytes(const size_t offset, const size_t size_bytes)
-        -> void {
+    auto narrow_result_bytes(const size_t offset,
+                             const std::optional<size_t> end) -> void {
 
-        if (not is_exact_access()) {
+        if (not result_bytes_ or not is_exact_access()) {
             return;
         }
 
-        accessed_bytes_ = {
-            .offset{accessed_bytes_.offset + offset},
-            .size_bytes{size_bytes},
+        result_bytes_ = {
+            .offset{result_bytes_->offset + offset},
+            .size_bytes{end.value_or(result_bytes_->size_bytes) - offset},
         };
     }
 
     // the index of the last path element parsed, nothing when it has none,
     // 'array_info' its array, 'is_range' when it starts a range; an array
-    // element that is not known leaves the whole array as the accessed range
-    // and adds a run-time index to 'access_path_'
+    // element that is not known leaves the whole array in 'result_bytes_' and
+    // adds a run-time index to 'access_path_'
     auto narrow_to_element(const toc& tc, const ident_info& array_info,
                            bool is_range) -> void;
 
@@ -1072,12 +1073,7 @@ class stmt_identifier final : public statement {
 
         access_path_.add_field(fld.offset);
 
-        const size_t field_end{
-            parent_type.next_field_offset(fld).value_or(
-                accessed_bytes_.size_bytes),
-        };
-
-        narrow_accessed_bytes(fld.offset, field_end - fld.offset);
+        narrow_result_bytes(fld.offset, parent_type.next_field_offset(fld));
     }
 
     // the operand of what 'info' resolves this statement to is walked by

@@ -55,11 +55,13 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
     // what the path read so far names, the element after an index
     ident_info prefix{tc.resolve_declared(tk, tk.text())};
 
-    // the root variable covers its whole storage
-    accessed_bytes_ = {
-        .offset{},
-        .size_bytes{prefix.value_size_bytes(tk)},
-    };
+    // the root covers the whole result
+    if (tc.scopes().names_result(tk.text())) {
+        result_bytes_ = {
+            .offset{},
+            .size_bytes{prefix.value_size_bytes(tk)},
+        };
+    }
 
     // the field the element names, null for the root
     const type_field* fld{};
@@ -110,8 +112,6 @@ inline stmt_identifier::stmt_identifier(parse_toc& tc, token tk, tokenizer& tz,
     //       argument, so a use names the parameter ('body_uses')
 
     tc.record_use(storage(tc), use_kind::read);
-
-    names_result_ = tc.scopes().names_result(tok().text());
 }
 
 inline auto stmt_identifier::source_path_to(std::ostream& os) const -> void {
@@ -248,7 +248,8 @@ inline auto stmt_identifier::narrow_to_element(const toc& tc,
     }
 
     // an index out of bounds is rejected here, before a check that uses the
-    // accessed bytes reports it otherwise, e.g. as a read of an unset result
+    // bytes of the result reports it otherwise, e.g. as a read of an unset
+    // result
     const std::optional<int64_t> constant_index{
         checked_constant_index(tc, elems_.size() - 1, array_info, is_range),
     };
@@ -275,20 +276,15 @@ inline auto stmt_identifier::narrow_to_element(const toc& tc,
 
     access_path_.add_index_range(index, range_end);
 
-    // the bytes of an unsized array parameter are not known; they matter only
-    // for a result, which has a length
-    if (not array_len) {
-        return;
-    }
-
     const size_t element_size_bytes{array_info.type_ref().size_bytes()};
-    const size_t element_offset{index * element_size_bytes};
 
     // the last element keeps the padding after the array
-    narrow_accessed_bytes(element_offset,
-                          range_end == *array_len
-                              ? accessed_bytes_.size_bytes - element_offset
-                              : element_size_bytes);
+    // note: every array of a result has a length; of another root without one
+    //       the product may wrap, its bytes are not used
+    narrow_result_bytes(index * element_size_bytes,
+                        range_end == array_len
+                            ? std::nullopt
+                            : std::optional{range_end * element_size_bytes});
 }
 
 inline auto stmt_identifier::parse_element(parse_toc& tc, tokenizer& tz,

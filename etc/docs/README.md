@@ -1734,10 +1734,11 @@ outside 'src' included:
       in 'machine::failure_handlers_'
    2. 'main.cpp': its row in 'check_names', its line in 'usage_format', and
       the 'noub' and 'line' entries there
-   3. the operation that takes it as a 'runtime_check' in both backends, and
-      its caller in the front end, e.g. 'expr_arith::emit_operation'
+   3. the operation that takes it as a 'runtime_check', or one of its own like
+      'machine::check_bounds' (1.5), in both backends, and its caller in the
+      front end, e.g. 'expr_arith::emit_operation'
    4. tests in 'qa/coverage/cases.sh'
-   5. docs: 8.1, 8.2, the checks and exit codes in
+   5. docs: 1.6.1 (its comments), 8.1, 8.2, the checks and exit codes in
       'etc/readme/README.1.md' (a program per panic in 'PROBES' of
       'qa/lint/check-doc-examples.py'), the checks in 'etc/tutorial.baz'
    6. outside: 'qa/fuzz/fuzzlib.py' (the exit codes),

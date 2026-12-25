@@ -1,6 +1,33 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 731 (2026-12-25, bug hunt: records in memory, order of
+    evaluation and aliasing, globals, large offsets and far code; design: the
+    data model, every type of 'src/' with its members; newcomer walk of a
+    contributor who adds a built-in and a run-time check in a copy, the
+    reading order of chapter 1.1 of the manual, 'toc.hpp', 'type.hpp' and
+    'operand.hpp')
+    => design: a path kept the bytes it reaches for every root and a flag
+       that says whether they mean something; 'stmt_identifier::
+       result_bytes_' is none unless the root is the result; the two peaks
+       of 'storage_layout' are its 'peaks' and not a copy of its fields; the
+       tokenizer that 'initializer_declaration' saved for one reader is made
+       from the '=' token; no listing or message changes, 17 lines fewer;
+       of 14 types with flags and optionals every state occurs in the tests,
+       except that 'func_instance::generic_method' goes with 'receiver'
+       (kept, no shorter without)
+    => walk: no defect; a wrong comment in 'storage_layout::place_dat' (the
+       dats start, not end, before the label 'vars'), the name of a handler
+       that takes the line is one word, two places missing in 9.2 of the
+       manual
+    => bug hunt: no defect; 10680 programs (46000 runs) of records, effects
+       in every order, globals and constants of 1 to 24 B at any offset
+       against an interpreter on bytes, 1360 programs of constants at the
+       edges of the immediates, 2000 runs with branches around 4 KB and 1 MB,
+       43 programs of up to 1500 functions, the images equal to those of
+       llvm; eleven seeded faults found; an item on the memory of an
+       extreme source in 'etc/todo.txt'
+    round not clean (clean count 0)
 [x] easy: round 730 (2026-12-25, bug hunt: scoping, definite assignment,
     control flow, errors of mutated programs; design: rules with exceptions
     in all of 'src/'; newcomer walk of a chess move generator with a search
