@@ -2,7 +2,7 @@
 # runs every fuzzer of this directory, see 'README.md'
 # usage: [FUZZ_TARGETS=all] fuzz-all.sh [scale] [seed]
 # 'scale' multiplies the number of programs of each fuzzer (default 1, about
-# 10 minutes), 'seed' makes a run repeatable, the run prints it first; the
+# 14 minutes), 'seed' makes a run repeatable, the run prints it first; the
 # programs run on x86_64, rv32i-fpga and one of rv32i and rv32i-qemu, with
 # 'FUZZ_TARGETS=all' on all four, see 'fuzzlib.with_rotated'; 'fuzz-ub.sh
 # --mutants' on the first two
