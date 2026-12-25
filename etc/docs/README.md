@@ -1101,8 +1101,9 @@ depends on code not compiled yet:
 
 Predicting this needs a cost model that duplicates the code generator.
 Compiling both and measuring is exact and needs no model (7.10). Other
-choices gave up at most 0.1% of the rv32i code when fixed, so they are fixed
-(see 'etc/todo-resolved.txt').
+choices are fixed, since measuring them gains little: five together 0.1% of
+the rv32i code of the tests, a sixth 0.16% ('A.8.' and round 151 in
+'etc/todo-resolved.txt').
 
 The versions are measured in machine instructions, a pseudo instruction
 counting as the ones it expands to. The shorter is kept, on ties the first;
@@ -1702,10 +1703,11 @@ undefined behavior.
    'p.y'.
 4. Definite assignment does not count the writes of a call: 'init(res)' is
    a read of 'res', and a call that never returns does not end a path.
-5. An inlined call that never returns ends the path only as a whole
-   statement, an 'if' condition, a 'foo' count or the body of a 'foo'; inside
-   a longer expression the code after it is compiled as reached, so an
-   inlined call may reject what a noinline one accepts.
+5. An inlined call that never returns ends the path for the statements after
+   it. The rest of its own expression and the conditions of the 'else if'
+   branches after it are compiled as reached, e.g. the '5 / n' of
+   'die(4) + 5 / n' with 'n' 0, so an inlined call may reject what a noinline
+   one accepts.
 6. An 'exit' code is taken modulo 256: a constant outside 0 to 255 is
    rejected, 'exit(k)' with 'k' -1 ends with 255.
 7. The minimum of 'i64' has no literal: it is written

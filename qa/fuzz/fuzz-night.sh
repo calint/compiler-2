@@ -3,8 +3,8 @@
 # lists the findings that are new
 # usage: fuzz-night.sh [hours] [first seed]
 # 'hours' defaults to 8, a round starts only before the stop time and takes
-# 15 to 45 minutes. the log is 'night.log' in the findings directory,
-# 'findings' or 'FUZZ_FINDINGS'
+# the time 'fuzz-all.sh' states, times its scale of 1 to 3. the log is
+# 'night.log' in the findings directory, 'findings' or 'FUZZ_FINDINGS'
 set -eu
 cd "$(dirname "$0")"
 

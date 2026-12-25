@@ -535,7 +535,8 @@ struct generic_func_info {
     // e.g. '<T type>()'
     generic_signature signature{};
     // the instance of the generic type of a method, e.g. 'text<8>' for
-    // 'str.append'; none for a method of a plain type, e.g. 'tokenizer.to'
+    // 'str.append'; none for a method of a plain type, e.g. 'tokenizer.to',
+    // and in 'generic_registry::methods', which are of no instance yet
     std::optional<generic_type_instance> receiver;
     // its place in 'definition_order', also the last definition its body sees
     size_t definition{};

@@ -47,6 +47,14 @@ is the test 'qa/coverage/tests/NNNN.baz'
 [ ] easy: (round 714, walk of a bytecode interpreter) 'dat q = []rec{{1, 5}}'
     says "an array needs a constant size, e.g. '[4]'", and '[4]rec{...}' then
     "expected a definition"; neither names the form 'rec[]{...}'
+[p] easy: (round 741, design of the interfaces) need approval, not
+    recommended: 'machine::memory_equal' without 'equality_request' and its
+    'inverted', which only a '!=' of 'expr_bool' sets: the result is 1 when
+    equal and '!=' tests it with '== 0'; one struct and one flag fewer, 18
+    source lines fewer, but 'compile_memory_comparison' gets a case more and
+    a stored '!=' costs 1 or 2 instructions; prototype over 2904 cases: 48
+    compiles per target differ, 34 grow, none shrinks, x86_64 30042 to 30314
+    instructions, rv32i 51177 to 51331 (212563 to 213163 B)
 [ ] easy: (round 739, newcomer walk) two messages that do not lead to the fix
     1. '//' or '/*' after an instance, an array or a string: 'var a = i8[4]
        // c' says "an array of 'i8' is not a number", where 'var a = 1 // c'

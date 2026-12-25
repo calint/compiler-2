@@ -123,6 +123,9 @@ the binary image itself.
   `rv32i-fpga`; `rv32i-qemu` has no card and panics; the sectors are those of
   the card itself, not of a file on it, so writing sector 0 of a formatted card
   overwrites its partition table
+* on `rv32i-qemu` and `rv32i-fpga` the built-in functions are the only way to a
+  device: a program cannot read or write an address, e.g. that of a led, and
+  has no interrupts; a `read` waits until a line end, ctrl-d or the count
 
 ## Howto
 
