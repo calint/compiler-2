@@ -469,14 +469,14 @@ value known at compile time. Its result, 'folded_value', is either:
 2. untyped: a literal or a 'let' of literals, checked by its value where it
    is used, e.g. 'let k = 5' fits an 'i8', 'let k = 300' does not
 
-The default type ('int') is the width of a register: 'i64' on x86_64, 'i32'
-on rv32i (7.12). A variable without a type has it, and so has a list led by
-a literal where no destination gives the width, since the first element
-decides the type: 'var m = 1 << k' is computed in the default type,
-'r = 1 << k' at the width of 'r'. Its arithmetic depends on the target
-(chapter 8); a portable program writes the type. The narrowing rules treat
-it as 64 bits wide on every target ('type::is_wider_than'), so they do not
-depend on the target. An array size is computed at 'i64' on every target
+The default type ('int') is the width of a register: 'i64' on x86_64, on rv32i
+a 32 bit type of its own, not 'i32' (7.12). A variable without a type has it,
+and so has a list led by a literal where no destination gives the width, since
+the first element decides the type: 'var m = 1 << k' is computed in the default
+type, 'r = 1 << k' at the width of 'r'. Its arithmetic depends on the target
+(chapter 8); a portable program writes the type. The narrowing rules treat it
+as 64 bits wide on every target ('type::is_wider_than'), so they do not depend
+on the target. An array size is computed at 'i64' on every target
 ('stmt_array_size').
 
 Where a value is used is a 'value_use': the width it is computed at and
@@ -1016,10 +1016,11 @@ func make() res point {        the same for the result of a function
 }
 ```
 
-Both checks share one walk, which hands out the bytes and the path of each
-access. After a run-time index the element is unknown, so the bytes are the
-whole array: a write through 'arr[i]' assigns nothing, and a read through it
-needs the whole array assigned.
+Both checks share one walk ('statement::visit_reads'), which hands out the
+path of each read; a path from the result also keeps its bytes. After a
+run-time index the element is unknown, so the bytes are the whole array: a
+write through 'arr[i]' assigns nothing, and a read through it needs the whole
+array assigned.
 
 ## 4. Noinline calls: the frame and the shared storage
 
@@ -1517,8 +1518,8 @@ of registers, so acceptance can depend on the target (chapter 8).
 
 ### 7.12 The default type is the width of a register
 
-'int' is 'i64' on x86_64 and 'i32' on rv32i (1.7), so a value of it needs no
-extension or second register.
+'int' is 'i64' on x86_64 and a 32 bit type of its own on rv32i (1.7), so a
+value of it needs no extension or second register.
 
 Rejected: one default type on every target; 'i64' doubles every value on
 rv32i, 'i32' gives up the width of x86_64.

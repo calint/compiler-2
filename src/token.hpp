@@ -43,7 +43,8 @@ inline constexpr std::array<std::string_view, 3> foo_names{
 // the function the program starts in
 inline constexpr std::string_view main{"main"};
 
-// the name of the default type, e.g. 'i64' on x86_64 and 'i32' on rv32i
+// the name of the default type: 'i64' on x86_64, on rv32i a 32 bit type of its
+// own ('builtin_type_set::int32')
 inline constexpr std::string_view default_type_name{"int"};
 
 // the boolean values

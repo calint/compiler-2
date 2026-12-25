@@ -116,8 +116,9 @@ class assembler {
         // the label a call line calls, empty for other lines
         std::string call_target;
         std::unique_ptr<jump_info> jump;
-        // in the target's unit, zero when the line emits no code
-        size_t code_size{};
+        // machine instructions, so a pseudo instruction counts as the ones it
+        // expands to, zero when the line emits no code
+        size_t instruction_count{};
         // the section the line is in
         section which{};
         bool removed{};
@@ -301,22 +302,9 @@ class assembler {
             lines_, [&](const line& l) -> bool { return l.label == name; });
     }
 
-    // machine instructions, so pseudo instructions count as the ones they
-    // expand to, valid once jumps are resolved (on rv32i 'resolve_jumps')
+    // valid once jumps are resolved (on rv32i 'resolve_jumps')
     [[nodiscard]] auto instruction_count() const -> size_t {
         return instruction_count_of(lines_);
-    }
-
-    // the size of 'lines' in machine instructions, removed lines have none
-    [[nodiscard]] auto
-    instruction_count_of(const std::span<const line> lines) const -> size_t {
-
-        size_t code_size{};
-        for (const line& l : lines) {
-            code_size += l.code_size;
-        }
-
-        return code_size / instruction_size();
     }
 
     // inside 'capture', e.g. a version or a dry run
@@ -435,6 +423,22 @@ class assembler {
         add_text(std::string{section_directive(which)});
     }
 
+    //
+    // statics
+    //
+
+    // removed lines have none
+    [[nodiscard]] static auto
+    instruction_count_of(const std::span<const line> lines) -> size_t {
+
+        size_t count{};
+        for (const line& l : lines) {
+            count += l.instruction_count;
+        }
+
+        return count;
+    }
+
   protected:
     // 'text' is the whole line, marker included
     auto add_comment(std::string text) -> void {
@@ -443,7 +447,7 @@ class assembler {
     }
 
     // a line of data, 'record' the target's form of it; the passes take a line
-    // without code size as one that executes nothing
+    // without instructions as one that executes nothing
     auto add_data(std::string text,
                   const std::optional<size_t> record = std::nullopt) -> void {
 
@@ -460,25 +464,24 @@ class assembler {
 
         assert(current_section_ == section::text);
 
-        add_line(std::format("{}{}", indentation(indent), text),
-                 instruction_size(), record);
+        add_line(std::format("{}{}", indentation(indent), text), 1, record);
 
         current_lines().back().jump =
             std::make_unique<jump_info>(std::move(jump));
     }
 
-    auto add_line(std::string text, const size_t code_size,
+    auto add_line(std::string text, const size_t instruction_count,
                   const std::optional<size_t> record = std::nullopt) -> void {
 
-        // note: only code has a size
-        assert(current_section_ == section::text or code_size == 0);
+        // note: only code has instructions
+        assert(current_section_ == section::text or instruction_count == 0);
 
         current_lines().push_back({
             .text{std::move(text)},
             .label{},
             .call_target{},
             .jump{},
-            .code_size{code_size},
+            .instruction_count{instruction_count},
             .which{current_section_},
             .removed{},
             .names_no_label{},
@@ -521,7 +524,7 @@ class assembler {
                 return nullptr;
             }
 
-            if (l.code_size != 0) {
+            if (l.instruction_count != 0) {
                 return &l;
             }
         }
@@ -640,7 +643,7 @@ class assembler {
     // kept so line indexes stay valid, it is not written
     static auto remove(line& l) -> void {
         l.jump.reset();
-        l.code_size = 0;
+        l.instruction_count = 0;
         l.removed = true;
     }
 
@@ -659,9 +662,6 @@ class assembler {
     // copy; false, changing nothing, when the first line is no copy or its
     // reads cannot take the source
     [[nodiscard]] virtual auto fold_copy(std::span<line> block) -> bool = 0;
-
-    // the code size of one instruction in the target's unit
-    [[nodiscard]] virtual auto instruction_size() const -> size_t = 0;
 
     // rewrites the branch 'l' as the branch taken exactly when it is not, to
     // the target of its jump
@@ -730,7 +730,9 @@ class assembler {
     // the first line with code at or after 'index', the line count when none;
     // labels, comments, other sections and removed lines emit no code
     [[nodiscard]] auto next_instruction(size_t index) const -> size_t {
-        while (index < lines_.size() and lines_.at(index).code_size == 0) {
+        while (index < lines_.size() and
+               lines_.at(index).instruction_count == 0) {
+
             ++index;
         }
 
@@ -851,7 +853,7 @@ class assembler {
             for (size_t first{}; first < run_lines.size(); ++first) {
                 const std::span<line> block{run_lines.subspan(first)};
 
-                if (block.front().code_size == 0) {
+                if (block.front().instruction_count == 0) {
                     continue;
                 }
 
@@ -870,7 +872,7 @@ class assembler {
             // the instruction executed right before 'l'
             const line* previous{};
             for (line& l : lines_of(run)) {
-                if (l.code_size == 0) {
+                if (l.instruction_count == 0) {
                     continue;
                 }
 
@@ -896,7 +898,7 @@ class assembler {
             // 'set'
             bool is_after_retest{};
             for (line& l : lines_of(run)) {
-                if (l.code_size == 0) {
+                if (l.instruction_count == 0) {
                     continue;
                 }
 

@@ -1,6 +1,34 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 735 (2026-12-25, bug hunt: the compiler under the address and
+    undefined sanitizers, arrays of unknown length; design: the class
+    hierarchies and their virtual functions; newcomer walk of a C programmer
+    who translates sha256, a tokenizer, a priority queue and base64 on
+    x86_64, rv32i and rv32i-qemu, chapters 3 and 7 of the manual against the
+    source changed since round 726, the headers of the parse, of tokens and
+    of sources)
+    => design: all 72 virtual functions looked at with their overrides,
+       callers and defaults; the size of an assembler line was in a unit of
+       the target (bytes on rv32i, instructions on x86_64) that the virtual
+       'instruction_size' named and 'instruction_count_of' divided by; it is
+       'line::instruction_count' on every target now and the virtual is
+       gone, bytes are left only where rv32i computes an offset; no listing
+       or image changes
+    => walk: no defect; the manual and two comments said that 'int' is 'i32'
+       on rv32i, it is a type of its own since round 337; the readme says
+       that '^' binds tighter than '&', the tutorial that '/' and '%' are
+       signed and what stands for a function pointer; four items on messages
+       and one more case for the item of round 657 in 'etc/todo.txt'
+    => bug hunt: no defect; 152000 compiles of tests, mutants, include trees
+       and programs with an error deep in calls and versions by a build with
+       the address and undefined sanitizers and the debug library, each
+       compared with a build that fills locals and freed memory; 5900
+       programs with arrays of unknown length through 1 to 6 functions,
+       recursion and sector transfers in 52000 runs against an exact model;
+       9 seeded faults found, 3 of them after the generators were
+       extended
+    round not clean (clean count 0)
 [x] easy: round 734 (2026-12-25, bug hunt: colliding names of generic
     parameters, the gaps of round 733, the tools of the project; design:
     rules that are checked in two places; newcomer walk of a programmer who

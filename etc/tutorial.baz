@@ -229,6 +229,10 @@ func bits_and_unsigned_values() {
     assert(x ^ sign > one ^ sign)
     # an unsigned comparison: with the sign bits flipped the signed order is
     # the unsigned one
+
+    assert(sum % 16 == -4 and sum & 0x7fffffff % 16 == 12)
+    # '/' and '%' are signed too, so an index from a hash 'h' is not
+    # 'h % size', which can be negative, but 'h & 0x7fffffff % size'
 }
 
 #
@@ -937,6 +941,9 @@ func fill<T type>(b mut T) {
         b.add(1)
     }
 }
+# a function is not a value and there are no function pointers: a sort for any
+# order calls a method of 'T' that each type defines, e.g. 'a.before(b)', and a
+# choice at run time is a parameter tested with 'if'
 
 type pair<A type, B type> {
     a A,

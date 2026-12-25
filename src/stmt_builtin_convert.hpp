@@ -114,7 +114,7 @@ class stmt_builtin_convert final : public statement {
         // at, e.g. the 'i16' 'b' of 'i8(a + b)' is narrowed to 'i8'
         // note: a single operand is not narrowed: W is at least its type, and
         //       an untyped constant converts whole, e.g. 'i32(0xfedc1234)' on
-        //       a target whose default type is 'i32'; a list is a list at W
+        //       a target whose default type has 32 bits; a list is a list at W
 
         if (not use.is_probe and not argument().is_single_operand()) {
             argument().assert_not_narrowed(tc, width_type());

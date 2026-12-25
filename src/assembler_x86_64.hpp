@@ -330,8 +330,7 @@ class assembler_x86_64 final : public assembler {
             return;
         }
 
-        add_line(std::move(text), instruction_size(),
-                 records_.add(std::move(*move)));
+        add_line(std::move(text), 1, records_.add(std::move(*move)));
     }
 
     auto jcc(const size_t indent, const condition cc,
@@ -400,7 +399,7 @@ class assembler_x86_64 final : public assembler {
 
         add_line(std::format("{}set{} {}", indentation(indent),
                              condition_suffix(cc), operand),
-                 instruction_size(), index);
+                 1, index);
     }
 
     // writes the lines as they are, nasm resolves the jump distances, a long
@@ -452,9 +451,6 @@ class assembler_x86_64 final : public assembler {
 
         return false;
     }
-
-    // every instruction counts as one
-    [[nodiscard]] auto instruction_size() const -> size_t override { return 1; }
 
     auto invert_branch(line& l) -> void override {
         conditional_jump* const jump{records_.find<conditional_jump>(l)};
@@ -533,7 +529,7 @@ class assembler_x86_64 final : public assembler {
     //
 
     auto add_instruction(std::string text) -> void {
-        add_line(std::move(text), instruction_size());
+        add_line(std::move(text), 1);
     }
 
     // the load of 'l' when it is a 'mov' into qword 'register_name', else

@@ -97,7 +97,8 @@ the binary image itself.
   variable, function or type of the program, a field may have such a name
 * operator precedence from lowest to highest: `+ -`, `* / %`, `|`, `&`, `^`,
   `<< >>`; unlike C, bitwise operators and shifts bind tighter than
-  arithmetic: `a * b >> 16` is `a * (b >> 16)`
+  arithmetic and `^` binds tighter than `&`: `a * b >> 16` is
+  `a * (b >> 16)` and `a & b ^ c` is `a & (b ^ c)`
 * `include "lib.baz"` at the top of a file adds the definitions of another file
   where it is, relative to the directory of the including file as the file
   system resolves it (a `..` after a link to a directory is the parent of its
@@ -344,10 +345,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9335           8377          26660
+C/C++ Header                    64           9334           8376          26655
 C++                              1            229            141            863
 -------------------------------------------------------------------------------
-SUM:                            65           9564           8518          27523
+SUM:                            65           9563           8517          27518
 -------------------------------------------------------------------------------
 ```
 

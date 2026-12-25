@@ -694,6 +694,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
        e.g. '[4]'", which leads to '[2]p{', and that to the first message
     15. (round 732) 'switch x {' and 'match x {' say "'switch' not found"
        where 'elif' says "use 'else if'"
+       (round 735) so do 'do {', 'static var n' and 'sizeof(a)', where
+       'while' and 'for' name the baz form ('other_language_hint')
     16. (round 733) 'let o = objs[1]' then 'o.locked = true' says "'o' is
        declared with 'let'"; with 'var' it compiles and changes a copy; when
        the 'let' is made from a path add "a copy of 'objs[1]'" (about 12
@@ -704,6 +706,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     18. (round 734) 'mat4{1, 2, 3}' of a type whose first field is an array
        says "'1' is not an array"; the field and "write '{{1, 2, 3}}'" name
        the fix
+    19. (round 735) 'sort(a, less)' says "'less' is a function, not a value, a
+       call ends with '()'", which leads to 'less()'; add that a function is
+       not passed as an argument (7 expected files)
+    20. (round 735) 'f(&a[1], 2)' for an array parameter says "expected an
+       array"; the start index is an argument of its own
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;
@@ -1181,6 +1188,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     README overview; proposed: reject a shift or bitwise operator mixed
     with '* / %' without parentheses (rejects programs accepted today;
     measure the tests and roome first)
+    => round 735 (a translation of sha256): 'a & b ^ c & d' of C compiled and
+       gave wrong digests, since '^' binds tighter than '&' here; the readme
+       names it now; '&' mixed with '^' belongs to the same decision
 [p] easy: (round 655, bug hunt of record and array values) need
     approval: a fuzzer 'qa/fuzz/fuzz-records.py' with a value model of
     mixed-width records, nested record and scalar arrays, globals and

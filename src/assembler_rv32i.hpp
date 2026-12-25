@@ -165,7 +165,7 @@ class assembler_rv32i final : public assembler {
 
     // a 'j' over the landing for code falling through and the 'lw' that
     // restores the borrowed register
-    static constexpr size_t landing_size_bytes_{8};
+    static constexpr size_t landing_instruction_count_{2};
 
     // the 6 bit immediate of the compressed 'c.li'
     static constexpr int64_t compressed_immediate_min_{-32};
@@ -261,7 +261,6 @@ class assembler_rv32i final : public assembler {
     };
 
     static constexpr size_t one_instruction_bytes{4};
-    static constexpr size_t two_instructions_bytes{8};
     // the 12-bit signed immediate of the I and S formats
     static constexpr int64_t immediate_min{-2048};
     static constexpr int64_t immediate_max{2047};
@@ -855,15 +854,6 @@ class assembler_rv32i final : public assembler {
         return fits(value, immediate_min, immediate_max);
     }
 
-    // the size of the expansion that 'load_immediate' encodes, so the layout
-    // and the image agree
-    [[nodiscard]] static auto li_value_size_bytes(const int64_t value)
-        -> size_t {
-
-        return load_immediate(zero_register_, value).size() *
-               one_instruction_bytes;
-    }
-
     // '%lo', the low 12 bits sign-extended
     [[nodiscard]] static auto lower_part(const int64_t value) -> int32_t {
         constexpr int32_t low_range{4096};
@@ -935,7 +925,7 @@ class assembler_rv32i final : public assembler {
         }
 
         for (line& l : block.subspan(1, *end + 1)) {
-            if (l.code_size == 0) {
+            if (l.instruction_count == 0) {
                 continue;
             }
 
@@ -950,12 +940,6 @@ class assembler_rv32i final : public assembler {
         }
 
         return true;
-    }
-
-    // in bytes, so 'instruction_count_of' counts a pseudo as the ones it
-    // expands to
-    [[nodiscard]] auto instruction_size() const -> size_t override {
-        return one_instruction_bytes;
     }
 
     auto invert_branch(line& l) -> void override {
@@ -1029,15 +1013,15 @@ class assembler_rv32i final : public assembler {
 
         std::string text{indentation(indent) + instruction_text(ins)};
 
-        const size_t size_bytes{encoded_size_bytes(ins)};
-        add_record(std::move(text), size_bytes, std::move(ins));
+        const size_t count{encoded_instruction_count(ins)};
+        add_record(std::move(text), count, std::move(ins));
     }
 
-    auto add_record(std::string text, const size_t code_size, record structured)
-        -> void {
+    auto add_record(std::string text, const size_t instruction_count,
+                    record structured) -> void {
 
         const size_t index{records_.add(std::move(structured))};
-        add_line(std::move(text), code_size, index);
+        add_line(std::move(text), instruction_count, index);
     }
 
     auto branch_zero(const size_t indent, const op code,
@@ -1121,7 +1105,7 @@ class assembler_rv32i final : public assembler {
         for (size_t index{}; index < lines.size(); ++index) {
             const line& l{lines.at(index)};
 
-            if (l.code_size == 0) {
+            if (l.instruction_count == 0) {
                 continue;
             }
 
@@ -1180,7 +1164,7 @@ class assembler_rv32i final : public assembler {
         // the inverted branch skips the jump that follows it
         std::vector<uint32_t> words{
             encode_branch(info(inverted).encoding, taken->rs1, taken->rs2,
-                          static_cast<int64_t>(l.code_size)),
+                          static_cast<int64_t>(code_size_bytes(l))),
         };
 
         const int64_t jump_address{
@@ -1253,7 +1237,7 @@ class assembler_rv32i final : public assembler {
         const data_values* const data{records_.find<data_values>(l)};
 
         if (data == nullptr) {
-            return l.code_size;
+            return code_size_bytes(l);
         }
 
         return data_size_bytes(*data);
@@ -1264,7 +1248,7 @@ class assembler_rv32i final : public assembler {
                                     const size_t index) const -> size_t {
 
         // a landing comes before its label
-        return image.offsets.at(index) + lines().at(index).code_size;
+        return image.offsets.at(index) + code_size_bytes(lines().at(index));
     }
 
     // sections follow each other in the order text, rodata, data, variables
@@ -1281,7 +1265,7 @@ class assembler_rv32i final : public assembler {
             //       no code and no data, only zero fills
 
             assert(l.which != section::variables or
-                   (l.code_size == 0 and
+                   (l.instruction_count == 0 and
                     std::get_if<data_values>(structured) == nullptr));
 
             const size_t index{section_index(l.which)};
@@ -1315,7 +1299,7 @@ class assembler_rv32i final : public assembler {
                     const int64_t address, const symbol_table& symbols) const
         -> void {
 
-        if (l.code_size == 0) {
+        if (l.instruction_count == 0) {
             return;
         }
 
@@ -1323,7 +1307,7 @@ class assembler_rv32i final : public assembler {
             encode_line(l, line_index, address, symbols),
         };
 
-        assert(words.size() * one_instruction_bytes == l.code_size);
+        assert(words.size() == l.instruction_count);
 
         for (const uint32_t word : words) {
             write_value(os, word, one_instruction_bytes);
@@ -1381,12 +1365,12 @@ class assembler_rv32i final : public assembler {
             return;
         }
 
-        if (not l.label.empty() and l.code_size != 0) {
+        if (not l.label.empty() and l.instruction_count != 0) {
             write_landing(os, l);
             return;
         }
 
-        if (not l.jump or l.code_size == one_instruction_bytes) {
+        if (not l.jump or l.instruction_count == 1) {
             std::println(os, "{}", l.text);
             return;
         }
@@ -1487,7 +1471,7 @@ class assembler_rv32i final : public assembler {
         //       target
 
         const int64_t landing_distance{
-            distance - static_cast<int64_t>(two_instructions_bytes),
+            distance - static_cast<int64_t>(2 * one_instruction_bytes),
         };
 
         std::ranges::copy(pc_relative(jalr_encoding_, zero_register_,
@@ -1511,6 +1495,10 @@ class assembler_rv32i final : public assembler {
             .target{std::string{target}},
             .subtracted{},
         });
+    }
+
+    [[nodiscard]] static auto code_size_bytes(const line& l) -> size_t {
+        return l.instruction_count * one_instruction_bytes;
     }
 
     // the forms whose only effect is writing register 'rd', e.g. a load or
@@ -1681,22 +1669,22 @@ class assembler_rv32i final : public assembler {
                register_fields(rd, zero_register_, zero_register_);
     }
 
-    // sizes under '.option norvc' and '.option norelax', matching the text
-    // sizes
-    [[nodiscard]] static auto encoded_size_bytes(const instruction& ins)
+    // under '.option norvc' and '.option norelax', matching the text
+    [[nodiscard]] static auto encoded_instruction_count(const instruction& ins)
         -> size_t {
 
         const form operands{info(ins.code).operands};
 
         if (operands == form::load_immediate) {
-            return li_value_size_bytes(ins.value);
+            return load_immediate(zero_register_, ins.value).size();
         }
 
         if (operands == form::load_address or operands == form::call) {
-            return two_instructions_bytes;
+            // an 'auipc' and the instruction with the low part
+            return 2;
         }
 
-        return one_instruction_bytes;
+        return 1;
     }
 
     [[nodiscard]] static auto fits(const int64_t number, const int64_t min,
@@ -1711,10 +1699,11 @@ class assembler_rv32i final : public assembler {
         const jump_reach grown{grown_reach(l)};
 
         if (grown == jump_reach::borrowed) {
-            target.code_size = landing_size_bytes_;
+            target.instruction_count = landing_instruction_count_;
         }
 
-        l.code_size = skip_size_bytes(l) + jump_size_bytes(grown);
+        l.instruction_count =
+            skip_instruction_count(l) + jump_instruction_count(grown);
     }
 
     [[nodiscard]] static auto grown_reach(const line& l) -> jump_reach {
@@ -1926,21 +1915,22 @@ class assembler_rv32i final : public assembler {
         std::unreachable();
     }
 
-    // the size of a jump of 'reach_form' without the skip of a conditional
-    [[nodiscard]] static auto jump_size_bytes(const jump_reach reach_form)
-        -> size_t {
+    // of a jump of 'reach_form' without the skip of a conditional
+    [[nodiscard]] static auto
+    jump_instruction_count(const jump_reach reach_form) -> size_t {
 
         if (reach_form == jump_reach::jal) {
-            return one_instruction_bytes;
+            return 1;
         }
 
         if (reach_form == jump_reach::far) {
-            return two_instructions_bytes;
+            return 2;
         }
 
         assert(reach_form == jump_reach::borrowed);
 
-        return two_instructions_bytes + one_instruction_bytes;
+        // note: 'borrowed_jump' stores the register first
+        return 3;
     }
 
     [[nodiscard]] static auto landing_label(const std::string_view target)
@@ -1952,7 +1942,7 @@ class assembler_rv32i final : public assembler {
     // a 'j' to the label right after the landing, then the restore
     [[nodiscard]] static auto landing_words() -> std::vector<uint32_t> {
         return {
-            encode_jal(landing_size_bytes_),
+            encode_jal(landing_instruction_count_ * one_instruction_bytes),
             encode_immediate(info(op::lw).encoding, borrowed_register_,
                              stack_pointer_register_, borrowed_slot_offset_),
         };
@@ -2075,18 +2065,20 @@ class assembler_rv32i final : public assembler {
         }
     }
 
-    // the form a jump has grown to follows from its size
+    // the form a jump has grown to follows from its instructions
     [[nodiscard]] static auto reach(const line& l) -> jump_reach {
-        if (is_branch(l) and l.code_size == one_instruction_bytes) {
+        if (is_branch(l) and l.instruction_count == 1) {
             return jump_reach::branch;
         }
 
-        const size_t skip_bytes{skip_size_bytes(l)};
+        const size_t skip_count{skip_instruction_count(l)};
 
         for (const jump_reach grown :
              {jump_reach::jal, jump_reach::far, jump_reach::borrowed}) {
 
-            if (l.code_size == skip_bytes + jump_size_bytes(grown)) {
+            if (l.instruction_count ==
+                skip_count + jump_instruction_count(grown)) {
+
                 return grown;
             }
         }
@@ -2111,7 +2103,8 @@ class assembler_rv32i final : public assembler {
         // the distance counts from the 'jal', which follows the skip
         if (reach_form == jump_reach::jal) {
             const int64_t skip_bytes{
-                static_cast<int64_t>(skip_size_bytes(l)),
+                static_cast<int64_t>(skip_instruction_count(l) *
+                                     one_instruction_bytes),
             };
 
             return fits(distance - skip_bytes, jal_min_, jal_max_);
@@ -2169,8 +2162,8 @@ class assembler_rv32i final : public assembler {
     }
 
     // a grown conditional jump starts with an inverted branch around the jump
-    [[nodiscard]] static auto skip_size_bytes(const line& l) -> size_t {
-        return is_branch(l) ? one_instruction_bytes : 0;
+    [[nodiscard]] static auto skip_instruction_count(const line& l) -> size_t {
+        return is_branch(l) ? 1 : 0;
     }
 
     // 'Nf' and 'Nb' refer to the nearest numeric label 'N' after or before
