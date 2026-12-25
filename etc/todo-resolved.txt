@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 739 (2026-12-25, bug hunt: 'read' and 'write' at extreme
+    ranges, shared storage against copies, constants against run time, the
+    parameters round 737 removed; design: state that lives longer than it
+    must; newcomer walk of a Go programmer with a text formatter in three
+    files on x86_64 and rv32i, the code round 738 changed, the headers of the
+    assemblers, of paths, of names and of the program)
+    => design: every member that changes was followed from its writers to its
+       readers; the two guards of a scope kept a count that only an assert in
+       their own destructor read, and that the language ensures; it is gone,
+       14 source lines fewer, no listing or error changes
+    => walk: 163 inputs equal to a model on both targets; the tutorial says
+       that a program gets no command line arguments, one comment corrected;
+       two messages that mislead are a new item in 'todo.txt'
+    => bug hunt: a 'dat' whose size passes the signed 64-bit range aborted the
+       compiler instead of the error (9098), since 'dat' uses 'write_plan'
+       (85df41ab, this day): the plan multiplied the sizes before 'add_dat'
+       had checked them; fix: the plan is made after 'add_dat'; no other
+       defect in 48000 runs of 'read' and 'write', 10000 programs of shared
+       storage and 45000 folded expressions against models, 18 of 19 seeded
+       faults found
+    round not clean (clean count 0)
 [x] easy: round 738 (2026-12-25, bug hunt: the code of the four approved
     changes of this day and of round 737; design: what those changes make
     possible; newcomer walk of a Python programmer through the readme and the

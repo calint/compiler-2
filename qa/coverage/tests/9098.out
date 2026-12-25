@@ -1,0 +1,4 @@
+
+9098.baz:4:5: storage size exceeds signed 64-bit range
+dat a = i32[4611686018427387904]{1}
+    ^

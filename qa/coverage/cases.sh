@@ -9233,3 +9233,6 @@ SRC=9096 && EXP=255 && OPTS="--checks=noub,line" RUN_ERR
 # a call in the argument of a conversion with unary ops may write the
 # destination of another type, the argument is computed in a register
 SRC=9097 && EXP=0 && OPTS="--checks=noub" RUN
+
+# the size of a 'dat' is checked before the plan of its value multiplies it
+SRC=9098 && COMPERR

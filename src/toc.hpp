@@ -2391,13 +2391,9 @@ class parse_toc final : public toc {
     // e.g. 'const parse_toc::scope_entry block{tc, scope::block()};'
     class scope_entry final {
         parse_toc& tc_;
-        // the scopes below this one, the scopes are left in stack order
-        size_t outer_scope_count_{};
 
       public:
-        scope_entry(parse_toc& tc, scope scp)
-            : tc_{tc}, outer_scope_count_{tc.scopes().count()} {
-
+        scope_entry(parse_toc& tc, scope scp) : tc_{tc} {
             tc_.tables().scopes.push(std::move(scp));
         }
 
@@ -2406,11 +2402,7 @@ class parse_toc final : public toc {
         auto operator=(const scope_entry&) -> scope_entry& = delete;
         auto operator=(scope_entry&&) -> scope_entry& = delete;
 
-        ~scope_entry() {
-            assert(tc_.scopes().count() == outer_scope_count_ + 1);
-
-            tc_.tables().scopes.pop();
-        }
+        ~scope_entry() { tc_.tables().scopes.pop(); }
     };
 
     // one level of nesting while it lives
@@ -3149,13 +3141,11 @@ class compile_toc final : public toc {
     // and called at 'call_site_tk', so the two stacks agree
     class scope_entry final {
         compile_toc& tc_;
-        // the scopes below this one, the scopes are left in stack order
-        size_t outer_scope_count_{};
         std::optional<::machine::register_trace_scope> trace_frame_;
 
       public:
         scope_entry(compile_toc& tc, scope scp, const token& call_site_tk = {})
-            : tc_{tc}, outer_scope_count_{tc.scopes().count()} {
+            : tc_{tc} {
 
             if (scp.is_func()) {
                 trace_frame_.emplace(
@@ -3179,11 +3169,7 @@ class compile_toc final : public toc {
         auto operator=(const scope_entry&) -> scope_entry& = delete;
         auto operator=(scope_entry&&) -> scope_entry& = delete;
 
-        ~scope_entry() {
-            assert(tc_.scopes().count() == outer_scope_count_ + 1);
-
-            tc_.pop_scope();
-        }
+        ~scope_entry() { tc_.pop_scope(); }
     };
 
     // the parse is over: its scopes are popped, it declared the names

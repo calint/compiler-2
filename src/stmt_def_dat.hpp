@@ -36,8 +36,7 @@ class stmt_def_dat final : public statement {
   public:
     stmt_def_dat(parse_toc& tc, const token& src_loc_tk, tokenizer& tz)
         : statement{src_loc_tk}, declaration_{tc, tz, "dat"},
-          initializer_{declaration_.parse_value(tc, tz)},
-          plan_{plan_data(tc, initializer_)} {
+          initializer_{declaration_.parse_value(tc, tz)} {
 
         set_type(declaration_.type_ref());
 
@@ -45,6 +44,11 @@ class stmt_def_dat final : public statement {
         // point after every dat ('data_table::vars_start_bytes'), see
         // README 6.6
         offset_bytes_ = tc.add_dat(*this, declaration_.declared_var());
+
+        // note: after 'add_dat', which rejects a size past the limit, the plan
+        //       multiplies the sizes of the parts
+
+        plan_ = plan_data(tc, initializer_);
     }
 
     // 'data_table' keeps the address of the definition

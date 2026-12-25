@@ -1137,3 +1137,5 @@ func main() {
     checks()
 }
 # execution starts at 'main' and ends with exit code 0 at the end of it
+# 'main' has no parameters and no built-in gives the arguments of the command
+# line: a setting is a constant or read from standard input

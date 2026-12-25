@@ -1,0 +1,7 @@
+# a 'dat' whose size exceeds the signed 64-bit range, rejected before its
+# elements are laid out
+
+dat a = i32[4611686018427387904]{1}
+
+func main() {
+}

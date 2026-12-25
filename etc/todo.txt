@@ -47,6 +47,18 @@ is the test 'qa/coverage/tests/NNNN.baz'
 [ ] easy: (round 714, walk of a bytecode interpreter) 'dat q = []rec{{1, 5}}'
     says "an array needs a constant size, e.g. '[4]'", and '[4]rec{...}' then
     "expected a definition"; neither names the form 'rec[]{...}'
+[ ] easy: (round 739, newcomer walk) two messages that do not lead to the fix
+    1. '//' or '/*' after an instance, an array or a string: 'var a = i8[4]
+       // c' says "an array of 'i8' is not a number", where 'var a = 1 // c'
+       says "a comment starts with '#'"; the '/' is taken for a division.
+       'tokenizer::operator_at_cursor' giving none at '//' and '/*' (3 lines,
+       tried) repairs it; over 2839 tests on x86_64 no listing changes and
+       one error does (8541, column 15 for 16); 'f(1 // c' then loses the
+       hint
+    2. 'func f(c i8) res { res = c == 32 }' says "store it in a 'bool'
+       first", and 'res = b' of that 'bool' then asks for 'i64(...)'; the fix
+       is 'res bool', a field without a type is alike; '0 < a < 3' gets the
+       same message, its fix is '0 < a and a < 3'
 [ ] easy: (round 699, walk of the built-ins) consistency topic: a
     multiline braced constructor call in a member initializer has no
     trailing comma, e.g. 'operands_{tc, ...}' in

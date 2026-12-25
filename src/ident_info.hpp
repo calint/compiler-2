@@ -55,7 +55,7 @@ struct folded_value {
     // statics
     //
 
-    // checked by its value, e.g. a literal or a 'let' name
+    // checked by its value, e.g. a literal or a 'let' name of one
     [[nodiscard]] static auto untyped(const int64_t value) -> folded_value {
         return {
             .value{value},
