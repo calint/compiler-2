@@ -1,30 +1,32 @@
 # baz: how the compiler works
 
-The design documents of the compiler, in reading order: each chapter builds
-on the ones before it. A source comment that says 'README 7.7' or 'README
-chapter 8' means this document, not the 'README.md' of the repository root.
-A four-digit number, e.g. (1711), is the test 'qa/coverage/tests/1711.baz'.
+The design of the compiler, about an hour from start to end, in reading
+order: each chapter builds on the ones before it. Sections marked "look up"
+are not part of the hour: 1.1.1, 1.6.1, 2.11, 6.8, 8.1, 8.3 and chapter 9.
+
+A source comment that says 'README 7.7' or 'README chapter 8' means this
+document, not the 'README.md' of the repository root. A four-digit number,
+e.g. (1711), is the test 'qa/coverage/tests/1711.baz'.
 
 For a maintainer:
 
 1. the language: 'README.md', then 'etc/tutorial.baz'
-2. the code: the reading order in 1.1, the choices in chapter 7
-3. build: './make.sh build' (clang++ with c++26), one translation unit
+2. the code: the reading order in 1.1.1, the choices in chapter 7
+3. build: './make.sh build' (clang++ with c++26)
 4. test: after './make.sh -O3 build', 'qa/coverage/test-coverage.sh
    --target=x86_64 run' (under a minute) and 'qa/coverage/test-cli.sh';
-   'qa/coverage/test-all.sh' runs every target and suite with a coverage and
-   sanitizer build, see its header for the tools it needs. A fixed bug gets
-   a case: the reduced program as 'qa/coverage/tests/NNNN.baz' with the next
-   free number, its line at the end of 'qa/coverage/cases.sh' (the kinds are
-   in its header); 'ONLY=NNNN' runs it alone, 'UPDATE=1' writes its expected
-   output, see the header of 'test-coverage.sh'. To see which listings a
-   change touches: 'qa/coverage/compare-listings.sh' with a build of before
+   'qa/coverage/test-all.sh' runs every target and suite. A fixed bug gets a
+   case: the reduced program as 'qa/coverage/tests/NNNN.baz' with the next
+   free number and its line at the end of 'qa/coverage/cases.sh'.
+   'qa/coverage/compare-listings.sh' shows which listings a change touches
 5. lint and format: 'qa/lint/clang-tidy.sh', 'qa/lint/cppcheck.sh',
-   'qa/lint/check-all.sh' (the design rules), 'qa/lint/format-source.sh',
-   'qa/lint/fix-source.py'; each script says what it does in its header
-6. fuzzing: 'qa/fuzz/fuzz-all.sh', see 'qa/fuzz/README.md'
+   'qa/lint/check-all.sh', 'qa/lint/format-source.sh',
+   'qa/lint/fix-source.py'
+6. fuzzing: 'qa/fuzz/README.md'
 7. known limitations and planned work: 'etc/todo.txt'; the reasons of past
    decisions: 'etc/todo-resolved.txt'
+
+Each script describes its options in its header.
 
 ## 1. Architecture: from source to assembly and binary image
 
@@ -50,7 +52,26 @@ assembler.hpp    buffers the lines and optimizes them
                  assembler_rv32i.hpp: llvm assembler text and binary image
 ```
 
-The build is one translation unit: 'main.cpp' includes the headers.
+Names most methods share: 'tc' the context of the phase ('parse_toc',
+'compile_toc', or 'toc' for both), 'tz' the tokenizer, 'x' the 'machine',
+'dst' the 'destination' of a value, 'src_loc_tk' the token an error, a
+comment or a label points at, and 'indent' the depth of the listing lines.
+
+Invariants the code relies on:
+
+1. a statement parses in its constructor and emits nothing until compiled;
+   a compile may run more than once (1.4)
+2. the front end never writes assembly, it calls 'machine' operations
+3. registers are freed in the reverse order of their allocation
+4. a name is resolved again at every compile; an inlined parameter is bound
+   to what its argument resolved to, never a copy
+5. a 'destination' does not change after it is made
+6. labels are named by source location and call path, so a body inlined
+   twice gets distinct labels
+
+#### 1.1.1 Layers and reading order
+
+Look up when needed.
 
 The headers in layers: a header includes only headers of its own layer or a
 lower one ('qa/lint/check-layers.py' checks it):
@@ -96,7 +117,7 @@ whole takes more than a day.
 5. stmt_block.hpp, decouple.hpp, parse_statement.hpp
                                read: a block and the statements it parses
 6. stmt_identifier.hpp         skim: a path of names, fields and indexes (6)
-   ub_order.hpp                read: the order checks (3.1 to 3.5)
+   ub_order.hpp                read: the order checks (3.1)
 7. stmt_if.hpp, stmt_loop.hpp, stmt_loop_jump.hpp, stmt_return.hpp,
    stmt_builtin_foo.hpp
                                read: control flow, the simplest nodes
@@ -128,42 +149,22 @@ The formatter sorts the members of a class by name within their section
 banners, so a class does not read in the order its steps run; the class and
 file maps at the top give that order.
 
-Names most methods share: 'tc' the context of the phase ('parse_toc',
-'compile_toc', or 'toc' for both), 'tz' the tokenizer, 'x' the 'machine',
-'dst' the 'destination' of a value, 'src_loc_tk' the token an error, a
-comment or a label points at, and 'indent' the depth of the listing lines.
-
-Invariants the code relies on:
-
-1. a statement parses in its constructor and emits nothing until compiled;
-   a compile may run more than once (1.4)
-2. the front end never writes assembly, it calls 'machine' operations
-3. registers are freed in the reverse order of their allocation
-4. a name is resolved again at every compile; an inlined parameter is bound
-   to what its argument resolved to, never a copy
-5. a 'destination' does not change after it is made
-6. labels are named by source location and call path, so a body inlined
-   twice gets distinct labels
-
 ### 1.2 Passes
 
 1. Parse ('program' constructor). Every statement parses itself and emits
    nothing. The grammar needs the names (7.2), so the parse declares types,
    functions, constants and variables as it goes. Where a type or size comes
    from the initializer, the initializer is parsed twice
-   ('initializer_declaration'). A generic definition is kept as text (2). A
-   function is checked to set its result on every path (3.10). An included
-   file is read once, named by the path the file system resolves.
+   ('initializer_declaration'). A generic definition is kept as text
+   (chapter 2). An included file is read once.
 2. Compile ('program::build'). The statements are walked again through a
-   'compile_toc' over the same tables. Global initializers run before
-   'main', an included file before the file that includes it. An inlined
-   call compiles the callee's body in place (1.3). A noinline call asks for
-   a body, compiled after 'main' (4.1). Then every function but 'main' is
-   checked once without its calls (1.5). Last come
-   the failure handlers, the routines used, the read-only constants, the
-   data and the variables.
-3. Output ('machine::finish', 'report_renderer', 'write_assembly'). The
-   jumps are optimized (not with '--nopt'). Then, also with '--nopt':
+   'compile_toc' over the same tables: global initializers (an included file
+   before the one that includes it), 'main', the noinline bodies asked for
+   (4.1), then every function but 'main' once without its calls (1.5). Last
+   come the failure handlers, the routines used and the data.
+3. Output ('machine::finish', 'report_renderer', 'write_assembly'). The jumps
+   are optimized (not with '--nopt'), then a few peephole passes run, also
+   with '--nopt':
    1. a load right after a store of its register to the same address is
       removed ('assembler::remove_reloads')
    2. rv32i: a register copy whose reads can take its source is removed
@@ -174,45 +175,36 @@ Invariants the code relies on:
       ('assembler_rv32i::resolve_jumps')
 
    The report is added as comments and the assembly written; the rv32i
-   targets also write the image. An output that cannot be written whole
-   leaves no image ('machine_rv32i::remove_image').
+   targets also write the image.
 
 ### 1.3 Names during compile: scopes and bindings
 
 'toc_tables' keeps a stack of scopes: blocks, loops, 'foo' loops and
-functions. One rule decides what a name means ('scope_stack::lookup'): look
-in the scopes of the innermost function from the inside out, then in the
-globals; the first scope that declares the name wins. The resolver, the
-aliasing check and the parser's lookaheads all ask this one lookup.
+functions. One lookup decides what a name means ('scope_stack::lookup'): the
+scopes of the innermost function from the inside out, then the globals; the
+first that declares the name wins.
 
-1. A scope may not declare a name twice.
-2. A local in a function body may not repeat a parameter or the result; a
-   deeper block may.
-3. A value hides a type or a generic function of its name: after 'let point
+1. A scope may not declare a name twice, and a local in a function body may
+   not repeat a parameter or the result; a deeper block may.
+2. A value hides a type or a generic function of its name: after 'let point
    = 3', 'point + 1' is the constant.
-4. A generic parameter hides a global of its name, defined before or after
-   it; a type parameter names no value ('type_param_named'). Where a type is
-   written, a constant parameter is no type, so the global type is meant.
-5. A name followed by '(' is a call.
+3. A generic parameter hides a global of its name, defined before or after
+   it. Where a type is written, a constant parameter is no type, so the
+   global type is meant.
+4. A name followed by '(' is a call.
 
 An inlined call does not copy its arguments. Its function scope maps each
 parameter to what the argument resolved to in the caller ('param_binding'):
 'p' to 'world.rooms[i]' with the address computed once, '3' to the constant
 3, an expression to a scratch register, an instance literal to a temporary.
-The result maps to the destination of the call. A narrower integer result
-widens into it ('inline_call::compile_widened'). A result passed to a 'mut'
-parameter always gets storage ('body_uses::is_result_passed_as_mut').
-
-Resolution gives an 'ident_info': a constant, a register or a variable with
-its memory operand. A path resolves its root and steps each field.
-'statement::compile' writes its value to a 'destination'.
+The result maps to the destination of the call.
 
 Seven types answer "where is this value":
 
 | type | what it holds | made by | read by |
 |---|---|---|---|
 | 'var_info', 'var_placement' ('ident_info.hpp') | a declared variable and where it lives | 'compile_toc::add_var' | the resolver |
-| 'ident_info' | what a name resolves to | 'ident_resolver' | every node |
+| 'ident_info' | what a name resolves to: a constant, a register or a memory operand | 'ident_resolver' | every node |
 | 'param_binding' ('toc.hpp') | an inlined parameter bound to its argument | the inlined call | the resolver |
 | 'destination' | where 'compile' writes: nowhere, a register or storage | the caller of 'compile' | 'compile' |
 | 'place' ('stmt_identifier.hpp') | storage read or passed in place | 'as_place' | calls, io and bulk built-ins |
@@ -221,41 +213,31 @@ Seven types answer "where is this value":
 
 ### 1.4 Dry runs
 
-Some code is compiled and then dropped:
+Some code is compiled and then dropped, so a statement can be compiled more
+than once:
 
-1. a dry run ('compile_toc::dry_run'), compiled only for its checks: the
-   check of a function without its calls (1.5) and code the compile skips
-   (1.5.1)
+1. a dry run ('compile_toc::dry_run'), compiled only for its checks (1.5)
 2. the longer of two versions ('compile_toc::emit_most_efficient', chapter
    5)
 
-A dry run writes no listing comments. What dropped code changed is put back
-by its owner, also when an error unwinds it:
+What dropped code changed is put back by its owner, also when an error
+unwinds it:
 
-1. 'compile_toc::version_scope': the 'compile_toc::compile_state' (scope
-   depth, inlining count, storage and frame peaks, reach state) and the
-   read-only constants added
-2. 'compile_toc::emit_most_efficient': sets the end state of the kept
-   version again, including its read-only constants (3490)
-3. 'machine::version_scope': the 'machine::version_state' (registers held,
-   routines used, dry-run mode), the failure locations and the register log
+1. 'compile_toc::version_scope': scope depth, inlining count, storage and
+   frame peaks, reach state and the read-only constants added
+2. 'machine::version_scope': the registers held, the routines used, the
+   dry-run mode, the failure locations and the register log
 
-So a statement can be compiled more than once. The class comment of
-'compile_toc' lists each write of a compile and how it keeps this rule.
+The class comment of 'compile_toc' lists each write of a compile and how it
+keeps this rule.
 
 ### 1.5 Checks
 
-'--checks' turns on run-time checks: a compare and a branch to a failure
-handler; 'line' adds the source line to the message. The compile-time rules
-always hold (8.1).
-
-The options are one record, 'check_options', held by the machine with the
-checks its target cannot honor turned off ('machine::checks'). A check that
-is an operation of its own, e.g. 'check_bounds', emits nothing when off. An
-operation that can fail, e.g. 'divide', takes a 'runtime_check' from its
-caller, which knows whether the value can fail ('expr_arith::emit_operation'
-for a constant divisor, 'compile_toc::overflow_check' for a destination that
-wraps).
+The compile-time rules always hold. '--checks' adds run-time checks, a
+compare and a branch to a failure handler; 'line' adds the source line to the
+message. The machine holds the options with the checks its target cannot
+honor turned off ('machine::checks'). An operation that can fail, e.g.
+'divide', takes a 'runtime_check' from its caller.
 
 The rule: whether a program is accepted does not depend on its calls, except
 for what needs their arguments. So it may depend on inlining: in 'res = 1 <<
@@ -263,106 +245,60 @@ n' an inlined 'sh(65)' folds and is rejected, a noinline 'sh' checks at run
 time. The run-time result never depends on inlining.
 
 1. Every function is checked once without its calls, also one that nothing
-   calls ('program::check_function_bodies', 'stmt_def_func::check_body'), in
-   a dry run, like a noinline body. 'main' and a noinline body without array
-   parameters need no such check: they take nothing from a call and were
-   checked as they were emitted. So adding a call cannot make a rejected
-   function accepted. Generic instances are checked like any function.
+   calls, in a dry run compiled like a noinline body
+   ('stmt_def_func::check_body'). So adding a call cannot make a rejected
+   function accepted. 'main' and a noinline body without array parameters
+   take nothing from a call and are checked as they are emitted.
 2. What a body lacks without a call is the arguments and the length of an
    unsized array parameter:
-   1. a rule that needs the length is left to the calls: 's[7]' is
-      accepted, 's[-1]' is not, nor a constant index whose element ends
-      past the storage the target addresses (2199 to 2201); the 'n' of a
-      'foo' over such a parameter is a read-only variable, not a constant
-   2. where an inlined recursion ends may depend on the arguments, so in
-      the check a limit of the compile ends the recursion instead of
-      rejecting the function ('inline_call::check_recursion'). A recursion
-      whose value arguments all fold and whose array arguments have their
-      lengths nests alike at every call
-      ('nests_alike_at_every_call'): its levels are compiled and the
-      nesting limit is an error. Otherwise only its arguments are compiled
-3. Outside such a recursion the check is judged like a noinline body, with
-   its registers (1.8): running out of registers or storage rejects the
-   function, also where every call would compile.
-4. A noinline call in skipped code or in the check of a function asks for a
-   body that is checked but not emitted ('program::check_noinline_bodies'),
-   as an inlined call there compiles its body. Its errors carry the "called
-   from" frame of the first such call.
+   1. a rule that needs the length is left to the calls: 's[7]' is accepted,
+      's[-1]' is not
+   2. where an inlined recursion ends may depend on the arguments, so a limit
+      of the compile ends the recursion instead of rejecting the function
+      ('inline_call::check_recursion'), except where it nests alike at every
+      call ('nests_alike_at_every_call')
+3. Running out of registers or storage in the check rejects the function,
+   also where every call would compile.
+4. A noinline call in code that is only checked asks for a body that is
+   checked but not emitted ('program::check_noinline_bodies').
 
 #### 1.5.1 Code that is not reached
 
 The parse rejects a statement after a path that cannot continue: after
 'return', 'break', 'continue', 'exit', an 'if' that leaves on every path or
-a 'loop' without 'break' ('stmt_block::trace_assignment').
+a 'loop' without 'break'.
 
-The compile also knows the constant arguments of an inlined call: a branch
-whose condition folds to false is not emitted, nor the code after a
-statement that leaves on every path, e.g. after 'if n > 5 return' in an
-inlined 'count(6)'. The compile tracks reach with the same join rules as the
-parse ('assignment_flow'; 'compile_toc::is_reachable',
-'compile_toc::path_merge', 'compile_toc::pop_scope').
+The compile also knows the constant arguments of an inlined call, so it skips
+more: a branch whose condition folds to false, the operands after the one
+that decides an 'and' or 'or', a 'foo' whose count folds to 0, and what
+follows a statement that leaves, e.g. 'if n > 5 return' in an inlined
+'count(6)' ('compile_toc::is_reachable').
 
-The parse is only the first validation; every rule of the compile holds in
-all code. Code that a compile skips is compiled for its checks in a dry run
-('compile_toc::check_skipped'): in 'main', in a noinline body without array
-parameters, in a global initializer and in the check of a body. That covers
-a branch that folds to false, the branches after one that always runs, the
-operands of 'and' and 'or' after the one that decides, the body of a 'foo'
-whose count folds to 0, and the code after a statement that leaves. Such
-code is judged as if it ran, with the registers in use where it stands.
+Skipped code is judged as if it ran: it is compiled for its checks in a dry
+run ('compile_toc::check_skipped'), in 'main', a noinline body without array
+parameters, a global initializer and the check of a body.
 
-At a call with constant arguments the skipped code is not checked: in
-'ratio(10, 0)', 'if b != 0 { res = a / b }' guards the division, and the
-check of the body without its calls holds the rules in it. That check has no
-array lengths, so 'if false { res = x[5] }' at a call that gives 'x' 4
-elements is accepted ('etc/todo.txt').
+Skipped code of a call is not checked there: in 'ratio(10, 0)', 'if b != 0 {
+res = a / b }' guards the division, and the check of the body without its
+calls holds the rules in it. That check has no array lengths, so 'if false {
+res = x[5] }' at a call that gives 'x' 4 elements is accepted.
 
 ### 1.6 Reports
 
 After the code, as comments: the noinline functions, the generic functions
-never instantiated, the jump optimizations, the removed reloads, copies and
-tests, and the usage ('report_renderer' in 'program.hpp').
-'--report=registers' adds the use of registers at the busiest point
+never instantiated, what the output passes removed, and the usage
+('report_renderer' in 'program.hpp'). In the usage, 'max body vars size' is
+the most bytes of variables in use while one body is compiled, the globals
+included. It is not the least '--vars': the frames of noinline calls stack at
+run time, and the check of an inlined function needs storage too.
+
+'--report=registers' adds the registers live at the busiest point, the
+inlined calls that could be made noinline to save some, and the use per callee
 ('register_report.hpp').
 
-A noinline function is one line, e.g. 'fib: 1 body, 3 calls, 74
-instructions'; 'no reuse' when each body serves one call, so inlining it
-would not repeat code.
-
-The usage entries:
-
-```text
-max scratch registers in use   the most scratch registers held at once,
-                               without those an instruction names
-max scopes in use              the deepest nesting of scopes
-dat size                       the bytes of the 'dat' definitions
-dat var padding                the padding between the dats and the variables
-max body vars size             the most bytes of variables in use while one
-                               body is compiled, the globals included; not
-                               the frames of noinline calls, which stack at
-                               run time ('--checks=frame'); not the least
-                               '--vars', the check of an inlined function
-                               needs storage too (1.5)
-instructions                   the machine instructions of the code
-```
-
-The tables of '--report=registers' ('register_reporter'):
-
-```text
-register use at the peak  the registers live where the kept code holds the
-                          most, by frame, each with where it was allocated
-candidate frame           the inlined calls that could be made noinline and
-                          the registers that would save, an estimate
-per callee                the most registers one call holds
-calls of functions with   the most registers a call saves
-a body of their own
-```
-
-An error for running out of registers adds the first two tables taken at
-the failure, the first titled 'register use at the failure'
-('machine::register_error').
-
 #### 1.6.1 Reading a listing
+
+Look up when needed.
 
 Each construct emits a comment with its source and location, then its code
 under labels named by where it is written and by the inlined calls around it
@@ -469,34 +405,23 @@ value known at compile time. Its result, 'folded_value', is either:
 2. untyped: a literal or a 'let' of literals, checked by its value where it
    is used, e.g. 'let k = 5' fits an 'i8', 'let k = 300' does not
 
+'fold' does not check that the value fits; 'statement::fold_checked' adds the
+narrowing check, so a folded value is rejected where a computed one is, with
+the same error. The constants leading a list fold together, so under the
+overflow check 'c = 100 + 100 + b' of an 'i8' is rejected at compile time,
+while 'c = b + 100 + 100' is checked at run time.
+
 The default type ('int') is the width of a register: 'i64' on x86_64, on rv32i
 a 32 bit type of its own, not 'i32' (7.12). A variable without a type has it,
 and so has a list led by a literal where no destination gives the width, since
 the first element decides the type: 'var m = 1 << k' is computed in the default
-type, 'r = 1 << k' at the width of 'r'. Its arithmetic depends on the target
-(chapter 8); a portable program writes the type. The narrowing rules treat it
-as 64 bits wide on every target ('type::is_wider_than'), so they do not depend
-on the target. An array size is computed at 'i64' on every target
-('stmt_array_size').
-
-Where a value is used is a 'value_use': the width it is computed at and
-whether its overflow is checked ('compile_toc::use_of', 'toc::use_at').
+type, 'r = 1 << k' at the width of 'r'. The narrowing rules treat it as 64
+bits wide on every target ('type::is_wider_than'), so they do not depend on
+the target. An array size is computed at 'i64' on every target.
 
 A conversion 'T(arg)' ('stmt_builtin_convert') behaves like a temporary of
 type T. Its argument is computed at the wider of T and its own type, and
-wraps ('destination::as_wrapping'). A call inside it is checked as anywhere.
-
-'fold' does not check that the value fits. 'statement::fold_checked' adds
-the narrowing check, so a folded value is rejected where a computed one is,
-with the same error (7660 to 7663). The constants leading a list fold
-together, so under the overflow check 'c = 100 + 100 + b' of an 'i8' is
-rejected at compile time, while 'c = b + 100 + 100' is checked at run time.
-A constant on the left of a comparison is moved to the right
-('compile_comparison'), so '300 == s' is rejected as 's == 300' is.
-
-The result: a typed constant and a variable of the same type and value get
-the same verdict and result. The spelling mode of 'qa/fuzz/fuzz-exprs.py'
-checks it.
+wraps.
 
 ### 1.8 Registers
 
@@ -506,48 +431,35 @@ The front end holds registers, the backend names and picks them
 1. A register has one of three holders: a scratch register
    ('machine::alloc_scratch_register'); a named register fixed by an
    instruction or the calling convention, e.g. 'rcx' of a shift count on
-   x86_64 or the receiver register of a noinline method (4.1)
-   ('machine::alloc_named_register'); or the backend's own, the variables
-   base and the frame base of a noinline body.
+   x86_64 ('machine::alloc_named_register'); or the backend's own, the
+   variables base and the frame base of a noinline body.
 2. Registers are freed in the reverse order of their allocation by the
    scope that holds them: 'machine::held_registers' in the front end,
    'machine::operation_scope' in the backend.
-3. No free scratch register is the error kind 'out_of_registers' (1.9). A
-   named register held by a scratch value is the same kind, since which
-   register a value takes depends on how many are live.
+3. No free scratch register, or a named register that a scratch value holds,
+   is the error kind 'out_of_registers' (1.9).
 4. An inlined body compiles with its caller's registers held, so a deep
-   chain of inlined calls can run out where noinline would not. The check
-   of a body (1.5) is compiled like a noinline body
-   ('stmt_def_func::compile_in_frame'), with one register fewer than 'main',
-   which has no frame base; skipped code keeps the registers held where it
-   stands.
+   chain of inlined calls can run out where noinline would not.
 
 ### 1.9 Errors
 
-An error is a 'compile_error' at the token that caused it. Its location is
-'file:line:column', the column in bytes. The first error ends the compile
-(7.8); 'main.cpp' prints it with its frames, the includes that loaded its
-file and its 'detail', e.g. the register use at the failure.
+An error is a 'compile_error' at the token that caused it. The first one ends
+the compile (7.8); 'main.cpp' prints it with its frames, the includes that
+loaded its file and its 'detail', e.g. the register use at the failure.
 
 1. Frames are added while the error unwinds: an inlined call adds "called
    from", a generic instance the instances that led to it
-   ('generic_trace'), a noinline body the call that needed it (4.1). Equal
-   frames in a row print once with their count.
+   ('generic_trace'), a noinline body the call that needed it (4.1).
 2. Kinds ('compile_error::error_kind'): 'source', an error of the program,
-   and the limits of the compile ('compile_error::is_limit'):
-   'out_of_registers', 'out_of_storage' and 'inlining_limit'. Three places
-   read the kind instead of ending the compile: a version that reaches a
-   limit is dropped (5.3), an inlined recursion that runs out of registers
-   is reported as the recursion, and an inlined recursion in the check of a
-   body ends at a limit (1.5). The comment of 'error_kind' names the
-   functions.
+   and the limits of the compile: 'out_of_registers', 'out_of_storage' and
+   'inlining_limit'. Three places read the kind instead of ending the
+   compile: a version that reaches a limit is dropped (5.3), an inlined
+   recursion that runs out of registers is reported as the recursion, and an
+   inlined recursion in the check of a body ends at a limit (1.5).
 3. A file that cannot be read is an 'unlocated_error', located at its
-   'include' ('program::parse_include'). A byte order mark or a lone
-   carriage return is rejected before the first token
-   ('tokenizer::assert_source_well_formed').
+   'include' ('program::parse_include').
 4. A message stays on its line and is valid UTF-8: a control byte, invalid
-   UTF-8 or an invisible character is shown as '\xNN' ('printable',
-   'is_escaped_code_point').
+   UTF-8 or an invisible character is shown as '\xNN' ('printable').
 
 ## 2. Generic types: how 'type' with parameters becomes real types
 
@@ -560,21 +472,17 @@ type text<capacity> = list<i8, capacity>  generic, based on another
 type str = text<127>                      alias, a real type
 ```
 
-A plain type is a type right away.
-
-A generic type is not a type, it is a recipe: its fields depend on the
-parameters. Nothing is checked inside it yet; the compiler only remembers
-where its text starts.
-
-Only an alias makes a real type, by reading the recipe again with the
-arguments filled in. Reading the text again means an instance is checked
-and laid out exactly like a type written by hand (7.4). The alias also
-gives the instance the name that errors and labels print.
+A plain type is a type right away. A generic type is a recipe: its fields
+depend on the parameters, so the compiler only remembers where its text
+starts. An alias makes a real type by reading the recipe again with the
+arguments filled in, so an instance is checked and laid out exactly like a
+type written by hand (7.4). The alias also gives the instance the name that
+errors and labels print.
 
 ### 2.2 Plain type
 
-The fields are read between '{' and '}', separated by ',' (a trailing ','
-is allowed). A field without a type has the default type.
+The fields are read between '{' and '}', separated by ','. A field without a
+type has the default type.
 
 ### 2.3 Generic type
 
@@ -585,13 +493,9 @@ type list<T type, capacity> {
 }
 ```
 
-'T type' is a type parameter, 'capacity' a constant parameter. A parameter
-may not be a keyword, a built-in name, the name of the type, of its base or
-of another parameter. It hides a global of its name (1.3).
-
-The braced block is skipped unread, so an error in the fields is found only
-when an alias reads them. A keyword that starts a definition, e.g. 'func',
-ends the skip, so a missing '}' is reported at the next definition.
+'T type' is a type parameter, 'capacity' a constant parameter. The braced
+block is skipped unread, so an error in the fields is found only when an
+alias reads them.
 
 ### 2.4 Generic type based on another generic type
 
@@ -599,10 +503,8 @@ ends the skip, so a missing '}' is reported at the next definition.
 type text<capacity> = list<i8, capacity>
 ```
 
-This specializes a generic type without repeating its fields. The base must
-be a generic type with as many parameters as arguments given (1054). The
-arguments are kept as written, since they may name parameters that have no
-value yet.
+This specializes a generic type without repeating its fields. The arguments
+are kept as written, since they may name parameters that have no value yet.
 
 ### 2.5 Alias
 
@@ -610,10 +512,9 @@ value yet.
 type str = text<8>
 ```
 
-Each argument is checked against its parameter: a type for a type
-parameter, a constant for a constant parameter. The result, a list of
-'generic_arg', builds the instance (2.6); then 'str' is registered and its
-methods are made (2.7).
+Each argument is checked against its parameter, a type for a type parameter,
+a constant for a constant parameter. Then the instance is built and its
+methods are made.
 
 ### 2.6 Building the instance, level by level
 
@@ -627,13 +528,10 @@ str = text<8>
            no base: read the fields here
 ```
 
-At each level a 'parse_toc::generic_scope' makes the parameters visible,
-the types in 'type_table' and the constants in a block of the scopes, and
-the base arguments are resolved in it; it ends before the next level, so a
-base may reuse the same parameter names. At the last level the fields are
-read from the saved text, so 'str' gets 'array i8[8]' and 'len'. Every level
-is recorded as an instance, so the methods of every level are made for 'str'
-and an error can name each step.
+At each level a 'parse_toc::generic_scope' makes the parameters visible and
+the base arguments are resolved in it. At the last level the fields are read
+from the saved text, so 'str' gets 'array i8[8]' and 'len'. The methods of
+every level are made for 'str'.
 
 ### 2.7 Methods
 
@@ -641,17 +539,11 @@ and an error can name each step.
 func list.is_full() res bool { ... }
 ```
 
-A method of a generic type is a recipe too: every instance gets its own
-copy, read again with its arguments.
-
-1. When an alias is made, the methods of every level are made in the order
-   they are defined.
-2. A method defined after some aliases is made at once for each of them, so
-   the order in the source does not decide which instances have it.
-3. In a method the name of its generic type is the type of the instance, e.g.
-   'other list' of 'func list.append(other list)'. Any other generic type
-   needs an alias, also in a field, so 'e entry<K, V>' in a generic type is
-   rejected: the type of 'e' is made a parameter, which the alias fills in.
+A method of a generic type is a recipe too: every instance gets its own copy,
+whether the method is defined before or after the alias. In a method the name
+of its generic type is the type of the instance, e.g. 'other list' of
+'func list.append(other list)'. Any other generic type needs an alias, also
+in a field.
 
 ### 2.8 Errors
 
@@ -673,16 +565,11 @@ type str = text<8>
      ^~~
 ```
 
-An error inside a base adds one frame per base, e.g. 'list<i8, 8>'.
-
 ### 2.9 Order rules
 
 1. A generic type is defined before an alias or a based type names it.
-2. A method of a generic type may come before or after the aliases (2.7).
-3. The fields and methods of a generic type see the names defined before
+2. The fields and methods of a generic type see the names defined before
    them, also when a later alias instantiates them.
-4. A generic parameter hides a global of its name wherever the global is
-   defined (1.3).
 
 ### 2.10 Generic functions
 
@@ -698,20 +585,12 @@ generic: 'point.at(...)' has no place for type arguments.
 
 #### 2.10.1 Definition
 
-A type parameter may not be a keyword, a built-in name, or the name of the
-function, of the method's type, of another generic parameter, of a
-parameter or of the result. It hides a global of its name (1.3).
-
-For a call to omit the type arguments, the definition keeps the declared
-types of its parameters and result ('generic_signature'). A call looks for
-each type parameter in:
+A call that omits the type arguments looks for each type parameter in the
+declaration ('generic_signature'):
 
 1. the first parameter declared with exactly that type or an array of it,
    e.g. 'a T' or 'a T[]'
 2. the result, when declared 'res T'
-
-A method of a generic type with type parameters of its own is one generic
-function per instance of the type, e.g. 'str.append' (0770).
 
 #### 2.10.2 Call: the type arguments
 
@@ -722,41 +601,26 @@ x = tz.to()        deduced from the destination: T = the type of 'x'
 ```
 
 Written type arguments must match the count and each names a type, not an
-array: 'f<i32>(buf)' passes the 'i32[]' 'buf' to 'a T[]'.
+array. Deduced, each type parameter is looked for in order:
 
-Deduced, each type parameter is looked for in order:
-
-1. The argument of the parameter declared with it (2.10.1, item 1). The
-   arguments are parsed left to right at their parameter types, so the
-   deducing argument is read ahead for its type
-   ('generic_call::argument_type'). Only an argument whose text shows its
-   type tells it:
+1. The argument of the parameter declared with it. It is read ahead for its
+   type ('generic_call::argument_type'), and only an argument whose text
+   shows its type tells it:
 
    ```text
    same(s, t)              T = the type of 's', likewise a field or element
-   same(k, t)              T = i8 for 'let k = i8(3)'
-   same(true, b)           T = bool (1908)
+   same(true, b)           T = bool
    same(name{}, t)         T = name, likewise a constructor call
-   same(i8{}, t)           T = i8, likewise 'i8' or 'name' alone (9045)
    same(mk(), t)           T = the return type of a non-generic 'mk'
    same(i8(n), t)          T = i8
-   sum(b)                  T = i8 for 'a T[]' and 'b i8[4]' (0810, 8660)
+   sum(b)                  T = i8 for 'a T[]' and 'b i8[4]'
    ```
 
-   These tell nothing, and step 2 is tried:
-
-   ```text
-   same(1, t)              a number: its type depends on where it goes
-   same(n, t)              an untyped constant
-   same({}, t)             '{}' does not name a type
-   same(s + 1, t)          an expression
-   same(s.get(), t)        a method call
-   ```
+   A number, an untyped constant, '{}', an expression such as 's + 1' and a
+   method call tell nothing, and step 2 is tried.
 
 2. The destination, when the result is declared with it: the type the call
-   is assigned to, also as an element of a list assigned to it. A
-   conversion or a comparison gives none; a value computed in the default
-   type, e.g. an index, gives 'int' (9041).
+   is assigned to. A conversion or a comparison gives none.
 
    ```text
    var m = name{}
@@ -765,14 +629,8 @@ Deduced, each type parameter is looked for in order:
    c = i16(make(2))            rejected: "cannot deduce 'T' ..."
    ```
 
-   'var m = make(2)' has no destination type, since 'm' takes its type from
-   the call. A 'bool' destination counts only when the call is the whole
-   value, e.g. 'b = make(2)' (3360).
-
-3. If neither tells the type, every argument is still parsed in order, and
-   after the ')' the first type parameter not deduced is reported. So the
-   errors of the arguments come first, in the order of the call (2249, 3362
-   to 3365, 4201). The call asks for the type arguments to be written:
+3. If neither tells the type, the arguments are still parsed, so their
+   errors come first, then the first type parameter not deduced is reported:
 
    ```text
    example.baz:15:13: cannot deduce 'T' of generic function 'make', write
@@ -781,44 +639,28 @@ Deduced, each type parameter is looked for in order:
            ^~~~
    ```
 
-   Written, the same call is 'var m = make<name>(2)'.
-
 #### 2.10.3 Call: the instance
 
-The instance is named like an instance of a generic type, e.g. 'make<str>'
-or 'tokenizer.to<name>'. A label has no '<', '>', ',' or ' ', so there it
-is 'tokenizer.to..name'; since a name has no '..', 'f<a, b>' ('f..a.b') and
-'f.a<b>' ('f.a..b') stay apart.
-
-An existing instance is reused, so each combination is checked once.
-Otherwise the definition is read again with each type parameter naming its
-argument, and added as an ordinary function. From then on the call is a
-call of an ordinary function, inlined or noinline.
+The instance is named like an instance of a generic type, e.g. 'make<str>';
+in a label 'tokenizer.to<name>' is 'tokenizer.to..name'. An existing instance
+is reused, so each combination is checked once. Otherwise the definition is
+read again with each type parameter naming its argument, and added as an
+ordinary function. From then on the call is a call of an ordinary function,
+inlined or noinline.
 
 An error in the body is reported where the bad code is, then the call that
-needed the instance, as in 2.8:
-
-```text
-example.baz:9:9: field 'size' not found in type 'name'
-    res.size = n
-        ^~~~
-example.baz:13:13: instantiated by 'make<name>'
-    var m = make<name>(2)
-            ^~~~
-```
+needed the instance, as in 2.8.
 
 #### 2.10.4 Order rules
 
 1. A generic function is defined before a call names it.
-2. The type of a parameter is fixed before its argument is parsed, so an
-   argument is parsed at its type in the instance. This is why a deducing
-   argument is read ahead; written type arguments make the instance before
-   the arguments, deduced ones after them.
-3. The body sees the names defined before the generic function, as a plain
-   body does, and the methods and instances reached through its type
-   arguments that are defined before the call.
+2. The body sees the names defined before the generic function, and the
+   methods and instances reached through its type arguments that are defined
+   before the call.
 
 ### 2.11 Where in the code
+
+Look up when needed.
 
 ```text
 generic_registry (generics.hpp)       the generic definitions and the type
@@ -843,10 +685,10 @@ generic_trace (generics.hpp)          the instances that led to an error
 ### 3.1 Reads, writes and their order
 
 Evaluation is left to right: the operands of a list, the arguments of a
-call, the parts of a statement and the parts a literal writes. Code
-generation follows the same order, so the checks walk a statement in that
-order and check each read against the writes before it: the code that is
-checked is the code that is emitted.
+call, the parts of a statement and the parts a literal writes. The checks
+walk a statement in the order the code is generated and check each read
+against the writes before it: the code that is checked is the code that is
+emitted.
 
 A name in an argument, a comparison side or a bulk or io argument is read
 where it is used, after the later operands, so a call in a later operand
@@ -857,10 +699,8 @@ list reads each operand at its place. The check is stricter than needed:
 Each node lists its operands in evaluation order in 'visit_operands', and
 the walks of the checks follow from it. Its default is
 'std::unreachable()', so a node that does not list its operands fails a
-test that reaches it instead of skipping the checks. An operand is a
-'node_operand' ('ub_reads.hpp'). The class comment of 'statement' lists the
-walks, the header of 'ub_order.hpp' the order checks. The aliasing of call
-arguments is not an order: see 3.2 to 3.7 and 4.2.
+test that reaches it instead of skipping the checks. The class comment of
+'statement' lists the walks, the header of 'ub_order.hpp' the order checks.
 
 ### 3.2 Aliasing: the problem
 
@@ -891,16 +731,14 @@ steps:  index (run-time)  field 'items'  index (constant 1)  field 'name'
 ```
 
 Two paths from the same root follow the same types, so at one position both
-are fields or both indexes. Fields never overlap, so different offsets are
-different fields.
+are fields or both indexes.
 
 ### 3.4 Why paths and not bytes
 
 A run-time index turns one byte range into a set of ranges spaced by the
-element size; comparing such sets means lining up periods and alignment. A
-path keeps the structure the bytes lose: two accesses that take different
-fields at the same position never meet, whatever the indexes. So the check
-is exact for every path the language can write.
+element size, and comparing such sets means lining up periods and alignment.
+A path keeps the structure the bytes lose: two accesses that take different
+fields at the same position never meet, whatever the indexes.
 
 ### 3.5 Comparing two paths
 
@@ -925,10 +763,6 @@ Examples:
     same field, run-time index                        => may alias
 'es[1].items[i].f' and 'es[k].other'
     [1] and [k] go on, 'items' and 'other' differ     => disjoint
-'arr[1]' and 'arr[2]'
-    different constant indexes                        => disjoint
-'arr[1]' and 'arr[i]'
-    run-time index                                    => may alias
 'arr[i - 1]' and 'arr[i]'
     run-time indexes, their values are not compared   => may alias
 'es' and 'es[i].other'
@@ -951,10 +785,8 @@ The element 'e' of a 'foo' stands for its array with a run-time index.
 A value is written part by part in the order 'compile' writes it
 ('plan_writes' makes a 'write_plan'): a field list field by field, an array
 literal element by element, a list of constants, a string, the zeroed rest,
-a call or a copy at once. A 'dat' folds the values of the same plan at the
-parse and emits it as data lines. Each read in a part is resolved to its root
-variable ('toc::storage_of'), so the 'e' of a 'foo' and its array are the
-same variable:
+a call or a copy at once. Each read in a part is resolved to its root
+variable ('toc::storage_of') and checked against the parts before it:
 
 ```text
 p = {p.y, p.x}                 'x' is written first, then 'p.x' reads it =>
@@ -970,17 +802,14 @@ e = ps[1] * 2 + ps[1]          'e' may be 'ps[1]': the compile would write
                                goes through a scratch register
 ```
 
-The last case is decided by
-'expr_arith::destination_is_clobbered_before_read'.
-
 ### 3.8 Fuzzing the aliasing check
 
-The aliasing check is tested against a brute force over the bytes, trying
-every value of every run-time index: 'qa/fuzz/fuzz-alias.sh'.
+'qa/fuzz/fuzz-alias.sh' tests the check against a brute force over the bytes,
+trying every value of every run-time index.
 
 ### 3.9 What a call does
 
-The parse summarizes each body ('body_uses', 4.2): the globals it reads and
+The parse summarizes each body ('body_uses'): the globals it reads and
 writes, also through its calls, and what it reads and writes of each
 argument, e.g. only 'q.y' of 'sety(q)' ('stmt_call::visit_callee_effects').
 A path passed on to a call is recorded as read whole (8.3). A function that
@@ -990,16 +819,14 @@ as written whole and another as read whole; no fixed point is needed.
 ### 3.10 Definite assignment
 
 'ub_assigned.hpp' tells which bytes of a function's result are set before
-they are read. 'assignment_flow' walks the body; every path must set the
-result before it returns ('stmt_def_func::assert_sets_result'). Each
-statement reports what it does ('assign', 'end_path', 'record_break'), the
-walk joins the paths, and 'assigned_bytes' keeps the bytes set on every
-path. A read outside them is "result 'res' is read before it is set". The
-same walk finds unreached statements (1.5.1).
+they are read. 'assignment_flow' walks the body and joins the paths;
+'assigned_bytes' keeps the bytes set on every path. Every path must set the
+result before it returns ('stmt_def_func::assert_sets_result'), and a read
+outside the set bytes is "result 'res' is read before it is set".
 
 A variable is set where it is declared, so the only local that can be read
 unset is one its own initializer names, 'var x = x + 1', which the resolver
-rejects ('scope::initializer').
+rejects.
 
 Unlike aliasing, this check needs bytes, since it asks whether a read is
 inside what was assigned:
@@ -1017,11 +844,8 @@ func make() res point {        the same for the result of a function
 }
 ```
 
-Both checks share one walk ('statement::visit_reads'), which hands out the
-path of each read; a path from the result also keeps its bytes. After a
-run-time index the element is unknown, so the bytes are the whole array: a
-write through 'arr[i]' assigns nothing, and a read through it needs the whole
-array assigned.
+After a run-time index the element is unknown: a write through 'arr[i]'
+assigns nothing, and a read through it needs the whole array assigned.
 
 ## 4. Noinline calls: the frame and the shared storage
 
@@ -1044,26 +868,20 @@ address    | result address         |    the callee's frame base
            +------------------------+
 ```
 
-1. The slots: the address of the result, then one per parameter
-   ('stmt_def_func::frame_slots'). A method's receiver goes in a register
-   ('r11' on x86_64, 's11' on rv32i). A value that is not a variable in
-   memory goes through a temporary of the call. The arguments are computed
-   in their order (1711).
-2. The frame starts after the caller's storage, aligned to the size of an
-   address, not at the stack pointer. The frame base is 'rbx' or 's1'; 'main'
-   uses the variables base, 'rbp' or 's0'. A body's frame size is the peak of
-   its storage, a constant named after the body ('frame_size_label').
+1. A method's receiver goes in a register ('r11' on x86_64, 's11' on rv32i).
+   A value that is not a variable in memory goes through a temporary of the
+   call. The arguments are computed in their order (1711).
+2. The frame starts after the caller's storage, not at the stack pointer. The
+   frame base is 'rbx' or 's1'; 'main' uses the variables base, 'rbp' or
+   's0'. A body's frame size is the peak of its storage.
 3. 'machine::call_function' saves the registers allocated at the call on the
    stack, loads the receiver's address, sets the frame base, calls and
-   restores them. The return address is on the stack too, on rv32i the body
-   saves 'ra' there.
-4. '--checks=frame' checks that the callee frame fits in '--vars'
-   ('machine::check_frame_capacity'); '--checks=stack' on the bare-metal
-   targets checks that the call fits in the stack
-   ('machine::check_stack_capacity').
+   restores them. The return address is on the stack too.
+4. '--checks=frame' checks that the callee frame fits in '--vars';
+   '--checks=stack' on the bare-metal targets checks that the call fits in
+   the stack.
 
-An error in the body carries the call that needed it as a frame
-('noinline_body::call_tk', 'stmt_def_func::with_call_frame_on_error').
+An error in the body carries the call that needed it as a frame.
 
 ### 4.2 Shared storage
 
@@ -1072,26 +890,24 @@ which arguments are the same variable; an inlined body treats a parameter as
 a variable of its own too (3.6). So the error "may share storage" is
 reported at the call.
 
-The call is judged by what it passes and by the summary of the body
-('body_uses', 3.9), without compiling the body
-('stmt_call::assert_no_shared_storage'), so the verdict is the same inlined
-and noinline. Of the result destination, the arguments and the globals the
-callee uses, two may not reach the same bytes where one writes them:
+The call is judged by what it passes and by the summary of the body (3.9),
+without compiling the body ('stmt_call::assert_no_shared_storage'), so the
+verdict is the same inlined and noinline. Of the result destination, the
+arguments and the globals the callee uses, two may not reach the same bytes
+where one writes them:
 
 1. 'f(a, a)' is rejected where 'f' writes 'p.x' and reads 'q.x', accepted
    where it reads 'q.y'
 2. 'f(g)' is rejected where 'f' writes its parameter and reads 'g'
 3. 'g = f()' is rejected where 'f' reads 'g'
 
-A value without storage, a constant or '{1, 2}', shares nothing
-(it has no place, 'stmt_call::argument_places').
+A value without storage, a constant or '{1, 2}', shares nothing.
 
 ## 5. Versions of the same code: compiled, measured, the shorter kept
 
 ### 5.1 Why
 
-Some statements can be compiled in more than one way, and which is shorter
-depends on code not compiled yet:
+Two choices depend on code not compiled yet:
 
 1. a memory destination: computing in place costs a load and a store per
    operation on rv32i, a scratch register one extra store
@@ -1099,58 +915,31 @@ depends on code not compiled yet:
    every access adds base and index again; folded into a register, it costs
    one 'add' but holds a register
 
-Predicting this needs a cost model that duplicates the code generator.
-Compiling both and measuring is exact and needs no model (7.10). Other
-choices are fixed, since measuring them gains little: five together 0.1% of
-the rv32i code of the tests, a sixth 0.16% ('A.8.' and round 151 in
+Both versions are compiled and measured in machine instructions, a pseudo
+instruction counting as the ones it expands to. The shorter is kept, on ties
+the first, which is the one without the extra register
+('compile_toc::emit_most_efficient'). Other choices are fixed, since
+measuring them gains little ('A.8.' and round 151 in
 'etc/todo-resolved.txt').
-
-The versions are measured in machine instructions, a pseudo instruction
-counting as the ones it expands to. The shorter is kept, on ties the first;
-a caller passes first the version without the extra register
-('compile_toc::emit_most_efficient').
 
 ### 5.2 Nested choices take the first
 
 A choice inside a version or a dry run is not measured: it emits its first
 version ('machine::emit_most_efficient'). So the code under a choice
-compiles twice whatever its depth, instead of doubling per level of nested
-choices. This costs 0.15% of the rv32i code of the tests.
-'--versions=nested' measures every choice and '--versions=last' keeps the
-second of every choice, at that compile time cost.
-
-Compile time grows with the input in two other places:
-
-1. the padding of an instance: it is zeroed gap by gap, or as a whole past
-   a gap count each backend measured, so thousands of gaps stay cheap
-   ('machine::zero_padding')
-2. deducing a type argument from a path parses the path twice, so a generic
-   call nested in such an index doubles per level, e.g.
-   'id(a[id(a[id(a[i])])])'; a written type argument avoids it
+compiles twice whatever its depth, instead of doubling per level. This costs
+0.15% of the rv32i code of the tests. '--versions=nested' measures every
+choice.
 
 ### 5.3 State: each version starts from the same machine
 
-A version changes more than the lines it emits. The version scopes save what
-it changes and put it back when it ends, also when an error unwinds it; the
-kept version's end state is then set again (1.4 lists it by owner). So the
-report describes the code in the output, and a routine that only a dropped
-version calls is not emitted.
+The version scopes (1.4) put back what a version changed, and the kept
+version's end state is then set again. So the report describes the code in
+the output, and a routine that only a dropped version calls is not emitted.
 
 A version that hits a limit of the compile (1.9 item 2) is not available,
-and the other one is kept, e.g. an inlined call with fifteen indexed
-arguments on rv32i. The second version holds the registers of the first and
-more, so only the second can run out alone; when the first runs out, its
-error is reported. Any other error ends the compile. A dry run inside a
-version keeps the kind of its error, so a limit that skipped code reaches
-only in the second version drops that version (3150 to 3153).
-
-What a failed version entered is left when its error unwinds:
-
-1. 'assembler::capture' drops the lines it captured
-2. the 'compile_toc::scope_entry' of each scope an inlined body entered pops
-   it and its storage
-3. the rv32i state of a bulk operation is a local of the call
-   ('machine_rv32i::bulk_operation')
+and the other one is kept. The second version holds the registers of the
+first and more, so only the second can run out alone; when the first runs
+out, its error is reported. Any other error ends the compile.
 
 ### 5.4 Testing the version that is dropped
 
@@ -1178,11 +967,10 @@ rv32i    a base register and a 12-bit offset; an index, a scale and a larger
          displacement are added into a register right before the access
 ```
 
-So the path walk never asks how an access is encoded. It asks only which
-scales the backend lowers ('can_lower_index_scale'), and an inlined call
-asks whether the target has base + index addressing
-('has_indexed_addressing', 5.1). The operand holds one index register, so a
-second run-time index needs the address so far in a register first.
+So the path walk never asks how an access is encoded, only which scales the
+backend lowers ('can_lower_index_scale'). The operand holds one index
+register, so a second run-time index needs the address so far in a register
+first.
 
 ### 6.2 Walking the path
 
@@ -1232,30 +1020,14 @@ w.rooms[i].items[j].x = 5
     mov qword [r15 + r14 + 8], 5      '+ 8' is the field 'x'
 ```
 
-On rv32i ('item' is 8 B with 'x' at 4, 'room' is 36 B with 'items' at 4, 's0'
-points 2032 B past 'vars', 6.6) the scale 8 of 'j' stays in the operand and
-is lowered at the store:
-
-```text
-    lw t0, -1744(s0)                  i
-    slli t1, t0, 3                    i * 36 as (i * 8 + i) * 4
-    add t0, t1, t0
-    slli t0, t0, 2
-    add t0, s0, t0                    'rooms[i].items' folded
-    addi t0, t0, -2028                'w' at -2032, 'items' at +4
-    lw t1, -1740(s0)                  j
-    slli t2, t1, 3                    the operand '[t0 + t1 * 8 + 4]' lowered
-    add t2, t2, t0
-    li t3, 5
-    sw t3, 4(t2)
-```
+On rv32i the scale 8 of 'j' stays in the operand and is lowered to a shift
+and an 'add' at the store.
 
 ### 6.3 The scale
 
 An element size the backend lowers stays the scale: 1, 2, 4 and 8 on
 x86_64, any power of two on rv32i. Any other size multiplies the index
-register first ('scale_index'): 'imul' or a shift on x86_64, shifts and adds
-on rv32i ('multiply_by_shifts_and_adds').
+register first ('scale_index'), on rv32i with shifts and adds.
 
 ### 6.4 A constant added to an index
 
@@ -1267,19 +1039,8 @@ displacement ('compile_without_trailing_addend'):
 ```
 
 Not with the 'upper', 'lower' or 'overflow' checks, which test the whole
-index or the '+ 1' itself; then the index is 'j + 1' in the register:
-
-```text
-    mov r14, qword [rbp + 584]
-    inc r14
-    cmp r14, 4
-    jge baz_bounds_panic
-    sal r14, 4
-    mov qword [r15 + r14 + 8], 7
-```
-
-A run-time index is checked in its register before it is scaled. The start
-of a bulk operation is checked with its count (7.14).
+index or the '+ 1' itself; then 'j + 1' is computed in the register, checked
+and scaled.
 
 ### 6.5 Addresses an inlined call computed
 
@@ -1295,18 +1056,14 @@ w.rooms[i].items[j].set(8)            func mut item.set(v) { self.x = v }
     mov qword [r15 + r14 + 8], 8      'self.x'
 ```
 
-A path in the body starts at that address; a field adds its offset
-('ident_info::field'). The registers stay allocated until the body is
-compiled. On rv32i the body may instead use the address folded into one
-register, whichever is shorter (5.1).
+A path in the body starts at that address; a field adds its offset. The
+registers stay allocated until the body is compiled. On rv32i the body may
+instead use the address folded into one register, whichever is shorter (5.1).
 
 ### 6.6 The bases
 
-The parse places each 'dat' ('parse_toc::add_dat'), so the variables start
-at a fixed point after the dats ('data_table::vars_start_bytes'), whatever
-the order in the source. The dats are at negative offsets from 'vars',
-followed by the padding that aligns the variables, and 'baz.ld' asserts the
-order.
+The parse places each 'dat', at negative offsets from 'vars', so the variables
+start at a fixed point whatever the order in the source.
 
 The variables base points a fixed distance past 'vars'
 ('variables_base_past_vars_bytes'):
@@ -1321,8 +1078,9 @@ A noinline body addresses its locals from its frame base, 'rbx' or 's1'.
 ### 6.7 Registers
 
 A path ('stmt_identifier::path_address') adds the scratch registers it
-allocates to those its caller holds. A fold may overwrite only the path's own
-registers ('path_address::fold_register'):
+allocates to those its caller holds, and the caller frees them after its
+access. A fold may overwrite only the path's own registers
+('path_address::fold_register'):
 
 ```text
 1. the register the caller loads the final address into anyway
@@ -1332,11 +1090,9 @@ registers ('path_address::fold_register'):
 4. otherwise a new register
 ```
 
-The caller frees them in reverse order after its access, or before a copy
-of the value, which may then load the value into one of them; so the
-listing shows 'free scratch register' above the load.
-
 ### 6.8 Where in the code
+
+Look up when needed.
 
 ```text
 stmt_identifier::compile_lea          the walk of 6.2
@@ -1365,20 +1121,17 @@ writes the instructions. There is one level to read, and each statement is
 quoted above its instructions in the output.
 
 Rejected: a lower-level representation with passes over it, another layer to
-learn for optimizations that are local here; where the shorter of two forms
-depends on later code, both are compiled (chapter 5).
+learn for optimizations that are local here.
 
-Cost: no optimization across statements, e.g. a value stored and loaded
-again by the next statement. Only a few peephole passes run on the output
-(1.2 item 3; 'etc/todo.txt' section 2).
+Cost: no optimization across statements but the few peephole passes on the
+output (1.2 item 3).
 
 ### 7.2 A node parses itself and keeps every token
 
-A call is checked against its callee while it is parsed: type arguments are
-deduced and a 'mut' argument must be writable. The grammar needs the names
-too: 'point{' is an instance literal only when 'point' is a type, 'f<' a
-generic call only when 'f' is generic. So a statement parses in its
-constructor and declares names as it goes. It keeps every token with its
+A call is checked against its callee while it is parsed, and the grammar
+needs the names too: 'point{' is an instance literal only when 'point' is a
+type, 'f<' a generic call only when 'f' is generic. So a statement parses in
+its constructor and declares names as it goes. It keeps every token with its
 whitespace and comments, so the source is reproduced exactly
 ('--reproduce-source' checks it in every test).
 
@@ -1395,27 +1148,25 @@ Code asks a node capability queries ('operand_path', 'fold', ...), never its
 kind.
 
 Rejected: the nodes as a 'std::variant', which gains nothing when nothing
-switches on the kind and boxes every child; one tree per concern, which
-makes each node four classes kept in step.
+switches on the kind; one tree per concern, which makes each node four
+classes kept in step.
 
-Cost: a missing override shows when the compiler runs, not when it builds. A
-default that no node should reach is 'std::unreachable()', so a missing
-override fails a test that reaches it, as a crash without a message; the
-stack in a debugger, of a './make.sh build', tells the node.
+Cost: a missing override shows when the compiler runs, not when it builds: a
+default that no node should reach is 'std::unreachable()', a crash without a
+message in the test that reaches it.
 
 ### 7.4 Generic definitions are text parsed again
 
-An instance of a generic is its definition parsed again with each parameter
-naming its argument (chapter 2). An instance is then an ordinary definition:
-one code path, the same checks and errors.
+An instance is then an ordinary definition (chapter 2): one code path, the
+same checks and errors.
 
 Rejected: substituting arguments in a parsed tree; every node class would
 need a copy, and the parser could not tell 'T{' or 'T.at' apart without
 knowing what 'T' names.
 
 Cost: an error in a generic definition shows at its first instance; the
-generic functions never instantiated are listed in the report, a generic
-type without an alias is not.
+report lists the generic functions never instantiated, not the generic types
+without an alias.
 
 ### 7.5 Calls are inlined, parameters are bound to arguments
 
@@ -1434,9 +1185,9 @@ Cost:
 2. every function is checked without its calls (1.5)
 3. a statement compiles once per inlined call and per version, so its
    compile must be repeatable (1.4)
-4. an inlined body holds its caller's registers (1.8), and the limits of
-   inlining ('inline_call': 64 levels of recursion, 256 open blocks and
-   calls, 4096 calls inlined in one call) depend on the caller
+4. an inlined body holds its caller's registers (1.8), and inlining has
+   limits ('inline_call': 64 levels of recursion, 256 open blocks and calls,
+   4096 calls inlined in one call)
 
 ### 7.6 'toc' is one facade over the tables, typed by phase
 
@@ -1453,18 +1204,17 @@ Rejected: passing the tables one by one, every signature would carry what
 its callees need; one context with a run-time phase, asserted in every
 method.
 
-Cost: 'toc.hpp' holds about 4k lines, grouped by the maps above the
-classes; a node can reach every table its phase reads.
+Cost: 'toc.hpp' holds about 4k lines; a node can reach every table its phase
+reads.
 
 ### 7.7 One translation unit
 
 'main.cpp' includes the headers and './make.sh build' compiles it in one
-call ('CMakeLists.txt' serves only the profile build of 'scripts/perf.sh').
-The include cycles between the node classes are broken in 'decouple.hpp',
-'parse_statement.hpp', 'expr_type_impl.hpp' and 'stmt_identifier_impl.hpp'.
-For the same reason three headers define members of an earlier class:
-'tokenizer.hpp', 'register_report.hpp' and 'stmt_identifier.hpp'. A forward
-declaration of a class used only by reference or pointer is allowed.
+call. The include cycles between the node classes are broken in
+'decouple.hpp', 'parse_statement.hpp', 'expr_type_impl.hpp' and
+'stmt_identifier_impl.hpp'. For the same reason three headers define members
+of an earlier class: 'tokenizer.hpp', 'register_report.hpp' and
+'stmt_identifier.hpp'.
 
 Rejected: a translation unit per header; each cycle between node classes
 would need an interface of its own.
@@ -1473,12 +1223,11 @@ Cost: every change rebuilds everything.
 
 ### 7.8 The first error ends the compile
 
-No code recovers from an error of the program; the three places that read
-a limit of the compile drop it or report it as another (1.9 item 2), so no
-error leads to a second, wrong one.
+No code recovers from an error of the program, so no error leads to a second,
+wrong one.
 
 Rejected: several errors per run, each statement would need a recovery
-point and later errors could be caused by earlier ones.
+point.
 
 Cost: one error per run.
 
@@ -1488,19 +1237,16 @@ Cost: one error per run.
 says where it starts: 'array_copy(a[1], b, n)'. 'read', 'write' and the
 sector functions follow the system calls: the count and start are trailing
 and optional, 'read(fd, a, n, 1)'. An element there, 'read(fd, a[1])', would
-be unclear (one element or the rest?), so it is rejected
-('stmt_builtin_io::assert_buffer_path').
+be unclear (one element or the rest?), so it is rejected.
 
 Rejected: one spelling for both; the bulk functions would need a start per
 array, and the io functions a required count.
 
-Cost: two range models, 'bulk_operands' and 'stmt_builtin_io', sharing
-'assert_constant_range'.
+Cost: two range models, 'bulk_operands' and 'stmt_builtin_io'.
 
 ### 7.10 Two versions compiled and measured
 
-Where the shorter of two forms depends on code not compiled yet, both are
-compiled and the shorter is kept (chapter 5).
+See chapter 5.
 
 Rejected: a cost model, which would duplicate each backend.
 
@@ -1529,8 +1275,7 @@ rv32i, 'i32' gives up the width of x86_64.
 
 Cost: the default type's arithmetic depends on the target, e.g. 'x + x'
 with 'x' 2000000000 is 4000000000 on x86_64 and an overflow on rv32i
-(chapter 8). A program that writes its types does not, except where the
-default type is used whatever is written, e.g. an index.
+(chapter 8).
 
 ### 7.13 The kind of a value is checked where it is parsed
 
@@ -1539,34 +1284,25 @@ instance where a number is needed, a number where a 'bool' is, a whole array
 where any of them is ('expr_any::assert_number_kind',
 'expr_bool_op::assert_boolean_operands', 'assert_not_whole_array'). The
 compile checks the width ('statement::assert_not_narrowed'), that of a call
-argument the parse too ('stmt_call::assert_argument_type').
+argument the parse too.
 
-Why: every value passes one point at the parse, the constructor of
-'expr_any', while the compile reaches a value in about seven ways; a check
-in each is a type error accepted where one is missed. Since all code is
-compiled (1.5.1), the phase changes no verdict.
+Rejected: the compile as the one owner. Every value passes one point at the
+parse, the constructor of 'expr_any', while the compile reaches a value in
+about seven ways, each a type error accepted where a check is missed.
 
-Rejected: the compile as the one owner; each path that was covered showed
-the next one.
-
-Cost: one rule split by phase, the kind at the parse and the width mostly at
-the compile.
+Cost: one rule split by phase. Since all code is compiled (1.5.1), the phase
+changes no verdict.
 
 ### 7.14 The range of a bulk operation is checked after its count
 
 The built-ins emit their arguments in source order and check a range once,
 when all of it is computed: '0 <= start', '0 <= count' and 'start + count <=
-length'. The io functions take the start last
-('stmt_builtin_io::check_range'). The bulk functions take each start before
-the count, so the address walk keeps it in a register
-('lea_request::start_register') and 'bulk_operands::argument_emitters' checks
-the range after the count. No element is read or written before the check.
+length'. The bulk functions take each start before the count, so the start is
+kept in a register until then ('lea_request::start_register'). No element is
+read or written before the check.
 
 Rejected: checking a start in the walk of its address too, a second model for
-the same range; checking a constant count with the start, which computes the
-second array after the check, out of source order; the count first, which
-runs output and checks in the reverse of the source; the count first in the
-language, a language change for a code generation detail.
+the same range; computing the count first, against the source order.
 
 Cost: a run-time start is held in a register while the count is computed; a
 start out of bounds panics after the count has run, at the line of the count.
@@ -1574,9 +1310,9 @@ start out of bounds panics after the count has run, at the line of the count.
 ## 8. Undefined behavior: what is rejected and what is checked
 
 The goal: every program the compiler accepts is free of undefined behavior
-when compiled with '--checks=noub'. Each case below is rejected at compile
-time or checked at run time, so a result does not depend on the target, on
-inlining or on the version of code kept.
+when compiled with '--checks=noub'. Each case is rejected at compile time or
+checked at run time, so a result does not depend on the target, on inlining
+or on the version of code kept.
 
 The exceptions:
 
@@ -1613,31 +1349,24 @@ What depends on the target, and nothing else does:
    device. Affects the result.
 
 On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
-any other returns -9 without a system call (2860, 2862, 6960). A descriptor or
-a sector led by 'i8' or 'i16' is computed at 'i32'.
+any other returns -9 without a system call. A descriptor or a sector led by
+'i8' or 'i16' is computed at 'i32'.
 
 So under 'noub' the result of an accepted program does not depend on the
 target when it writes its types, stays within the limits and keeps what item
 1 computes in the default type within 32 bits.
 
-'==' compares bytes, so the compiler keeps them determined by the fields: a
-declaration zeroes its variable, a value written in parts zeroes what it does
-not list ('expr_type::plan_unwritten'), a result written field by field has
-its padding zeroed ('call_site::zero_result_padding'), and no conversion
-makes a 'bool'.
+'==' compares bytes, so the compiler zeroes what no field writes:
+declarations, the unlisted parts of a value and the padding of a result.
 
 The bytes that 'read' and 'sector_read' put into a buffer are assumed to be
-written from the same type: a 'bool' is 0 or 1 and padding is 0. Other bytes
-are not checked; a 'bool' read as 120 is true as a condition but equal to
-neither 'true' nor 'false', and such a byte converts alike on every target
-(7340).
-
-The checks run in three phases: the parse rejects unassigned reads, wrong
-kinds of value, narrowed arguments and constant indexes out of bounds, the
-compile the order, the aliasing, shared storage and the other narrowing and
-constants out of range, and the code the run-time checks.
+written from the same type: a 'bool' is 0 or 1 and padding is 0. A 'bool'
+read as 120 is true as a condition but equal to neither 'true' nor 'false',
+alike on every target (7340).
 
 ### 8.1 The catalog
+
+Look up when needed.
 
 | class | example | how | option | tests |
 |---|---|---|---|---|
@@ -1668,12 +1397,11 @@ x86_64: a write past an array goes on silently, a division by zero stops
 with a signal, a shift by 65 shifts by 1 (the machine masks the count), a
 signed overflow wraps, and an overlapping 'array_copy' copies in the blocks
 of the target. Such results can depend on the target, on inlining and on the
-version kept. With 'noub' each stops at a panic that names the
-check, e.g. 'panic: bounds'.
+version kept.
 
-A panic prints its message on a line of its own, on standard error or on
-the uart, and exits with the code of its check on every target
-('machine::failure_handler'):
+With 'noub' each stops at a panic that names the check, e.g. 'panic: bounds',
+on standard error or on the uart, and exits with the code of its check on
+every target ('machine::failure_handler'):
 
 | panic | exit code |
 | --- | --- |
@@ -1688,26 +1416,25 @@ the uart, and exits with the code of its check on every target
 
 ### 8.3 Known limits
 
+Look up when needed.
+
 Each limit rejects more than needed or depends on inlining; none accepts
 undefined behavior.
 
-1. A recursive call treats every 'mut' argument as written whole, so no
-   fixed point of its summary is needed (3.9).
+1. A recursive call treats every 'mut' argument as written whole (3.9).
 2. In the check of a body, an inlined recursion that does not nest alike at
    every call is not expanded (1.5 item 2): an error at a deeper level is
-   found only at a call, e.g. 'a[3 - n]' of an 'i8[2]' at the second level of
-   'g(x, 2)' in an uncalled 'f(x)'. Nothing of it runs where it is accepted.
+   found only at a call. Nothing of it runs where it is accepted.
 3. A body that passes a path on to a call reads the path whole in its
    summary (3.9), so 'f(a, a)' is rejected where 'f' calls 'gety(p)' and
    writes 'q.x', and 'p = {1, gety(p)}' is rejected though 'gety' reads only
    'p.y'.
 4. Definite assignment does not count the writes of a call: 'init(res)' is
    a read of 'res', and a call that never returns does not end a path.
-5. An inlined call that never returns ends the path for the statements after
-   it. The rest of its own expression and the conditions of the 'else if'
-   branches after it are compiled as reached, e.g. the '5 / n' of
-   'die(4) + 5 / n' with 'n' 0, so an inlined call may reject what a noinline
-   one accepts.
+5. An inlined call that never returns ends the path only for the statements
+   after it. The rest of its own expression, e.g. the '5 / n' of
+   'die(4) + 5 / n' with 'n' 0, is compiled as reached, so an inlined call
+   may reject what a noinline one accepts.
 6. An 'exit' code is taken modulo 256: a constant outside 0 to 255 is
    rejected, 'exit(k)' with 'k' -1 ends with 255.
 7. The minimum of 'i64' has no literal: it is written
@@ -1716,6 +1443,8 @@ undefined behavior.
    ('etc/nasm-issue.s'); 'nasm -O1' assembles them.
 
 ## 9. Changing a target or a check
+
+Look up when needed.
 
 The language is final. What a target or a check option touches, the copies
 outside 'src' included:
