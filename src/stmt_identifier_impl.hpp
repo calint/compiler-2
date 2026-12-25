@@ -343,7 +343,7 @@ inline auto stmt_identifier::parse_element(parse_toc& tc, tokenizer& tz,
 }
 
 inline auto stmt_identifier::path_address::indexed_element(
-    const ident_elem& cur_elem, const ident_info& cur_info, const bool is_range,
+    const ident_elem& cur_elem, const ident_info& cur_info,
     const std::optional<operand>& start_register, const operand& address)
     -> operand {
 
@@ -371,7 +371,7 @@ inline auto stmt_identifier::path_address::indexed_element(
 
     const int64_t addend_elements{
         compile_index(cur_elem.index_expr(), index_register, cur_info.shape(),
-                      is_range),
+                      start_register.has_value()),
     };
 
     machine& x{tc.machine()};
@@ -417,7 +417,7 @@ inline auto stmt_identifier::path_address::indexed_element(
 
 inline auto stmt_identifier::path_address::compile_index(
     const expr_any& index_expr, const operand& index_register,
-    const array_shape& shape, const bool is_range) -> int64_t {
+    const array_shape& shape, const bool starts_range) -> int64_t {
 
     compile_toc& tc{tc_.get()};
 
@@ -444,17 +444,17 @@ inline auto stmt_identifier::path_address::compile_index(
 
     index_expr.compile(tc, index_dst);
 
+    if (starts_range) {
+        return 0;
+    }
+
     // note: an unknown length checks against 'discarded_array_len', its code
     //       is discarded
 
     const size_t array_count{shape.element_count()};
 
-    const machine::bounds_range checked{
-        is_range ? machine::bounds_range::up_to(index_register, array_count)
-                 : machine::bounds_range::index(index_register, array_count),
-    };
-
-    x.check_bounds({index_expr.tok(), tc.indent()}, checked);
+    x.check_bounds({index_expr.tok(), tc.indent()},
+                   machine::bounds_range::index(index_register, array_count));
 
     return 0;
 }

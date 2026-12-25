@@ -1,5 +1,5 @@
-# the start of a range is checked before the count is computed: the bounds
-# check fails before the call in the count exits
+# the start of a range is checked after the count is computed: the call in the
+# count exits before the bounds check fails
 func noinline q(v) res {
     if v == 2 {
         exit(7)

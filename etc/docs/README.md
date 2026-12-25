@@ -1552,20 +1552,22 @@ the compile.
 
 ### 7.14 The range of a bulk operation is checked after its count
 
-The built-ins emit their arguments in source order. The io functions take
-the start last and check the range once it is computed
+The built-ins emit their arguments in source order and check a range once,
+when all of it is computed: '0 <= start', '0 <= count' and 'start + count <=
+length'. The io functions take the start last
 ('stmt_builtin_io::check_range'). The bulk functions take each start before
-the count, so the check is split: the address walk checks '0 <= start <=
-length' and keeps the start in a register ('lea_request::start_register');
-after the count, 'bulk_operands::argument_emitters' checks 'start + count <=
-length'. No element is read or written before the check.
+the count, so the address walk keeps it in a register
+('lea_request::start_register') and 'bulk_operands::argument_emitters' checks
+the range after the count. No element is read or written before the check.
 
-Rejected: checking a constant count with the start, which computes the
+Rejected: checking a start in the walk of its address too, a second model for
+the same range; checking a constant count with the start, which computes the
 second array after the check, out of source order; the count first, which
 runs output and checks in the reverse of the source; the count first in the
 language, a language change for a code generation detail.
 
-Cost: a run-time start is held in a register while the count is computed.
+Cost: a run-time start is held in a register while the count is computed; a
+start out of bounds panics after the count has run, at the line of the count.
 
 ## 8. Undefined behavior: what is rejected and what is checked
 

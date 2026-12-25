@@ -90,15 +90,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
        i8(i16(-g(x)))' and 'y = i8(i32(~g(y)))' with a 'mut' parameter are
        accepted, today rejected for shared storage, while 'x = i8(-g(x))'
        stays rejected; close to the item of round 693, decide them together
-[p] medium: (round 728, design of the bulk functions) need approval:
-    'array_copy' and 'arrays_equal' check the start of a range before the
-    count is computed, 'read' and 'write' check the whole range after it, so
-    a reader learns two models (7.14)
-    => proposed: one check after the count for all; prototype under 'noub',
-       instructions over all tests: x86_64 -76 (5 longer, 17 shorter), rv32i
-       -131 (5 longer, 42 shorter); its programs were not run
-    => against: in 'array_copy(a[s], b, f())' a bad 's' panics after 'f' has
-       run, at the line of the count
 [ ] easy: (round 692, hunt of generics) two positions of call errors:
     1. the "called from" frame of a statement or method call has no quoted
        call text and a one-character caret, a value call gets 'f(x)'

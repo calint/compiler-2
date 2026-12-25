@@ -206,7 +206,8 @@ class stmt_identifier;
 // what a caller asks of the address of an identifier
 struct lea_request {
     // the run-time index where the range of a bulk operand starts is copied
-    // here, the caller checks it with the count after the later arguments
+    // here unchecked, the caller checks it with the count after the later
+    // arguments
     std::optional<operand> start_register;
 
     // the register the caller loads the final address into, a fold of an
@@ -288,11 +289,10 @@ class stmt_identifier final : public statement {
         // the address after the run-time index of 'cur_elem', which goes into
         // an index register, after an earlier index of 'address' is folded
         // into a base; a constant the index leaves out goes into the
-        // displacement; 'is_range' when the index starts a range,
-        // 'start_register' then receives the index
+        // displacement; 'start_register' receives an index that starts a
+        // range
         [[nodiscard]] auto
         indexed_element(const ident_elem& cur_elem, const ident_info& cur_info,
-                        bool is_range,
                         const std::optional<operand>& start_register,
                         const operand& address) -> operand;
 
@@ -311,11 +311,11 @@ class stmt_identifier final : public statement {
         // checks a trailing '+ c' or '- c' is left out and returned for the
         // displacement, e.g. 'ix + 1' compiles 'ix' and returns 1; otherwise
         // the whole index is compiled, checked when bounds checks are on, and
-        // 0 returned; 'is_range' accepts the end, where an empty range starts
+        // 0 returned; 'starts_range' leaves the check to the caller of the walk
         [[nodiscard]] auto compile_index(const expr_any& index_expr,
                                          const operand& index_register,
                                          const array_shape& shape,
-                                         bool is_range) -> int64_t;
+                                         bool starts_range) -> int64_t;
 
         // computes 'address' into a register so another index can be added
         [[nodiscard]] auto fold_indexed_address(const operand& address)
@@ -626,10 +626,9 @@ class stmt_identifier final : public statement {
                     return;
                 }
 
-                const bool is_range{starts_range(is_last)};
-
                 const std::optional<int64_t> constant_index{
-                    checked_constant_index(tc, elem_pos, cur_info, is_range),
+                    checked_constant_index(tc, elem_pos, cur_info,
+                                           starts_range(is_last)),
                 };
 
                 const std::optional<operand> start_register{
@@ -648,7 +647,7 @@ class stmt_identifier final : public statement {
                     return;
                 }
 
-                address = builder.indexed_element(elem, cur_info, is_range,
+                address = builder.indexed_element(elem, cur_info,
                                                   start_register, address);
             });
 

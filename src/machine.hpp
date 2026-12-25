@@ -271,11 +271,10 @@ class machine {
         operand checked;
         // the count of a range, none otherwise
         std::optional<operand> count;
-        // 'checked' is known not to be negative, e.g. a start checked by the
-        // walk of its address
-        bool checked_lower_checked{};
-        // the count, if any, is known not to be negative, e.g. checked for the
+        // 'checked' is known not to be negative, e.g. a count checked for the
         // first array of a copy
+        bool checked_lower_checked{};
+        // the count, if any, is known not to be negative
         bool count_lower_checked{};
         // the limit of the value tested: the array length, less the constant
         // part of a range ('up_to')

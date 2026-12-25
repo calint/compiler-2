@@ -4904,8 +4904,8 @@ SRC=1532 && COMPERR
 SRC=1533 && COMPERR
 
 # a constant count with a constant start is checked at compile time, its
-# range is not checked again at run time; a run-time start is checked up to
-# the length in its walk and its range after the count
+# range is not checked again at run time; the range of a run-time start is
+# checked once
 SRC=1534 && DIFFPY
 
 # a condition stored in an inlined result that a later element reads, the
@@ -5613,13 +5613,13 @@ SRC=1741 && EXP=3 && RUN
 # their order, the count after the arrays and the buffer
 SRC=1742 && DIFF
 
-# the start of a range is checked before the count: the bounds check fails
-# before the division by zero in the count
-SRC=1743 && EXP=255 && OPTS="--checks=noub" RUN_ERR
+# the start of a range is checked after the count: the division by zero in the
+# count fails before the bounds check
+SRC=1743 && EXP=253 && OPTS="--checks=noub" RUN_ERR
 
-# the start of a range is checked before the count: the bounds check fails
-# before the call in the count exits
-SRC=1744 && EXP=255 && OPTS="--checks=noub" RUN_ERR
+# the start of a range is checked after the count: the call in the count exits
+# before the bounds check fails
+SRC=1744 && EXP=7 && OPTS="--checks=noub" RUN_ERR
 
 # ranges that end at the length of the arrays, a start at the length with a
 # count of 0
@@ -9226,3 +9226,6 @@ if [[ $MACHINE != x86_64 ]]; then SRC=9094 && COMPERR; fi
 
 # a product with a negative right side, without the overflow check
 SRC=9095 && EXP=7 && OPTS="--checks=noub,-overflow" RUN
+
+# the range of a bulk copy is checked once, after its count has run
+SRC=9096 && EXP=255 && OPTS="--checks=noub,line" RUN_ERR

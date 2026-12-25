@@ -1,5 +1,5 @@
-# the start of a range is checked before the count is computed: the bounds
-# check fails before the division by zero in the count
+# the start of a range is checked after the count is computed: the division by
+# zero in the count fails before the bounds check
 func main() {
     var a = i8[4]
     var b = i8[4]

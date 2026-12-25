@@ -12,6 +12,16 @@
        fields ("copy field 'x'"); a program with two errors in one 'dat' may
        name the other one; resolves the items of rounds 642 (layout walked
        twice) and 643 (field names) and the empty string line of round 695
+[x] medium: (2026-12-25, approved by the user, round 728) 'array_copy' and
+    'arrays_equal' checked the start of a range before the count was computed
+    and the range after it, 'read' and 'write' the whole range once
+    => done (2026-12-25): one check after the count for all, the walk of the
+       address leaves the start to it (7.14); a start out of bounds panics
+       after the count has run, at the line of the count; under 'noub' over
+       all tests x86_64 -76 instructions (5 longer, 17 shorter), rv32i -131
+       (5 longer, 42 shorter), the same programs are accepted; 33000 runs of
+       every start and count around the edges equal to a model; tests 1534,
+       1743 and 1744 state the new order, 9096 is new
 [x] easy: (2026-12-25, approved by the user, found by the walk of round 737)
     rv32i: 'baz_multiply', the product without the overflow check, looped 32
     times for a negative right side, about 200 instructions for '5 * -3'

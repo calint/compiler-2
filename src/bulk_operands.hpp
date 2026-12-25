@@ -135,7 +135,9 @@ class bulk_operands final {
             return [this, &array, &held, checks_ranges](
                        const std::optional<operand>& address_register,
                        const machine::address_use use) -> void {
-                if (has_range_check() and not array.constant_start_index(tc_)) {
+                if (tc_.checks().is_bounds() and
+                    not array.constant_start_index(tc_)) {
+
                     machine& x{tc_.machine()};
 
                     held.holder.emplace(x);
@@ -241,12 +243,6 @@ class bulk_operands final {
             }
         }
 
-        // a range of a constant count of 0 is its start, which the walk of
-        // the address checked up to the length
-        [[nodiscard]] auto has_range_check() const -> bool {
-            return tc_.checks().is_bounds() and constant_count_ != 0;
-        }
-
         // the range 'range_to_check' tests, none when the start and the count
         // are constant
         [[nodiscard]] auto
@@ -283,12 +279,11 @@ class bulk_operands final {
                                                 array_count),
             };
 
-            // 'checked' is known not to be negative when it is a run-time
-            // start, which the walk of the address checked, or a count whose
-            // sign an earlier range tested
+            // the value checked is the count after a constant start, else the
+            // start
             if (range) {
                 range->checked_lower_checked =
-                    start.has_value() or count_lower_checked;
+                    not start.has_value() and count_lower_checked;
 
                 range->count_lower_checked = count_lower_checked;
             }
@@ -297,10 +292,9 @@ class bulk_operands final {
         }
 
         // the range of 'array', from its start, that a run-time check tests,
-        // none without one; 'start' holds a run-time start, which the walk of
-        // the address checked up to the length, 'count_register' a run-time
-        // count, none for a constant one; 'count_lower_checked' when an earlier
-        // range tested the count's sign
+        // none without one; 'start' holds a run-time start, 'count_register' a
+        // run-time count, none for a constant one; 'count_lower_checked' when
+        // an earlier range tested the count's sign
         [[nodiscard]] auto
         range_to_check(const stmt_identifier& array,
                        const std::optional<operand>& start,
@@ -308,7 +302,7 @@ class bulk_operands final {
                        const bool count_lower_checked) const
             -> std::optional<machine::bounds_range> {
 
-            if (not has_range_check()) {
+            if (not tc_.checks().is_bounds()) {
                 return std::nullopt;
             }
 
@@ -346,9 +340,6 @@ class bulk_operands final {
             machine& x{tc_.machine()};
 
             machine::held_registers walk{x};
-
-            // note: the walk checks a start up to the length, its range is
-            //       checked after the later arguments
 
             const operand address{
                 array.compile_lea(tc_, walk,
