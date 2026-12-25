@@ -119,7 +119,9 @@ the binary image itself.
   target, e.g. -2 is 2^32 - 2, and x86_64 panics on one outside -2^31 to
   2^32 - 1, which a 32 bit register cannot hold
 * read and write sectors from and to sd card on fpga hardware using
-  `rv32i-fpga`; `rv32i-qemu` has no card and panics
+  `rv32i-fpga`; `rv32i-qemu` has no card and panics; the sectors are those of
+  the card itself, not of a file on it, so writing sector 0 of a formatted card
+  overwrites its partition table
 
 ## Howto
 

@@ -103,8 +103,7 @@ class machine_rv32i : public machine {
     //       start 3 B before a word boundary can have one chunk
     //       ('plan_known_loop')
 
-    // a constant up to this is stored as immediates when they take no more
-    // code than its copy ('are_immediates_smaller'), a larger one is copied
+    // a constant up to this is stored as immediates, a larger one is copied
     static constexpr size_t immediates_threshold_bytes_{16};
 
     // note: measured on the tests and stores of 1 to 128 B, 16 was smallest,
@@ -792,8 +791,8 @@ class machine_rv32i : public machine {
         shift_by_register(site, operation, dst, count, loaded, check);
     }
 
-    // few bytes are stored with immediates when that takes no more code than
-    // their copy from read-only data ('copy_constant')
+    // up to 'immediates_threshold_bytes_' as immediates, larger ones are copied
+    // from read-only data ('copy_constant')
     auto store_bytes(
         const emit_site site, const std::string_view bytes, const operand& dst,
         const size_t alignment,
@@ -804,30 +803,9 @@ class machine_rv32i : public machine {
 
         const access_start dst_start{start_of(dst, alignment)};
 
-        // the widest access the start of 'dst' allows
-        const size_t width{
-            aligned_width_at(word_size_bytes_, 0, std::span{&dst_start, 1}),
-        };
+        if (bytes.size() <= immediates_threshold_bytes_) {
+            const std::vector<byte_part> parts{split_bytes(bytes, dst_start)};
 
-        const std::vector<byte_part> parts{split_bytes(bytes, dst_start)};
-
-        // the copy is estimated with the alignment 'width', so its parts can
-        // be narrower than the stored immediates
-        const access_start estimated_start{
-            .alignment{width},
-            .phase{},
-        };
-
-        // note: estimated with the word parts of the copy below, a copy inside
-        //       a word won where it was a longer loop or saved less code than
-        //       its read-only data took ('are_immediates_smaller' counts code
-        //       and an unrolled copy)
-
-        const size_t copy_part_count{
-            aligned_parts(bytes.size(), std::span{&estimated_start, 1}).size(),
-        };
-
-        if (are_immediates_smaller(parts, bytes.size(), copy_part_count)) {
             comment_aligned_parts(site, "store", bytes.size(),
                                   std::span{&dst_start, 1});
 
@@ -3656,36 +3634,6 @@ class machine_rv32i : public machine {
         }
 
         return width;
-    }
-
-    // the copy of a constant ('copy_constant') takes 'la' and a load and a
-    // store for each of its 'copy_part_count' parts, counted as unrolled up to
-    // 'immediates_threshold_bytes_'
-    [[nodiscard]] static auto
-    are_immediates_smaller(const std::span<const byte_part> parts,
-                           const size_t size_bytes,
-                           const size_t copy_part_count) -> bool {
-
-        if (size_bytes > immediates_threshold_bytes_) {
-            return false;
-        }
-
-        const size_t copy_size_bytes{
-            assembler_rv32i::two_instructions_bytes +
-                (copy_part_count * assembler_rv32i::two_instructions_bytes),
-        };
-
-        size_t immediates_size_bytes{};
-        for (const byte_part& p : parts) {
-            immediates_size_bytes += assembler_rv32i::one_instruction_bytes;
-
-            if (p.needs_load) {
-                immediates_size_bytes +=
-                    assembler_rv32i::li_value_size_bytes(p.value);
-            }
-        }
-
-        return immediates_size_bytes <= copy_size_bytes;
     }
 
     static auto assert_address(const operand& address) -> void {

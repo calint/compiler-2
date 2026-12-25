@@ -14,8 +14,9 @@ given as its second argument.
 
 The emulator exits with the exit code of the program. `CPU error: N` is an
 access or an instruction the soft core does not run, e.g. 1305 is a
-'sector_read' and 1304 a 'sector_write' past the end of the card image; it then
-exits with N modulo 256.
+'sector_read' and 1304 a 'sector_write' past the end of the card image and 1301
+a write past the 8 MB of memory, e.g. to the stack of an image compiled with a
+larger '--memory'; it then exits with N modulo 256.
 
 ## todo
 

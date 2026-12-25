@@ -43,21 +43,14 @@
     sb zero, -2001(t1)
     sb zero, -2000(t1)
 === 43:     var line = "0123456789abcd\n"
-    la t0, str.43.16
-    mv t2, t0
-    addi t3, s0, -1984
-    addi t4, t2, 12
-    1:
-    lw t1, 0(t2)
-    sw t1, 0(t3)
-    addi t2, t2, 4
-    addi t3, t3, 4
-    bne t2, t4, 1b
-    lhu t1, 0(t2)
-    sh t1, 0(t3)
-    lbu t1, 2(t2)
-    sb t1, 2(t3)
+    li t0, 858927408
+    sw t0, -1984(s0)
+    li t0, 926299444
+    sw t0, -1980(s0)
+    li t0, 1650538808
+    sw t0, -1976(s0)
+    li t0, 25699
+    sh t0, -1972(s0)
+    li t0, 10
+    sb t0, -1970(s0)
 === read-only constants
-.balign 4
-str.43.16:
-.ascii "0123456789abcd\n"

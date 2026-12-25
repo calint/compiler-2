@@ -6,17 +6,17 @@
 <         j if.7.9.code
 42d40
 <             j loop.6.5.end
-86d83
+83d80
 <     j baz_exit
-110c107
+102c99
 < #   removed jumps to next code: 0
 ---
 > #   removed jumps to next code: 2
-113c110
+105c102
 < # inverted branches over jumps: 0
 ---
 > # inverted branches over jumps: 1
-122c119
-< #                 instructions: 34
+114c111
+< #                 instructions: 35
 ---
-> #                 instructions: 31
+> #                 instructions: 32
