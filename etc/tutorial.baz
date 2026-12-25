@@ -596,6 +596,8 @@ type pixel {
     tags i8[2], # trailing comma allowed
 }
 # fields have optional types and can be arrays or other user types
+# there are no pointers and a type cannot contain itself: a list or a tree is
+# an array of nodes whose links are indexes into it, e.g. -1 for no node
 
 func user_types() {
     var p = point{1, 2}
@@ -813,6 +815,8 @@ func noinline factorial(n) res {
 # on bare metal); an inlined function may call itself only when constant
 # arguments end the recursion within 64 calls and no more than 4096 calls
 # are inlined inside one, which a function calling itself twice reaches fast
+# functions that would call each other are written as one with a parameter that
+# selects the part, e.g. the precedence level in a parser of expressions
 # a method can be 'noinline' too, the word comes before 'mut' and the type:
 # 'func noinline mut point.move(dx, dy)'
 # a call follows the same rules as an inlined call, for types and for
@@ -1044,8 +1048,12 @@ func checks() {
 #   other are rejected, unless two arguments are both read-only; a global
 #   that the function uses counts as an argument
 #   'swap(a[i - 1], a[i])' with 'mut' parameters is rejected too: two
-#   run-time indexes of one array may name the same element, pass one
-#   through a temporary variable
+#   run-time indexes of one array may name the same element, pass the array
+#   and both indexes, or one element through a temporary variable that is
+#   assigned back after the call: 'mut' writes only the temporary
+#   a variable is passed as a reference, not as a copy, so a function that
+#   writes the global 'nodes' and calls itself with 'nodes[at].next' is
+#   rejected too, the link is copied first: 'let next = nodes[at].next'
 #   'f(a[i], h(i))' with 'h' writing 'i' is rejected too: evaluation is left
 #   to right and a later call may change what an earlier argument read
 

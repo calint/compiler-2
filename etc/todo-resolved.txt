@@ -1,6 +1,33 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 727 (2026-12-25, bug hunt: arithmetic, constants and
+    conversions, input and output with slow and closed ends; design: four
+    programs followed across the files; newcomer walk of a maze, a parser
+    and a treap on x86_64, rv32i and rv32i-fpga, a check of chapters 6 and 8
+    of the manual, of 'machine.hpp' and of 'assembler_rv32i.hpp')
+    => design: a check that can fail was recorded among the used routines, or
+       with '--checks=line' in 'failure_locations_', and the emission of the
+       handlers asked both; it is always recorded in 'failure_locations_',
+       the line only decides the label; no listing or message changes; the
+       four programs show no other decision made twice
+    => walk: no defect; the tutorial says that a variable is passed as a
+       reference, that a temporary for a 'mut' argument is assigned back,
+       that a list or a tree is an array of nodes linked by index and what
+       to write for two functions that call each other; an item on a message
+       in 'etc/todo.txt', and the safe programs that the aliasing rules
+       rejected at the item of round 402
+    => bug hunt: one defect, in a script: 'run-rv32i-qemu.sh' with an input
+       pipe that has ended and a slow reader lost output in the middle, 50000
+       of 200007 bytes: the end of the input wakes the wait of qemu for room
+       in the output, and it drops the byte; the script keeps the pipe open;
+       test 9073; the compiler is not at fault
+    => without a defect: 297000 cases of lists, conversions and conditions in
+       seven forms, folded and at run time, 36 million evaluations of
+       regrouped constants, 13600 panics, 800 runs with slow, late, short and
+       closed input and output; 1.7 says that an array size is computed at
+       'i64' on every target
+    round not clean (clean count 0)
 [x] easy: round 726 (2026-12-25, bug hunt: the bare-metal targets, the matrix
     of options and realistic programs; design: the assemblers, the reports
     and the small headers; newcomer walk of a stack machine made smaller with

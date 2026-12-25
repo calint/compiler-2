@@ -394,9 +394,8 @@ class machine {
         // the most registers allocated as scratch at once, without those an
         // instruction names, which the register report counts
         size_t max_scratch_registers{};
-        // the routines, helpers and failure handlers the code uses, by label;
-        // emitted after the code, see 'mark_used'; a handler that reports the
-        // line is in 'failure_locations_' instead
+        // the routines and helpers the code uses, by label; emitted after the
+        // code, see 'mark_used'
         std::set<std::string, std::less<>> used_routines;
         // inside 'dry_run': nothing is kept, so no comment is built
         bool is_dry_run{};
@@ -539,7 +538,7 @@ class machine {
     };
 
   private:
-    // a failure that reports its line, see 'failure_target'
+    // where a check can fail, see 'failure_target'
     struct failure_location {
         // 'failure_handler::label' of the handler of the check
         std::string_view handler_label;
@@ -1924,16 +1923,11 @@ class machine {
         }
     }
 
-    // the label a failed check at 'src_loc_tk' jumps to: the handler, marked
-    // used, or with the line the stub of the line, recorded, which loads the
-    // line for the entry of the handler for the file
+    // the label a failed check at 'src_loc_tk' jumps to, recorded for the
+    // handlers after the code: the handler, or with the line the stub of the
+    // line, which loads the line for the entry of the handler for the file
     [[nodiscard]] auto failure_target(const failure_handler& handler,
                                       const token& src_loc_tk) -> std::string {
-
-        if (not reports_line(handler)) {
-            mark_used(handler.label);
-            return std::string{handler.label};
-        }
 
         const size_t line{locations_.line(src_loc_tk)};
 
@@ -1942,6 +1936,10 @@ class machine {
             .file_ix{src_loc_tk.file_index()},
             .line{line},
         });
+
+        if (not reports_line(handler)) {
+            return std::string{handler.label};
+        }
 
         return line_failure_label(handler, src_loc_tk.file_index(), line);
     }
@@ -2436,9 +2434,8 @@ class machine {
     auto emit_used_failure_handlers() -> void {
         for (const failure_handler& handler : failure_handlers_) {
             const bool has_failures{
-                is_used(handler.label) or
-                    std::ranges::contains(failure_locations_, handler.label,
-                                          &failure_location::handler_label),
+                std::ranges::contains(failure_locations_, handler.label,
+                                      &failure_location::handler_label),
             };
 
             if (not has_failures) {

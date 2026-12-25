@@ -1,0 +1,11 @@
+# output that is waiting is kept when the input has ended
+
+func main() {
+    var text = i8[6000]
+    foo text {
+        e = 'x'
+    }
+    text[5998] = 'o'
+    text[5999] = 'k'
+    write(1, text)
+}

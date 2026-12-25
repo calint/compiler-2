@@ -10,6 +10,12 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 727, walk of a maze) "use a temporary variable for one of
+    them" ('stmt_call.hpp') loses the write when the named argument or
+    receiver is 'mut': 'pool[0].inc(3)' with a method that writes 'pool'
+    compiles with a temporary, whose update is lost; for a 'mut' one add "and
+    assign it back after the call" (71 expected files have the text, the
+    'mut' ones change)
 [ ] easy: (round 724, walk of a text tool) 'if word == "abc"' and
     'if c == "a"' say "a string is not a number, it fills a whole array of
     'i8', e.g. 'a = "abc"'", which does not lead to a named array with '==' or
@@ -1561,6 +1567,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
        constant addends, provably disjoint when no argument writes 'i';
        accepting it needs an index step that keeps the variable and the
        addend, compared only within one call's arguments
+    => round 727 (walks of a maze, a parser and a treap): 10 rejections, 3
+       could clash, 7 were safe: 'swap(arr[i], arr[k])', 'p.x =
+       largest(p.x, p.y)', 'res = root(parent[at])', 'p = p.add(p)', 'x =
+       gcd(x, 18)', 'pool[res].next = build(n - 1)', 'flip(n[at].l)'
 [ ] easy: user decision (round 405, the vocabulary): two words for one
     thing where neither is few: 'len' (21 declarations, 'array_len')
     against 'length' (about 43, 'array_lengths'); 'ix' (38) against

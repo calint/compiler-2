@@ -14,6 +14,12 @@ cd "$(dirname "$0")"
 
 IMAGE="${1:-prog-rv32i-qemu.bin}"
 
+# when the pipe of the input has ended, qemu drops output that a slow reader has
+# not taken; the pipe does not end while a writer is open
+if [ -p /dev/stdin ]; then
+    exec 3<>/dev/stdin
+fi
+
 # a plain serial console passes every input byte to the program
 exec qemu-system-riscv32 -machine virt -bios none -display none \
     -serial stdio -monitor none -kernel "$IMAGE"

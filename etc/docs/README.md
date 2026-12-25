@@ -475,7 +475,8 @@ decides the type: 'var m = 1 << k' is computed in the default type,
 'r = 1 << k' at the width of 'r'. Its arithmetic depends on the target
 (chapter 8); a portable program writes the type. The narrowing rules treat
 it as 64 bits wide on every target ('type::is_wider_than'), so they do not
-depend on the target.
+depend on the target. An array size is computed at 'i64' on every target
+('stmt_array_size').
 
 Where a value is used is a 'value_use': the width it is computed at and
 whether its overflow is checked ('compile_toc::use_of', 'toc::use_at').

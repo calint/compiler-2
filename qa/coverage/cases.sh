@@ -9197,3 +9197,6 @@ SRC=9071 && EXP=0 && RUN
 
 # the last bytes reach a reader that is slow
 SRC=9072 && DIFFPY
+
+# waiting output is kept when the pipe of the input has ended
+SRC=9073 && DIFFPY
