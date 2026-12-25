@@ -2124,32 +2124,24 @@ class assembler_rv32i final : public assembler {
         return rd_field | rs1_field | rs2_field;
     }
 
-    // replaces register 'from' by 'to' where 'ins', of a form that 'computes'
-    // or stores, reads it; true when it did
+    // replaces register 'from' by 'to' where 'ins' reads it, true when it did
+    // note: a source that the form of 'ins' does not have is 'zero', which
+    //       'from' is not
+
     [[nodiscard]] static auto replace_source(instruction& ins,
                                              const uint8_t from,
                                              const uint8_t to) -> bool {
 
-        const form operands{info(ins.code).operands};
-
-        const bool reads_rs1{
-            operands == form::registers or operands == form::immediate or
-                operands == form::shift or operands == form::load or
-                operands == form::store or operands == form::move,
-        };
-
-        const bool reads_rs2{
-            operands == form::registers or operands == form::store,
-        };
+        assert(from != zero_register_);
 
         bool replaced{};
 
-        if (reads_rs1 and ins.rs1 == from) {
+        if (ins.rs1 == from) {
             ins.rs1 = to;
             replaced = true;
         }
 
-        if (reads_rs2 and ins.rs2 == from) {
+        if (ins.rs2 == from) {
             ins.rs2 = to;
             replaced = true;
         }

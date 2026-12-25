@@ -2120,7 +2120,7 @@ class machine_rv32i : public machine {
         }
 
         const operand right{
-            source_register(site, src, constant),
+            source_register(site, src),
         };
 
         assembler_.register_op(site.indent, instruction, left.register_name(),
@@ -2211,7 +2211,7 @@ class machine_rv32i : public machine {
             // of 'left' itself gets a register of its own
             const operand second{alloc_word_register(site)};
 
-            load_operand(site, second, src, constant);
+            copy_value(site, second, src);
 
             emit_checked_word(site, instruction, second, left, constant);
         }
@@ -2779,20 +2779,6 @@ class machine_rv32i : public machine {
         }
     }
 
-    // 'src' into the register 'dst', the immediate 'constant' when it is
-    // known
-    auto load_operand(const emit_site site, const operand& dst,
-                      const operand& src, const std::optional<int32_t> constant)
-        -> void {
-
-        if (constant.has_value()) {
-            assembler_.li(site.indent, dst.register_name(), *constant);
-            return;
-        }
-
-        copy_value(site, dst, src);
-    }
-
     // a register holding 'address'
     [[nodiscard]] auto load_pointer(const emit_site site,
                                     const operand& address) -> operand {
@@ -2998,7 +2984,7 @@ class machine_rv32i : public machine {
                            const runtime_check& check) -> void {
 
         const operand amount{
-            source_register(site, count, std::nullopt),
+            source_register(site, count),
         };
 
         if (check.enabled) {
@@ -3027,8 +3013,7 @@ class machine_rv32i : public machine {
         assembler_.srai(indent, dst, dst, shift);
     }
 
-    [[nodiscard]] auto source_register(const emit_site site, const operand& src,
-                                       const std::optional<int32_t> constant)
+    [[nodiscard]] auto source_register(const emit_site site, const operand& src)
         -> operand {
 
         if (src.is_register()) {
@@ -3037,7 +3022,7 @@ class machine_rv32i : public machine {
 
         const operand right{alloc_word_register(site)};
 
-        load_operand(site, right, src, constant);
+        copy_value(site, right, src);
 
         return right;
     }

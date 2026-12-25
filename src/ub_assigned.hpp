@@ -13,11 +13,12 @@
 #include "token.hpp"
 #include "type.hpp"
 
-// definite assignment: which bytes of a variable are set before they are read
-// and before a function returns
+// definite assignment: which bytes of the result of a function are set before
+// they are read and before the function returns; a variable is set where it is
+// declared (README 3.10)
 
-// the bytes of a variable that are definitely assigned, as byte ranges so
-// that the cost follows the assignments, not the size of the variable
+// the bytes of a result that are definitely assigned, as byte ranges so that
+// the cost follows the assignments, not the size of the result
 class assigned_bytes final {
     size_t size_bytes_{};
     // sorted by offset, none empty, overlapping or adjacent

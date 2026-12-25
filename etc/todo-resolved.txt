@@ -1,6 +1,34 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 736 (2026-12-25, bug hunt: conditions and control flow, rv32i
+    jumps at the limits of their reach; design: every special case of the
+    code generation switched off, one at a time; newcomer walk of a
+    filesystem on the sd card of rv32i-fpga in two files, chapters 1, 2, 5
+    and 6 of the manual against the source changed since round 726, the
+    'expr_*' and 'ub_*' headers)
+    => design: 2011 conditions that shape the output switched off one at a
+       time; two cases of the rv32i backend were redundant and are gone:
+       'load_operand' loaded a constant as 'copy_value' does, and
+       'replace_source' listed the forms that have a source, which is 'zero'
+       in the others; no listing or image changes; the bound of an unrolled
+       copy without free registers has a test (9094); kept, measured with
+       the case off: 'copy_through_shared_base' +18 instructions in 12
+       compiles, 0 in roome; 'factor_use' +15 and -8 in 141 compiles, a
+       product in memory then takes one more scratch register
+    => walk: no defect; 49600 commands of the filesystem over restarts on the
+       same card equal to a model; the readme says that the card file of
+       'run-rv32i-fpga.sh' must exist and what a sector past its end does,
+       'ub_assigned.hpp' said "a variable" where only a result is traced
+    => bug hunt: no defect; the rv32i assembler driven directly with 560000
+       programs, 73000 jumps within 8 bytes of a limit of reach, and 680
+       compiled programs over 4 KiB and 1 MiB, images equal to those of
+       llvm; 5000 programs of conditions and control flow in 27000 runs
+       against an interpreter, every pair of 42 kinds of operands with the 6
+       comparisons, 132000 functions of definite assignment against all
+       their paths; 31 of 32 seeded faults found, the last is the rule of
+       'fuzz-effects.py', which these programs avoid
+    round not clean (clean count 0)
 [x] easy: round 735 (2026-12-25, bug hunt: the compiler under the address and
     undefined sanitizers, arrays of unknown length; design: the class
     hierarchies and their virtual functions; newcomer walk of a C programmer

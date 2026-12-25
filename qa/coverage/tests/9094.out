@@ -1,0 +1,49 @@
+
+9094.baz:8:11: out of scratch registers, simplify the expression
+    res = x
+          ^
+9094.baz:21:277: called from 'mk(ys[i])'
+    var s = sum(xs[i + 0].a[j + 0], xs[i + 1].a[j + 1], xs[i + 2].a[j + 2], xs[i + 3].a[j + 3], xs[i + 0].a[j + 4], xs[i + 1].a[j + 0], xs[i + 2].a[j + 1], xs[i + 3].a[j + 2], xs[i + 0].a[j + 3], xs[i + 1].a[j + 4], xs[i + 2].a[j + 0], xs[i + 3].a[j + 1], xs[i + 0].a[j + 2], mk(ys[i]))
+                                                                                                                                                                                                                                                                                    ^~
+
+register use at the failure: 29 of 29 registers live
+
+  held  frame, registers (allocated at)
+    27  main
+          t0 21:20
+          t1 21:29
+          t2 21:40
+          t3 21:49
+          t4 21:60
+          t5 21:69
+          t6 21:80
+          s1 21:89
+          s2 21:100
+          s3 21:109
+          s4 21:120
+          s5 21:129
+          s6 21:140
+          s7 21:149
+          s8 21:160
+          s9 21:169
+          s10 21:180
+          s11 21:189
+          tp 21:200
+          gp 21:209
+          ra 21:220
+          a1 21:229
+          a2 21:240
+          a3 21:249
+          a4 21:260
+          a5 21:269
+          a6 21:283
+     2  mk called at 21:277
+          a7 8:11
+          a0 8:11
+
+these frames are not noinline, making one noinline starts its body with all 28
+registers free and saves the registers held above it around the call, as
+estimated from the inlined code:
+
+  held inside  saved at the call  candidate frame
+            2                 27  mk

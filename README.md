@@ -156,7 +156,9 @@ the binary image itself.
     * `rv32i-fpga`: `baz` writes the image `NAME-TARGET.bin` (`NAME.s` is not
       assembled or linked), runs on the fpga soft core emulator with a
       temporary sd card of zeros; `./run-rv32i-fpga.sh NAME-rv32i-fpga.bin
-      sdcard.img` runs the image with a card that keeps what is written
+      sdcard.img` runs the image with a card that keeps what is written; the
+      file must exist, a sector past its end is no panic but ends the emulator
+      with `CPU error: N` (see [its readme](fpga-emulator/README.md))
   * ends with `returned: CODE`, the exit code of the program; `run.sh` itself
     exits with 0 when the program was run
   * on `rv32i-qemu` and `rv32i-fpga` the terminal is the uart: what is typed
@@ -345,10 +347,10 @@ examples:
 ```text
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-C/C++ Header                    64           9334           8376          26655
+C/C++ Header                    64           9330           8376          26637
 C++                              1            229            141            863
 -------------------------------------------------------------------------------
-SUM:                            65           9563           8517          27518
+SUM:                            65           9559           8517          27500
 -------------------------------------------------------------------------------
 ```
 
