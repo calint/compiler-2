@@ -215,6 +215,9 @@ the binary image itself.
 * example application [`roome/src/main.baz`](roome/src/main.baz), a text
   adventure that `roome/run.sh` runs on the fpga soft core emulator; type
   `help` for the commands and `go home` to end it
+  * after a change `roome/qa/test.sh` runs it on `rv32i-fpga` and `x86_64` with
+    the lines of `roome/qa/roome.in` and compares the output with
+    `roome/qa/roome.out`, `roome/qa/test.sh update` rewrites the latter
 * how the compiler works in [`etc/docs/README.md`](etc/docs/README.md), which
   starts with what a reviewer reads first; the order to read the sources of
   `src/` is in its chapter 1.1

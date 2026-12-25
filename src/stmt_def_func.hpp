@@ -636,7 +636,8 @@ class stmt_def_func final : public statement {
     // of the call, checked here through an address
     auto check_body(compile_toc& tc) const -> void {
         try {
-            dry_run_in_frame(tc, unknown_array_lengths());
+            tc.dry_run(
+                [&] -> void { compile_in_frame(tc, unknown_array_lengths()); });
         } catch (compile_error& e) {
             // the frames of what made the instance
             if (instance_) {
@@ -654,7 +655,8 @@ class stmt_def_func final : public statement {
                              const noinline_body& requested) const -> void {
 
         with_call_frame_on_error(requested, [&] -> void {
-            dry_run_in_frame(tc, requested.array_lengths);
+            tc.dry_run(
+                [&] -> void { compile_in_frame(tc, requested.array_lengths); });
         });
     }
 
@@ -761,7 +763,7 @@ class stmt_def_func final : public statement {
                             const noinline_body& requested) const -> void {
 
         with_call_frame_on_error(requested, [&] -> void {
-            emit_in_frame(tc, requested.array_lengths);
+            compile_in_frame(tc, requested.array_lengths);
         });
     }
 
@@ -976,16 +978,12 @@ class stmt_def_func final : public statement {
         x.comment({head_.name_tk, tc.indent()}, "{}", signature);
     }
 
-    // the body in a frame of its own at the frame base, which the caller
-    // holds, inside its 'frame_scope'
-    auto compile_in_frame(
+    // the code of a body between 'machine::begin_noinline_body', which holds
+    // the frame base, and 'machine::end_noinline_body'
+    auto compile_at_frame_base(
         compile_toc& tc,
         const std::span<const std::optional<size_t>> array_lengths) const
         -> void {
-
-        // note: a body is compiled after 'main', at the root of the listing
-
-        assert(tc.indent() == 0);
 
         machine& x{tc.machine()};
 
@@ -1017,29 +1015,17 @@ class stmt_def_func final : public statement {
         }
     }
 
-    // the body compiled in a frame of its own for 'array_lengths', nothing
-    // kept
-    auto dry_run_in_frame(
+    // the body in a frame of its own, its label, its frame size and the
+    // comments above it; the checks of a body compile it in a dry run
+    auto compile_in_frame(
         compile_toc& tc,
         const std::span<const std::optional<size_t>> array_lengths) const
         -> void {
 
-        tc.dry_run([&] -> void {
-            const compile_toc::scope_entry body{tc, frame_scope(array_lengths)};
+        // note: a body is compiled after 'main', at the root of the listing,
+        //       where the machine holds only its variables base
 
-            machine& x{tc.machine()};
-
-            x.begin_dry_run_body();
-
-            compile_in_frame(tc, array_lengths);
-        });
-    }
-
-    // see 'emit_noinline_body'
-    auto emit_in_frame(
-        compile_toc& tc,
-        const std::span<const std::optional<size_t>> array_lengths) const
-        -> void {
+        assert(tc.indent() == 0);
 
         const compile_toc::scope_entry body{tc, frame_scope(array_lengths)};
 
@@ -1049,7 +1035,9 @@ class stmt_def_func final : public statement {
         comment_signature(tc);
 
         if (not array_lengths.empty()) {
-            // note: an emitted body has every length, see 'add_noinline_body'
+            // note: an emitted body has every length, see
+            //       'add_noinline_body'; a dry run formats no comment
+
             const auto known{
                 [](const std::optional<size_t>& length) -> size_t {
                     return length.value();
@@ -1060,11 +1048,13 @@ class stmt_def_func final : public statement {
                       std::views::transform(array_lengths, known));
         }
 
-        x.begin_noinline_body(std::string{name()}, body_label(array_lengths));
+        const std::string label{body_label(array_lengths)};
 
-        compile_in_frame(tc, array_lengths);
+        x.begin_noinline_body(label);
 
-        x.end_noinline_body();
+        compile_at_frame_base(tc, array_lengths);
+
+        x.end_noinline_body(std::string{name()}, label);
 
         // known after the body only, a call names it by 'frame_size_label'
         const size_t frame_size_bytes{tc.layout().max_frame_size_bytes()};

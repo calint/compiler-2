@@ -300,7 +300,7 @@ whose condition folds to false is not emitted, nor the code after a
 statement that leaves on every path, e.g. after 'if n > 5 return' in an
 inlined 'count(6)'. The compile tracks reach with the same join rules as the
 parse ('assignment_flow'; 'compile_toc::is_reachable',
-'compile_toc::path_merge', 'compile_toc::join_loop').
+'compile_toc::path_merge', 'compile_toc::pop_scope').
 
 The parse is only the first validation; every rule of the compile holds in
 all code. Code that a compile skips is compiled for its checks in a dry run
@@ -404,7 +404,8 @@ src: operand           an operand read as stored; 'with unary ops', 'negated
 ? a < b                a condition, then each element at its 'cmp' label;
                        'shorthand' an operand alone, compared with 0,
                        ''and' inverted' an element of an 'or' list under a
-                       'not', an 'and' of the negated elements
+                       'not', an 'and' of the negated elements; ''or'
+                       inverted' one of an 'and' list under a 'not'
 copy field 'x'         a part of an instance literal
 zero padding: 4 B      the bytes no field writes; 'zero remaining fields
                        and padding', 'zero remaining elements' likewise
@@ -516,9 +517,10 @@ The front end holds registers, the backend names and picks them
    register a value takes depends on how many are live.
 4. An inlined body compiles with its caller's registers held, so a deep
    chain of inlined calls can run out where noinline would not. The check
-   of a body (1.5) starts with the registers of a noinline body
-   ('machine::begin_dry_run_body'), one fewer than 'main', which has no
-   frame base; skipped code keeps the registers held where it stands.
+   of a body (1.5) is compiled like a noinline body
+   ('stmt_def_func::compile_in_frame'), with one register fewer than 'main',
+   which has no frame base; skipped code keeps the registers held where it
+   stands.
 
 ### 1.9 Errors
 

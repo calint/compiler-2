@@ -268,7 +268,7 @@ class assignment_flow final {
     }
 
     // the end of the loop that 'body' traces is reached only at its jumps to
-    // the end and has what all of them assigned, like 'compile_toc::join_loop';
+    // the end and has what all of them assigned, like 'compile_toc::pop_scope';
     // a loop without one is left only by 'return' or 'exit'
     auto trace_loop(const std::function_ref<void()> body) -> void {
         // every iteration starts with at least the coverage at the loop, the

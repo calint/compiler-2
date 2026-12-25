@@ -1,6 +1,32 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 733 (2026-12-25, bug hunt: jump optimizer, instruction
+    encoding, the numbers and texts the compiler prints; design: protocols,
+    what must be called before, after or around something else; newcomer walk
+    of a programmer who extends 'roome' on x86_64, rv32i and rv32i-fpga, a
+    check of 1.4, 1.6, 1.8 and 1.9 of the manual, of 'assembler.hpp',
+    'register_report.hpp' and a third of 'machine_x86_64.hpp')
+    => design: a body that is only checked was opened by a call of its own
+       that set the registers anew ('begin_dry_run_body'), needless since
+       the checks run after the emitted bodies; 'stmt_def_func::
+       compile_in_frame' compiles every body, in a dry run for a check;
+       'assembler::begin_body' and 'end_body' are one 'add_body'; the end of
+       a loop's scope decides the reach after it, as for an inlined call,
+       and 'join_loop', to be called last in the scope, is gone; no listing
+       or message changes, 26 lines fewer
+    => walk: no defect; the tutorial says that a 'var' or 'let' of an element
+       or a field is a copy, which made two of four new features of 'roome'
+       run wrong; the readme names the tests of 'roome'; "'or' inverted" was
+       missing in 1.6.1; two items on messages in 'etc/todo.txt'
+    => bug hunt: no defect; the assembler classes driven with 340000 random
+       rv32i programs in an interpreter and 36000 x86_64 functions on the
+       processor, plain against optimized, images equal to those of llvm;
+       1200 generated programs in 6 to 14 builds; every count, report,
+       location and 40000 comments in 11450 listings recomputed from the
+       listing; about 50 seeded faults, of the gaps found one is a shape the
+       x86_64 generator does not make ('qword_load')
+    round not clean (clean count 0)
 [x] easy: round 732 (2026-12-25, bug hunt: the x86_64 backend with its fixed
     registers and stale upper bits, recursion at the limits of the storage;
     design: the data model of the backends, assemblers, options and sources;

@@ -131,8 +131,8 @@ struct target_description {
 //
 //   lifecycle      in the order of a compile: 'start', 'begin_noinline_body'
 //                  and 'end_noinline_body' for each body
-//                  ('stmt_def_func'; 'begin_dry_run_body' for one that is
-//                  only checked), 'emit_runtime',
+//                  ('stmt_def_func', also one that is only checked),
+//                  'emit_runtime',
 //                  'emit_read_only_constants', 'begin_data',
 //                  'reserve_variables', 'finish', 'write_assembly', and
 //                  'remove_image' when the output fails after it
@@ -1054,29 +1054,11 @@ class machine {
         output.label(0, data_label_);
     }
 
-    // the body of a function that a dry run checks starts from the registers
-    // of a 'noinline' body, the backend's own: the variables base, held from
-    // 'start', and the frame base, held by 'begin_noinline_body'; so the
-    // registers that the code around the dry run holds do not make it run
-    // out; the dry run puts them back
-    auto begin_dry_run_body() -> void {
-        assert(state_.is_dry_run);
-
-        state_.registers = {};
-        reserve_backend_register(variables_base_register());
-        reserve_backend_register(frame_base_register());
-    }
-
-    // the code emitted up to 'end_noinline_body' is a body of 'function':
-    // its 'body_label', the frame base held and the entry code
-    // ('emit_frame_entry'), whose exit is 'return_function'
-    auto begin_noinline_body(std::string function,
-                             const std::string& body_label) -> void {
-
-        assembler& output{output_.get()};
-
-        output.begin_body(std::move(function), body_label);
-        output.label(0, body_label);
+    // the code emitted up to 'end_noinline_body' is a body: its 'body_label',
+    // the frame base held and the entry code ('emit_frame_entry'), whose exit
+    // is 'return_function'
+    auto begin_noinline_body(const std::string_view body_label) -> void {
+        label(0, body_label);
 
         // note: a body starts and ends with no scratch register held
         assert(state_.registers.scratch_count() == 0);
@@ -1350,8 +1332,7 @@ class machine {
 
     // runs 'emit' for its checks, nothing it emits is kept and the registers
     // it used are not counted. it starts with the registers held where it
-    // stands, as code skipped there does; the body of a function starts from
-    // its own ('begin_dry_run_body')
+    // stands, as code skipped there does
     auto dry_run(const std::function_ref<void()> emit) -> void {
         const version_scope run{*this};
 
@@ -1470,15 +1451,23 @@ class machine {
         output.zero_data(size_bytes);
     }
 
-    // frees the frame base and ends the body
-    auto end_noinline_body() -> void {
+    // frees the frame base and ends the body of 'function' that began at
+    // 'body_label'; the report lists the bodies of the output, not one that
+    // is only checked
+    auto end_noinline_body(std::string function, std::string body_label)
+        -> void {
+
         assert(state_.registers.scratch_count() == 0);
 
         free_backend_register(frame_base_register());
 
+        if (state_.is_dry_run) {
+            return;
+        }
+
         assembler& output{output_.get()};
 
-        output.end_body();
+        output.add_body(std::move(function), std::move(body_label));
     }
 
     // the exit routine is shared, an exit is a jump to it

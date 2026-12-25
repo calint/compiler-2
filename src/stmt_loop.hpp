@@ -56,9 +56,8 @@ class stmt_loop final : public statement {
         x.branch(tc.indent(), label);
         x.label(tc.indent(), end_label);
 
-        // the end is reached only by a 'break' that is compiled, the parse
-        // rejects code after a loop without one
-        tc.join_loop();
+        // note: the scope of the loop ends here, only a 'break' that is
+        //       compiled reaches the code after it
     }
 
     auto trace_assignment(assignment_flow& flow) const -> void override {

@@ -421,8 +421,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
 [ ] easy: (round 636, a walk of a generic method on an element of a
     'mut' array parameter) the listing of a noinline body prints "free
     named register s11" (x86_64 'r11') and "free backend register s1"
-    after 'ret', from the 'held_registers' of 'compile_in_frame'; it reads
-    as code after the return; moving it changes every listing of a
+    after 'ret', from the 'held_registers' of 'compile_at_frame_base'; it
+    reads as code after the return; moving it changes every listing of a
     noinline method
 [ ] easy: (round 635, hunt of constants) rv32i on qemu user mode: an io
     count of 2^31 or more fails with -14 (EFAULT) instead of doing the io
@@ -690,8 +690,14 @@ is the test 'qa/coverage/tests/NNNN.baz'
     14. (round 732) 'dat t = [3]p{{1}}' (the order of Go) says "expected a
        definition ('func', ...), got 'p'" and in a function 'var t =
        [3]i8{1}' "'i8' is a type, not a value"; 'p[3]{...}' names the fix
+       (round 733) 'dat t = []p{...}' says "an array needs a constant size,
+       e.g. '[4]'", which leads to '[2]p{', and that to the first message
     15. (round 732) 'switch x {' and 'match x {' say "'switch' not found"
        where 'elif' says "use 'else if'"
+    16. (round 733) 'let o = objs[1]' then 'o.locked = true' says "'o' is
+       declared with 'let'"; with 'var' it compiles and changes a copy; when
+       the 'let' is made from a path add "a copy of 'objs[1]'" (about 12
+       expected files)
     => release (2026-11-26): SHOULD for 1 and 6 — habits of C, Go, Rust and
        Python that a newcomer types in the first hour ('int a', '-> int', 'a:
        int', '// comment') get a message that does not name the baz form;

@@ -130,9 +130,9 @@ class stmt_builtin_foo final : public statement {
             x.label(tc.indent(), end_label);
         }
 
-        // the end is reached by a 'break', the skip of a body that runs zero
-        // times or the counter step, e.g. not after 'foo a, 2 { stop() }'
-        tc.join_loop();
+        // note: the scope of the loop ends here, a 'break', the skip of a
+        //       body that runs zero times or the counter step reaches the
+        //       code after it, e.g. not after 'foo a, 2 { stop() }'
     }
 
     auto trace_assignment(assignment_flow& flow) const -> void override {

@@ -192,12 +192,11 @@ class assembler {
     };
 
   private:
-    // the lines from 'first_line' up to 'end_line' are a body of noinline
+    // the lines from 'label' up to 'end_line' are a body of noinline
     // 'function'
     struct body {
         std::string function;
         std::string label;
-        size_t first_line{};
         size_t end_line{};
     };
 
@@ -256,24 +255,22 @@ class assembler {
     // class methods
     //
 
-    // a blank line that separates parts of the output
-    auto add_separator_newline() -> void { add_text(""); }
-
-    auto append(captured_lines lines) -> void {
-        std::ranges::move(lines, std::back_inserter(current_lines()));
-    }
-
-    // the lines added up to 'end_body' are a body of noinline 'function'
-    // entered at 'label'
-    auto begin_body(std::string function, std::string label) -> void {
+    // the lines added since 'label' are a body of noinline 'function'
+    auto add_body(std::string function, std::string label) -> void {
         assert(not is_capturing());
 
         bodies_.push_back({
             .function{std::move(function)},
             .label{std::move(label)},
-            .first_line{lines_.size()},
-            .end_line{},
+            .end_line{lines_.size()},
         });
+    }
+
+    // a blank line that separates parts of the output
+    auto add_separator_newline() -> void { add_text(""); }
+
+    auto append(captured_lines lines) -> void {
+        std::ranges::move(lines, std::back_inserter(current_lines()));
     }
 
     // lines added by 'emit' are kept apart so a version can be chosen; an
@@ -302,13 +299,6 @@ class assembler {
 
         return std::ranges::any_of(
             lines_, [&](const line& l) -> bool { return l.label == name; });
-    }
-
-    auto end_body() -> void {
-        assert(not is_capturing());
-        assert(not bodies_.empty());
-
-        bodies_.back().end_line = lines_.size();
     }
 
     // machine instructions, so pseudo instructions count as the ones they
@@ -357,6 +347,10 @@ class assembler {
             }
         }
 
+        const std::unordered_map<std::string_view, size_t> labels{
+            label_lines(),
+        };
+
         std::vector<function_summary> summaries;
         // the index in 'summaries' of each function
         std::unordered_map<std::string_view, size_t> summary_indexes;
@@ -379,9 +373,11 @@ class assembler {
             ++summary.body_count;
             summary.call_count += calls[b.label];
 
+            const size_t first_line{labels.at(b.label)};
+
             const std::span<const line> body_lines{
-                std::span<const line>{lines_}.subspan(
-                    b.first_line, b.end_line - b.first_line),
+                std::span<const line>{lines_}.subspan(first_line,
+                                                      b.end_line - first_line),
             };
 
             summary.instruction_count += instruction_count_of(body_lines);

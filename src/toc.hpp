@@ -231,7 +231,7 @@ enum class var_kind : uint8_t { var, param, result };
 
 // whether a jump to the end of a loop, e.g. a 'break', or a 'continue' was
 // compiled, so its end or its counter step is reached by it; read by
-// 'compile_toc::join_loop' and 'compile_toc::join_continue'
+// 'compile_toc::pop_scope' and 'compile_toc::join_continue'
 struct loop_reach {
     bool is_end_jumped_to{};
     bool is_continued{};
@@ -3011,8 +3011,7 @@ class noinline_body_list final {
 //   listing        'indent', 'indent_scope', 'end_label', 'continue_label'
 //   reachability   'is_reachable', 'end_path', 'record_break',
 //                  'record_continue', 'record_jump_to_loop_end',
-//                  'record_return', 'join_continue', 'join_loop',
-//                  'path_merge'
+//                  'record_return', 'join_continue', 'path_merge'
 //
 // a statement may be compiled more than once (each inlined call, both
 // versions of 'emit_most_efficient', dry runs, 'check_body'), so what a
@@ -3407,8 +3406,8 @@ class compile_toc final : public toc {
     // code may stand inside a version, e.g. in an argument of a call in an
     // arithmetic list, and a limit it reaches there drops the version as a
     // limit of the code around it does ('compile_error::error_kind'); the
-    // check of a body starts from the registers of a noinline body
-    // ('machine::begin_dry_run_body') and is inside no version
+    // check of a body is made after the noinline bodies, as one of them, and
+    // is inside no version
     auto dry_run(const std::function_ref<void()> compile) -> void {
         const version_scope run{*this};
 
@@ -3468,7 +3467,7 @@ class compile_toc final : public toc {
 
     // the code after the current statement of the function being compiled
     // runs on some path, the words of 'assignment_flow': 'end_path',
-    // 'record_break', 'path_merge', and 'join_loop' for its 'trace_loop'; a
+    // 'record_break', 'path_merge', and 'pop_scope' for its 'trace_loop'; a
     // block stops compiling at an unreached statement, e.g. after the
     // 'return' of 'if n == 0 return' in an inlined call with the constant
     // argument 0; outside a function, in the initializer of a global, every
@@ -3489,17 +3488,6 @@ class compile_toc final : public toc {
         };
 
         tables().scopes.set_reachable(is_reachable() or is_continued);
-    }
-
-    // the end of a loop is reached only by a compiled jump to it, e.g. a
-    // 'break', like 'assignment_flow::trace_loop'; called as the last step
-    // inside the loop's scope
-    auto join_loop() -> void {
-        const scope& loop{scopes().back()};
-
-        assert(loop.is_loop());
-
-        tables().scopes.set_reachable(loop.reach_of_loop().is_end_jumped_to);
     }
 
     [[nodiscard]] auto layout() const -> const storage_layout& {
@@ -3677,14 +3665,25 @@ class compile_toc final : public toc {
         return x.is_dry_run();
     }
 
-    // a scope is pushed by 'scope_entry' and popped here with its storage; an
-    // inlined call whose body does not reach its end, e.g. a 'loop' whose
-    // 'break' folds away for a constant argument, leaves the code after the
-    // call unreached
+    // a scope is pushed by 'scope_entry' and popped here with its storage,
+    // which decides the reach of the code after a loop and an inlined call:
+    // the end of a loop is reached only by a compiled jump to it, e.g. a
+    // 'break', like 'assignment_flow::trace_loop'; an inlined call whose body
+    // does not reach its end, e.g. a 'loop' whose 'break' folds away for a
+    // constant argument, leaves the code after the call unreached
     auto pop_scope() -> void {
         scope_stack& stack{tables().scopes};
 
         const scope& popped{stack.back()};
+
+        if (popped.is_loop()) {
+            const bool is_end_reached{popped.reach_of_loop().is_end_jumped_to};
+
+            stack.pop();
+            stack.set_reachable(is_end_reached);
+
+            return;
+        }
 
         const bool ends_caller_path{
             popped.is_inlined_func() and

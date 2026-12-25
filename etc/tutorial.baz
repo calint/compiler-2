@@ -648,6 +648,15 @@ func user_types() {
     points[2] = points[0]
     assert(points[2].y == 2)
     # arrays of instances work like other arrays
+
+    var taken = points[2]
+    taken.x = 9
+    assert(points[2].x == 1)
+    points[2].x = 9
+    assert(points[2] == taken)
+    # a 'var' or 'let' of an element or a field is a copy: to change the element
+    # write its path, or pass it to a 'mut' parameter or call a 'mut' method on
+    # it, see 'functions' and 'methods'
 }
 
 #
