@@ -1103,6 +1103,14 @@ func checks() {
 # rv32i adds 2 to 4 instructions to each '+' and '-' of an 'i32' (one on
 # x86_64): an overflow then wraps, an index is still checked
 
+# rv32i has no instructions for '*', '/' and '%': a run-time product takes 10 to
+# 200, up to 300 with the overflow check, more for a larger right side, a
+# division 25 to 340, more for a larger quotient
+# a constant factor takes a few shifts and adds, with the overflow check it is a
+# run-time product: 'a * 10' is 3 instructions without it and 54 with it
+# a constant divisor is a division on every target: for a value that is not
+# negative 'a >> 4' is 'a / 16' and 'a & 15' is 'a % 16', in one instruction
+
 func main() {
     constants_and_variables()
     literals()

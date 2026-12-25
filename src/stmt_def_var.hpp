@@ -187,19 +187,19 @@ class initializer_declaration final {
             return;
         }
 
-        deduce_whole_array_copy(tc, tk, *ident);
+        deduce_whole_array_copy(tc, *ident);
     }
 
     // e.g. 'var c = a' copies the whole array 'a'; the shape of a name that
     // is not an array is no array
-    auto deduce_whole_array_copy(const toc& tc, const token& tk,
-                                 const stmt_identifier& ident) -> void {
+    auto deduce_whole_array_copy(const toc& tc, const stmt_identifier& ident)
+        -> void {
 
         const ident_info info{make_ident_info(tc, ident)};
 
         // e.g. an unsized array parameter
         if (info.is_length_unknown()) {
-            throw compile_error{tk,
+            throw compile_error{ident.tok(),
                                 std::format("the size of array {} is not known",
                                             in_quotes(ident.path_text()))};
         }
@@ -337,8 +337,8 @@ class stmt_def_const final : public statement {
         // note: folded at the declared type like the parse, where it wraps
         //       without the overflow check, e.g. 'x + 1' of an 'i8' 127
 
-        assert(folded_value::value_of(fold_let(tc, tok(), initializer_,
-                                               get_type())) == constant_.value);
+        assert(folded_value::value_of(fold_let(tc, tok(), initializer_)) ==
+               constant_.value);
 
         // note: the compile of a 'var' checks the elements of a condition
         //       after the one that decides it, so does this
@@ -358,17 +358,18 @@ class stmt_def_const final : public statement {
     // statics
     //
 
-    // the value of a 'let' declared as 'tp' when it folds, none for a 'var'
+    // the value of a 'let' at its type when it folds, none for a 'var'
     // or an array, which is not a constant; 'value' does not read the
     // defined name, its parse rejected that ('scope::initializer')
     [[nodiscard]] static auto fold_let(const toc& tc, const token& keyword_tk,
-                                       const expr_any& value, const type& tp)
+                                       const expr_any& value)
         -> std::optional<folded_value> {
 
         if (not keyword_tk.is_text("let") or value.is_array()) {
             return std::nullopt;
         }
 
+        const type& tp{value.get_type()};
         const bool is_default_type{tp.is_same(tc.builtins().default_type())};
 
         // note: one untyped constant at the default type keeps its value
@@ -473,8 +474,7 @@ class stmt_def_var final : public statement {
         -> std::optional<folded_value> {
 
         std::optional<folded_value> constant{
-            stmt_def_const::fold_let(tc, tok(), assign_var_.value(),
-                                     get_type()),
+            stmt_def_const::fold_let(tc, tok(), assign_var_.value()),
         };
 
         if (constant and not constant->is_typed()) {
@@ -524,7 +524,7 @@ make_stmt_def_var(parse_toc& tc, const token& keyword_tk, tokenizer& tz)
     expr_any value{declaration.parse_value(tc, tz)};
 
     const std::optional<folded_value> constant{
-        stmt_def_const::fold_let(tc, keyword_tk, value, declaration.type_ref()),
+        stmt_def_const::fold_let(tc, keyword_tk, value),
     };
 
     if (constant) {

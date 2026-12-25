@@ -810,7 +810,6 @@ class expr_bool_op final : public statement {
         x.memory_equal({src_loc_tk, tc.indent()}, *size_bytes, lhs_address,
                        rhs_address,
                        {
-                           .alignment{lhs_info.type_ref().alignment()},
                            .dst{dst},
                            .inverted{inverted},
                        });

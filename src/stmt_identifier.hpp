@@ -566,9 +566,8 @@ class stmt_identifier final : public statement {
     }
 
     // every index is a constant, e.g. the '1' of 'array_length(hs[1].v)',
-    // whose result no index changes; 'what' names the built-in in the message
-    auto assert_constant_indexes(const toc& tc, std::string_view what) const
-        -> void;
+    // whose result no index changes
+    auto assert_constant_indexes(const toc& tc) const -> void;
 
     // every index, a constant ('assert_constant_indexes'), is within its
     // array as the compile resolves it, e.g. the '5' of 'array_length(x[5].a)'

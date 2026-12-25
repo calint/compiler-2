@@ -134,8 +134,8 @@ inline auto stmt_identifier::visit_operands(const operand_visitor visitor) const
     }
 }
 
-inline auto stmt_identifier::assert_constant_indexes(
-    const toc& tc, const std::string_view what) const -> void {
+inline auto stmt_identifier::assert_constant_indexes(const toc& tc) const
+    -> void {
 
     for (const ident_elem& e : elems_) {
         if (not e.index) {
@@ -150,9 +150,8 @@ inline auto stmt_identifier::assert_constant_indexes(
 
         throw compile_error{
             index.tok(),
-            std::format("an index in the argument of {} must be a "
-                        "constant, every element has the same length",
-                        in_quotes(what))};
+            "an index in the argument of 'array_length' must be a constant, "
+            "every element has the same length"};
     }
 }
 

@@ -280,8 +280,8 @@ class machine_x86_64 final : public machine {
 
     // x86 accesses unaligned memory so the alignment is not needed
     auto copy_block(const emit_site site, const operand& dst,
-                    const operand& src, const size_t size_bytes,
-                    [[maybe_unused]] const size_t alignment) -> void override {
+                    const operand& src, const size_t size_bytes)
+        -> void override {
 
         assert(size_bytes != 0);
 
@@ -484,7 +484,6 @@ class machine_x86_64 final : public machine {
     // when a register of 'rep movsb' is held, e.g. 'rsi' by an 'array_copy'
     auto store_bytes(
         const emit_site site, const std::string_view bytes, const operand& dst,
-        [[maybe_unused]] const size_t alignment,
         const std::function_ref<std::string(std::string_view)> add_constant)
         -> void override {
 

@@ -37,7 +37,7 @@ class stmt_def_dat final : public statement {
     stmt_def_dat(parse_toc& tc, const token& src_loc_tk, tokenizer& tz)
         : statement{src_loc_tk}, declaration_{tc, tz, "dat"},
           initializer_{declaration_.parse_value(tc, tz)},
-          plan_{plan_data(tc, declaration_.type_ref(), initializer_)} {
+          plan_{plan_data(tc, initializer_)} {
 
         set_type(declaration_.type_ref());
 
@@ -141,10 +141,9 @@ class stmt_def_dat final : public statement {
                           constants_of(data.bytes, part_type));
     }
 
-    // the steps that write 'value' at the type 'tp', the element type of an
-    // array, each value folded
-    [[nodiscard]] static auto plan_data(const toc& tc, const type& tp,
-                                        const expr_any& value) -> write_plan {
+    // the steps that write 'value', each value folded
+    [[nodiscard]] static auto plan_data(const toc& tc, const expr_any& value)
+        -> write_plan {
 
         write_plan plan;
         value.plan_writes(tc, part_location{}, value.array_count(), plan);
@@ -159,7 +158,7 @@ class stmt_def_dat final : public statement {
             }
 
             const statement& item{*write->item};
-            const type& part_type{step.at.type_in(tp)};
+            const type& part_type{step.at.type_in(value.get_type())};
 
             const std::optional<folded_value> folded{
                 item.fold_checked(tc, tc.use_at(part_type)),

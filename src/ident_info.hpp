@@ -441,7 +441,7 @@ class destination final {
         stored_name name{stored()};
 
         const ::operand address{
-            operand_at(index * type_ref().size_bytes(), type_ref()),
+            operand_at(index * type_ref().size_bytes()),
         };
 
         name.info = name.info.as_element().at_address(address);
@@ -505,12 +505,10 @@ class destination final {
         return stored().info.operand();
     }
 
-    // 'offset' bytes into the destination as 'value_type', e.g. the padding
-    // after a field, which no path names
-    [[nodiscard]] auto operand_at(const size_t offset,
-                                  const type& value_type) const -> ::operand {
-
-        ::operand result{::operand::mem(operand(), value_type)};
+    // 'offset' bytes into the destination at its type, e.g. the padding after a
+    // field, which no path names
+    [[nodiscard]] auto operand_at(const size_t offset) const -> ::operand {
+        ::operand result{::operand::mem(operand(), type_ref())};
         result.increment_offset(address_offset(offset));
         return result;
     }

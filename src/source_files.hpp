@@ -76,16 +76,15 @@ class source_files final {
 
     [[nodiscard]] auto count() const -> size_t { return files_.size(); }
 
-    // the file named in an 'include' of the file 'includer_ix', at
-    // 'included_at', relative to the directory of that file; a file is loaded
-    // once, a later 'include' of it, also from a file it includes, changes
-    // nothing; the loaded file, none when it was loaded before
-    [[nodiscard]] auto include(const size_t includer_ix,
-                               const std::string_view file_name,
+    // the file 'file_name' of an 'include' at 'included_at', relative to the
+    // directory of the file it is in; a file is loaded once, a later 'include'
+    // of it, also from a file it includes, changes nothing; the loaded file,
+    // none when it was loaded before
+    [[nodiscard]] auto include(const std::string_view file_name,
                                const source_span& included_at)
         -> std::optional<size_t> {
 
-        const std::filesystem::path includer{name(includer_ix)};
+        const std::filesystem::path includer{name(included_at.file_ix)};
 
         const std::filesystem::path joined{
             includer.parent_path() / file_name,

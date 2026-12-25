@@ -154,7 +154,7 @@ class machine_rv32i : public machine {
     //       registers stay late to avoid builtin conflicts and 'a0' stays last
     //       because syscalls overwrite it with their result; not the
     //       variables base 's0', which the backend holds from 'start' to
-    //       'finish'
+    //       the end of 'emit_runtime'
 
     // the instructions of an access of 1, 2 or 4 bytes and what comments call
     // a sequence of them
@@ -184,16 +184,6 @@ class machine_rv32i : public machine {
         // the type alignment of the elements
         size_t alignment{};
         std::array<access_start, 2> starts{};
-        // a missing address would leave the loop width unproven
-        size_t address_count{};
-
-        [[nodiscard]] auto checked_starts() const
-            -> const std::array<access_start, 2>& {
-
-            assert(address_count == starts.size());
-
-            return starts;
-        }
 
         [[nodiscard]] auto count() const -> const operand& {
             return registers.back();
@@ -545,14 +535,14 @@ class machine_rv32i : public machine {
     }
 
     auto copy_block(const emit_site site, const operand& dst,
-                    const operand& src, const size_t size_bytes,
-                    const size_t alignment) -> void override {
+                    const operand& src, const size_t size_bytes)
+        -> void override {
 
         // the pointers of a loop advance together, unrolled accesses can
         // follow where each address is within its word
         const std::array<access_start, 2> starts{
-            start_of(src, alignment),
-            start_of(dst, alignment),
+            start_of(src, src.type_ref().alignment()),
+            start_of(dst, dst.type_ref().alignment()),
         };
 
         copy_from_starts(site, dst, src, size_bytes, starts);
@@ -623,7 +613,7 @@ class machine_rv32i : public machine {
         }
 
         if (register_needs_extension(dst.type_ref(), src)) {
-            extend_register(site.indent, dst.type_ref(), value);
+            extend_register(site.indent, dst);
         }
     }
 
@@ -673,8 +663,8 @@ class machine_rv32i : public machine {
 
         // unrolled accesses can follow where each address is within its word
         const std::array<access_start, 2> starts{
-            start_of(lhs, request.alignment),
-            start_of(rhs, request.alignment),
+            start_of(lhs, lhs.type_ref().alignment()),
+            start_of(rhs, rhs.type_ref().alignment()),
         };
 
         const operand& result{request.dst};
@@ -764,9 +754,7 @@ class machine_rv32i : public machine {
         };
 
         if (constant.has_value()) {
-            shift_by_constant(site.indent, operation, dst, loaded, shift_count,
-                              bits);
-
+            shift_by_constant(site.indent, operation, dst, loaded, shift_count);
             return;
         }
 
@@ -777,13 +765,14 @@ class machine_rv32i : public machine {
     // from read-only data ('copy_constant')
     auto store_bytes(
         const emit_site site, const std::string_view bytes, const operand& dst,
-        const size_t alignment,
         const std::function_ref<std::string(std::string_view)> add_constant)
         -> void override {
 
         const operation_scope scope{*this, dst};
 
-        const access_start dst_start{start_of(dst, alignment)};
+        const access_start dst_start{
+            start_of(dst, dst.type_ref().alignment()),
+        };
 
         if (bytes.size() <= immediates_threshold_bytes_) {
             comment_aligned_parts(site, "store", bytes.size(),
@@ -1060,8 +1049,7 @@ class machine_rv32i : public machine {
             };
 
             multiply_by_shifts_and_adds(
-                site, product, static_cast<uint32_t>(factor_info.multiplier),
-                width_bits);
+                site, product, static_cast<uint32_t>(factor_info.multiplier));
 
             return;
         }
@@ -2567,18 +2555,18 @@ class machine_rv32i : public machine {
         return result;
     }
 
-    auto extend_register(const size_t indent, const type& dst_type,
-                         const operand& value) -> void {
+    auto extend_register(const size_t indent, const operand& value) -> void {
+        const type& value_type{value.type_ref()};
 
         // note: no conversion makes a 'bool', a 'bool' register is only
         //       filled from a 'bool', which has its width
 
-        assert(not dst_type.is_bool());
+        assert(not value_type.is_bool());
 
         // the register holds the value at the full width, as the comparisons
         // and the arithmetic of the narrow type read it
         sign_extend(indent, value.register_name(), value.register_name(),
-                    dst_type.size_bits());
+                    value_type.size_bits());
     }
 
     // a jump grown beyond 1 MiB needs a register without a live value, empty
@@ -2658,7 +2646,6 @@ class machine_rv32i : public machine {
                            const size_t slot, const operand& address) -> void {
 
         bulk.starts.at(slot) = start_of(address, bulk.alignment);
-        ++bulk.address_count;
 
         address_of(site, bulk.pointer(slot), address);
     }
@@ -2896,8 +2883,7 @@ class machine_rv32i : public machine {
     // or a power of two, as shifts and adds
     auto multiply_by_shifts_and_adds(const emit_site site,
                                      const operand& product,
-                                     const uint32_t multiplier,
-                                     const size_t bits) -> void {
+                                     const uint32_t multiplier) -> void {
 
         const operation_scope scope{*this, product};
 
@@ -2907,7 +2893,9 @@ class machine_rv32i : public machine {
             load_destination(site, product),
         };
 
-        const digit_sequence sequence{make_digit_sequence(multiplier, bits)};
+        const digit_sequence sequence{
+            make_digit_sequence(multiplier, product.type_ref().size_bits()),
+        };
 
         emit_shift_add_sequence(site, loaded, sequence);
 
@@ -2954,9 +2942,9 @@ class machine_rv32i : public machine {
     auto shift_by_constant(const size_t indent,
                            const arithmetic_operator operation,
                            const operand& dst, const loaded_destination& loaded,
-                           const uint32_t shift_count, const size_t bits)
-        -> void {
+                           const uint32_t shift_count) -> void {
 
+        const size_t bits{dst.type_ref().size_bits()};
         const bool is_left{operation == arithmetic_operator::shift_left};
 
         if (is_left and bits < register_bits_ and dst.is_register()) {
@@ -3153,7 +3141,7 @@ class machine_rv32i : public machine {
             store_at(indent, access_width_of(width).store,
                      value.register_name(), address);
         } else if (width < word_size_bytes_ and normalize) {
-            extend_register(indent, dst.type_ref(), value);
+            extend_register(indent, dst);
         }
     }
 
@@ -3372,11 +3360,9 @@ class machine_rv32i : public machine {
 
         const operation_scope walk_scope{*this};
 
-        const std::array<access_start, 2>& starts{bulk.checked_starts()};
+        const loop_start start{plan_loop_start(bulk.starts)};
 
-        const loop_start start{plan_loop_start(starts)};
-
-        comment_pointer_loop(walk.site, start, starts, bulk.alignment);
+        comment_pointer_loop(walk.site, start, bulk.starts, bulk.alignment);
 
         // without a known alignment every access is a byte
         if (start.width == byte_size_bytes_) {

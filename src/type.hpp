@@ -185,12 +185,12 @@ class array_shape final {
     [[nodiscard]] static auto array(const std::optional<size_t> length)
         -> array_shape {
 
-        return {true, length};
+        return array_shape{length};
     }
 
   private:
-    array_shape(const bool is_array, const std::optional<size_t> length)
-        : is_array_{is_array}, length_{length} {}
+    explicit array_shape(const std::optional<size_t> length)
+        : is_array_{true}, length_{length} {}
 };
 
 // a field of a user type: its name, its element type, its offset in an
@@ -276,34 +276,34 @@ class type final {
     // a user type, its fields added by 'add_field'
     explicit type(const std::string_view name) : name_{name} {}
 
-    auto add_field(const token& src_loc_tk, const std::string_view name,
-                   const type& tp, const array_shape shape) -> void {
+    auto add_field(const token& name_tk, const type& tp,
+                   const array_shape shape) -> void {
 
         // note: a field has no initializer to give an array its length
         assert(not shape.is_length_unknown());
 
         type_field field{
-            .name{name},
+            .name{name_tk.text()},
             .type_ptr{&tp},
             .offset{
-                checked_align_storage_size(src_loc_tk, fields_end_bytes_,
+                checked_align_storage_size(name_tk, fields_end_bytes_,
                                            tp.alignment_),
             },
-            .size_bytes{shape.value_size_bytes(src_loc_tk, tp)},
+            .size_bytes{shape.value_size_bytes(name_tk, tp)},
             .shape{shape},
         };
 
         fields_end_bytes_ =
-            add_storage_size(src_loc_tk, field.offset, field.size_bytes);
+            add_storage_size(name_tk, field.offset, field.size_bytes);
 
-        fields_.put(std::string{name}, std::move(field));
+        fields_.put(std::string{name_tk.text()}, std::move(field));
 
         append_field_ranges(fields_.values().back());
 
         alignment_ = std::max(alignment_, tp.alignment_);
 
-        size_bytes_ = checked_align_storage_size(src_loc_tk, fields_end_bytes_,
-                                                 alignment_);
+        size_bytes_ =
+            checked_align_storage_size(name_tk, fields_end_bytes_, alignment_);
     }
 
     [[nodiscard]] auto alignment() const -> size_t { return alignment_; }

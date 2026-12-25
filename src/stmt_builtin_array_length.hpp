@@ -37,7 +37,7 @@ class stmt_builtin_array_length final : public statement {
 
         // the length is folded, so an index would be neither computed nor
         // checked at run time
-        array().assert_constant_indexes(tc, tok().text());
+        array().assert_constant_indexes(tc);
 
         set_type(builtin_function_type(tc, src_loc_tk));
     }

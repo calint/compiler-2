@@ -1,6 +1,34 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 737 (2026-12-25, bug hunt: the order of evaluation with calls
+    that write what the statement reads, generics with records as type
+    arguments; design: parameters, fields and results that carry nothing;
+    newcomer walk of a programmer who makes a slow program faster and smaller
+    with the reports and the options, chapters 4, 8 and 9 of the manual
+    against the source changed since round 726, the headers of the backends)
+    => design: the values of every parameter, field and result recorded over
+       19762 compiles: 25 parameters, a struct and two fields repeated what
+       another argument holds and are gone, e.g. the alignment beside an
+       address of the type, the token beside the variable that has it, the
+       type beside the value; the table of the function names in
+       'ident_resolver' and the operand counts of 'assembler_x86_64' served
+       asserts only; no listing or error changes
+    => walk: no defect; the advice of the documents held where it was
+       measured; the tutorial says what '*', '/' and '%' cost on rv32i and
+       that a shift and a mask replace a division, a mandelbrot executed
+       54.7M instructions before and 37.4M after; a comment on 's0'
+       corrected; its other finding, the slow product with a negative right
+       side on rv32i, is done below
+    => bug hunt: no defect; programs whose calls write what the statement
+       reads: 31000 rejected for the reason a model gives, 84000 runs of the
+       others on four targets equal to it; 1950 programs with generics of
+       records and of generics give the same instructions as their expansion
+       by hand; 26 of 26 seeded faults found, 2 of them after the generator
+       was extended
+    => 'fuzz-ub.py' still had the old order of the range check, which only a
+       direct copy had; its switch is gone, 2400 programs without a mismatch
+    round not clean (clean count 0)
 [x] medium: (2026-12-25, approved by the user, round 395) a 'dat' laid out by
     the 'write_plan' of its value instead of a tree of its own
     => done (2026-12-25): a 'dat' folded its initializer into a tree and walked

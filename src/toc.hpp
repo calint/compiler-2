@@ -1330,8 +1330,8 @@ class storage_layout final {
     // places 'var' after the storage in use of the nearest scope with a
     // frame, else after the variables; its storage is set and the innermost
     // scope holds the bytes it takes with the alignment padding
-    auto allocate_var(const token& src_loc_tk, var_info& var) -> void {
-        const size_t var_size_bytes{var_storage_size_bytes(src_loc_tk, var)};
+    auto allocate_var(var_info& var) -> void {
+        const size_t var_size_bytes{var_storage_size_bytes(var)};
         const size_t var_alignment{var_storage_alignment(var)};
 
         // note: a frame base and 'vars' are both aligned
@@ -1349,7 +1349,7 @@ class storage_layout final {
             sum_storage_size(padding_bytes, var_size_bytes),
         };
 
-        assert_vars_capacity(src_loc_tk, var, allocated_size_bytes);
+        assert_vars_capacity(var, allocated_size_bytes);
 
         const ::machine& x{machine_.get()};
 
@@ -1449,15 +1449,13 @@ class storage_layout final {
     // the storage of the dat 'var' is where the data table placed it,
     // 'offset_bytes' past the start of the dats, before the variables; its
     // storage is set, the scopes hold none of its bytes
-    auto place_dat(const token& src_loc_tk, var_info& var,
-                   const size_t offset_bytes) const -> void {
-
+    auto place_dat(var_info& var, const size_t offset_bytes) const -> void {
         const data_table& data{data_.get()};
 
         const ::machine& x{machine_.get()};
 
         // note: 'parse_toc::add_dat' checked the dats against the target
-        assert(offset_bytes + var_storage_size_bytes(src_loc_tk, var) <
+        assert(offset_bytes + var_storage_size_bytes(var) <
                x.address_space_bytes());
 
         // note: the dats start 'vars_start_bytes' before the label 'vars'
@@ -1484,8 +1482,7 @@ class storage_layout final {
         return var.type_ptr->alignment();
     }
 
-    [[nodiscard]] auto var_storage_size_bytes(const token& src_loc_tk,
-                                              const var_info& var) const
+    [[nodiscard]] auto var_storage_size_bytes(const var_info& var) const
         -> size_t {
 
         if (holds_address(var.placement)) {
@@ -1493,7 +1490,7 @@ class storage_layout final {
             return x.address_size_bytes();
         }
 
-        return var.shape.value_size_bytes(src_loc_tk, *var.type_ptr);
+        return var.shape.value_size_bytes(var.src_loc_tk, *var.type_ptr);
     }
 
     [[nodiscard]] auto vars_capacity_bytes() const -> size_t {
@@ -1557,7 +1554,7 @@ class storage_layout final {
                         total_bytes, max_bytes)};
     }
 
-    auto assert_vars_capacity(const token& src_loc_tk, const var_info& var,
+    auto assert_vars_capacity(const var_info& var,
                               const size_t allocated_size_bytes) const -> void {
 
         // note: no wrap, the variables in use fit, each was checked here
@@ -1567,7 +1564,7 @@ class storage_layout final {
             return;
         }
 
-        throw vars_capacity_error(src_loc_tk, var);
+        throw vars_capacity_error(var);
     }
 
     // the dats, the padding after them and the variables of every scope
@@ -1622,8 +1619,7 @@ class storage_layout final {
 
     // a limit, not a rule: another version of the code may fit, see
     // 'compile_error::error_kind'
-    [[nodiscard]] static auto vars_capacity_error(const token& src_loc_tk,
-                                                  const var_info& var)
+    [[nodiscard]] static auto vars_capacity_error(const var_info& var)
         -> compile_error {
 
         // the name of a temporary is not in the source, the error is at its
@@ -1635,7 +1631,7 @@ class storage_layout final {
         };
 
         return {
-            src_loc_tk,
+            var.src_loc_tk,
             std::format("{} does not fit in the variable storage, see '--vars'",
                         what),
             compile_error::error_kind::out_of_storage,
@@ -1705,28 +1701,24 @@ inline auto throw_if_ends_with_semicolon(const token& src_loc_tk) -> void {
 }
 
 // a word that cannot be a name, e.g. '$x'
-[[noreturn]] inline auto throw_invalid_name(const token& src_loc_tk,
-                                            const std::string_view name)
-    -> void {
-
+[[noreturn]] inline auto throw_invalid_name(const token& src_loc_tk) -> void {
     throw_if_ends_with_semicolon(src_loc_tk);
 
     throw compile_error{
         src_loc_tk,
         std::format("{} is not a valid name, a name starts with a letter "
                     "or '_' and has only letters, digits and '_'",
-                    in_quotes(name))};
+                    in_quotes(src_loc_tk.text()))};
 }
 
 // a word that starts like a number but is none, e.g. '0x' or '12_000'
-[[noreturn]] inline auto throw_unparsed_number(const token& src_loc_tk,
-                                               const std::string_view text)
+[[noreturn]] inline auto throw_unparsed_number(const token& src_loc_tk)
     -> void {
 
     throw_if_ends_with_semicolon(src_loc_tk);
 
-    throw compile_error{
-        src_loc_tk, std::format("cannot parse constant {}", in_quotes(text))};
+    throw compile_error{src_loc_tk, std::format("cannot parse constant {}",
+                                                in_quotes(src_loc_tk.text()))};
 }
 
 // resolves one name by 'scope_stack::lookup' to what it means, a variable, a
@@ -1737,17 +1729,15 @@ inline auto throw_if_ends_with_semicolon(const token& src_loc_tk) -> void {
 class ident_resolver final {
     std::reference_wrapper<const scope_stack> scopes_;
     std::reference_wrapper<const ::machine> machine_;
-    std::reference_wrapper<const function_table> funcs_;
     std::reference_wrapper<const generic_registry> generics_;
     std::reference_wrapper<const builtin_roles> builtins_;
 
   public:
     ident_resolver(const scope_stack& scopes, const ::machine& backend,
-                   const function_table& funcs,
                    const generic_registry& generics,
                    const builtin_roles& builtins)
-        : scopes_{scopes}, machine_{backend}, funcs_{funcs},
-          generics_{generics}, builtins_{builtins} {}
+        : scopes_{scopes}, machine_{backend}, generics_{generics},
+          builtins_{builtins} {}
 
     [[nodiscard]] auto resolve(const token& src_loc_tk,
                                const std::string_view ident) const
@@ -1758,7 +1748,13 @@ class ident_resolver final {
         const name_meaning meaning{scopes_.get().lookup(ident)};
 
         if (not meaning.is_value()) {
-            return resolve_literal(src_loc_tk, ident);
+            // note: only a name the source wrote reaches here, the two callers
+            //       of 'resolve_declared' with another name declared it just
+            //       before ('stmt_builtin_foo', 'stmt_call')
+
+            assert(ident == src_loc_tk.text());
+
+            return resolve_literal(src_loc_tk);
         }
 
         // the argument was resolved where the call is made
@@ -1849,15 +1845,8 @@ class ident_resolver final {
   private:
     // a number, a character, 'true' or 'false'; the diagnostic names what any
     // other identifier is instead
-    [[nodiscard]] auto resolve_literal(const token& src_loc_tk,
-                                       const std::string_view ident) const
+    [[nodiscard]] auto resolve_literal(const token& src_loc_tk) const
         -> ident_info {
-
-        // note: only a name the source wrote reaches here, the two callers
-        //       of 'resolve_declared' with another name declared it just
-        //       before ('stmt_builtin_foo', 'stmt_call')
-
-        assert(ident == src_loc_tk.text());
 
         // e.g. '0x10' or 'true'
         const std::optional<constant_parser::literal> literal{
@@ -1874,23 +1863,22 @@ class ident_resolver final {
                 literal_type, folded_value::untyped(literal->value));
         }
 
+        const std::string_view ident{src_loc_tk.text()};
+
         if (generics_.get().has_type(ident)) {
             throw_generic_type_not(src_loc_tk, ident, "a value");
         }
 
-        // note: a function used as a value is rejected where it is parsed
+        // note: a function used as a value was rejected where it is parsed
         //       ('parse_call_or_identifier')
 
-        assert(not funcs_.get().has(ident) and
-               not generics_.get().has_func(ident));
-
         if (starts_number(ident)) {
-            throw_unparsed_number(src_loc_tk, ident);
+            throw_unparsed_number(src_loc_tk);
         }
 
         // e.g. the '$' of 'var x = $', which no definition can name
         if (not is_identifier(ident)) {
-            throw_invalid_name(src_loc_tk, ident);
+            throw_invalid_name(src_loc_tk);
         }
 
         throw compile_error{src_loc_tk,
@@ -2191,7 +2179,7 @@ struct toc_tables final {
           scopes{order, types}, funcs{order}, generics{order},
           definitions{scopes, funcs, types, generics, locations},
           builtins{backend_in},
-          resolver{scopes, backend_in, funcs, generics, builtins},
+          resolver{scopes, backend_in, generics, builtins},
           storage{backend_in, scopes, data, vars_capacity_bytes} {
 
         // the built-in types, those of the machine, are looked up by name
@@ -2571,7 +2559,7 @@ class parse_toc final : public toc {
         assert(t.scopes.is_at_root());
 
         const size_t size_bytes{
-            t.storage.var_storage_size_bytes(var.src_loc_tk, var),
+            t.storage.var_storage_size_bytes(var),
         };
 
         const size_t offset_bytes{
@@ -2727,7 +2715,7 @@ class parse_toc final : public toc {
 
         // a broken number, as in a value
         if (tk.is_number()) {
-            throw_unparsed_number(tk, tk.text());
+            throw_unparsed_number(tk);
         }
 
         const name_meaning meaning{scopes().lookup(tk.text())};
@@ -2775,7 +2763,7 @@ class parse_toc final : public toc {
 
         // e.g. the 'f'a'' of 'f'a'(1)', which no definition can name
         if (not is_identifier(name)) {
-            throw_invalid_name(src_loc_tk, name);
+            throw_invalid_name(src_loc_tk);
         }
 
         throw compile_error{
@@ -2893,7 +2881,7 @@ class parse_toc final : public toc {
         }
 
         if (not is_identifier(name_tk.text())) {
-            throw_invalid_name(name_tk, name_tk.text());
+            throw_invalid_name(name_tk);
         }
 
         if (reserved_names::is_keyword(name_tk.text())) {
@@ -3237,10 +3225,10 @@ class compile_toc final : public toc {
         if (is_in_storage) {
             storage_layout& storage{tables().storage};
 
-            storage.allocate_var(var.src_loc_tk, declared);
+            storage.allocate_var(declared);
         }
 
-        comment_var(var.src_loc_tk, declared);
+        comment_var(declared);
     }
 
     //
@@ -3258,9 +3246,9 @@ class compile_toc final : public toc {
 
         const storage_layout& storage{tables().storage};
 
-        storage.place_dat(var.src_loc_tk, declared, offset_bytes);
+        storage.place_dat(declared, offset_bytes);
 
-        comment_var(var.src_loc_tk, declared);
+        comment_var(declared);
     }
 
     // a body is emitted once per array lengths, for a call that is
@@ -3593,7 +3581,9 @@ class compile_toc final : public toc {
   private:
     // the comment in the output that tells where a variable is stored, the
     // resolved name shows it
-    auto comment_var(const token& src_loc_tk, const var_info& var) -> void {
+    auto comment_var(const var_info& var) -> void {
+        const emit_site site{var.src_loc_tk, indent_};
+
         const ident_info name_info{tables().resolver.resolve_var(var)};
 
         std::string text{
@@ -3608,7 +3598,7 @@ class compile_toc final : public toc {
 
         // e.g. the counter 'i' of a 'foo', 'i: i64 (r14)'
         if (name_info.is_register()) {
-            x.comment({src_loc_tk, indent_}, "{} ({})", text,
+            x.comment(site, "{} ({})", text,
                       name_info.operand().register_name());
 
             return;
@@ -3618,22 +3608,20 @@ class compile_toc final : public toc {
 
         // e.g. the element 'e' of a 'foo', 'e: i8 (@ [r15])'
         if (std::holds_alternative<at_address_register>(var.placement)) {
-            x.comment({src_loc_tk, indent_}, "{} (@ [{}])", text, address);
+            x.comment(site, "{} (@ [{}])", text, address);
             return;
         }
 
         // the slot holds the address of the variable, e.g. a parameter of a
         // noinline body
         if (holds_address(var.placement)) {
-            x.comment({src_loc_tk, indent_}, "{} (address @ [{}])", text,
-                      address);
-
+            x.comment(site, "{} (address @ [{}])", text, address);
             return;
         }
 
         // e.g. 'x: i32 (4 B @ [rbp + 8])'
-        x.comment({src_loc_tk, indent_}, "{} ({} B @ [{}])", text,
-                  name_info.value_size_bytes(src_loc_tk), address);
+        x.comment(site, "{} ({} B @ [{}])", text,
+                  name_info.value_size_bytes(var.src_loc_tk), address);
     }
 
     [[nodiscard]] auto compile_state_now() const -> compile_state {

@@ -72,7 +72,6 @@ class stmt_builtin_arrays_equal final : public statement {
 
                     x.memory_equal({tok(), tc.indent()}, *size_bytes, lhs, rhs,
                                    {
-                                       .alignment{element_type.alignment()},
                                        .dst{dst.operand()},
                                        .inverted{},
                                    });

@@ -473,8 +473,7 @@ class program final {
         file.parsed.statements.emplace_back(std::move(include));
 
         try {
-            return files.include(file.parsed.file_ix, file_name,
-                                 source_span::at(path_tk));
+            return files.include(file_name, source_span::at(path_tk));
         } catch (const unlocated_error& e) {
             throw compile_error{path_tk, e.what()};
         }

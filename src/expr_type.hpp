@@ -442,8 +442,7 @@ inline auto emit_bytes_write(compile_toc& tc, const bytes_write& bytes,
     machine& x{tc.machine()};
 
     x.store_bytes({bytes.src_loc_tk, tc.indent()}, bytes.bytes,
-                  part_dst.operand(), part_dst.type_ref().alignment(),
-                  add_constant);
+                  part_dst.operand(), add_constant);
 }
 
 // writes the steps of 'plan' at 'dst'
@@ -480,8 +479,7 @@ inline auto emit_write_plan(compile_toc& tc, const write_plan& plan,
             x.comment({zero->src_loc_tk, tc.indent()}, zero->comment);
 
             x.zero({zero->src_loc_tk, tc.indent()},
-                   part_dst.operand_at(zero->offset, part_type),
-                   zero->size_bytes,
+                   part_dst.operand_at(zero->offset), zero->size_bytes,
                    offset_alignment(zero->offset, part_type.alignment()));
 
             continue;
@@ -541,8 +539,7 @@ class expr_path final : public statement {
             return;
         }
 
-        x.copy_block({tok(), tc.indent()}, dst.operand(), src_op, size_bytes,
-                     dst_type.alignment());
+        x.copy_block({tok(), tc.indent()}, dst.operand(), src_op, size_bytes);
     }
 
     [[nodiscard]] auto operand_path() const -> const stmt_identifier* override {

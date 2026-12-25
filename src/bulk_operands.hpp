@@ -371,8 +371,7 @@ class bulk_operands final {
                    second.checked.is_register() and
                    first.checked.register_name() ==
                        second.checked.register_name() and
-                   first.array_count == second.array_count and
-                   first.allow_end == second.allow_end;
+                   first.array_count == second.array_count;
         }
     };
 

@@ -77,7 +77,7 @@ class stmt_builtin_array_copy final : public statement {
                     }
 
                     x.copy_block({tok(), tc.indent()}, dst_address, src,
-                                 *size_bytes, element_type.alignment());
+                                 *size_bytes);
                 });
 
             return;

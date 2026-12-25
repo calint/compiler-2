@@ -172,11 +172,6 @@ class assembler_x86_64 final : public assembler {
     //       with a common prefix would collide, e.g. the bodies of generic
     //       instances with long arguments
 
-    struct op_info {
-        std::string_view mnemonic;
-        size_t operand_count{};
-    };
-
     // a 'mov' between a register and memory, read by 'is_reload' and
     // 'move_consumed'
     struct memory_move {
@@ -299,24 +294,18 @@ class assembler_x86_64 final : public assembler {
     }
 
     auto instruction(const size_t indent, const op code) -> void {
-        assert(info(code).operand_count == 0);
-
-        add_instruction(indentation(indent) + std::string{info(code).mnemonic});
+        add_instruction(indentation(indent) + std::string{mnemonic(code)});
     }
 
     auto instruction(const size_t indent, const op code, const argument& value)
         -> void {
 
-        assert(info(code).operand_count == 1);
-
         add_instruction(std::format("{}{} {}", indentation(indent),
-                                    info(code).mnemonic, argument_text(value)));
+                                    mnemonic(code), argument_text(value)));
     }
 
     auto instruction(const size_t indent, const op code, const argument& dst,
                      const argument& src) -> void {
-
-        assert(info(code).operand_count == 2);
 
         std::string text{
             indentation(indent) +
@@ -690,59 +679,13 @@ class assembler_x86_64 final : public assembler {
         emit(remaining_bytes);
     }
 
-    // the table is inside a function because 'op_info' default member
-    // initializers are usable only once the class is complete
-    [[nodiscard]] static auto info(const op code) -> const op_info& {
-        // indexed by 'op'
-        static constexpr auto infos{
-            std::to_array<op_info>({
-                {.mnemonic{"mov"}, .operand_count{2}},
-                {.mnemonic{"movsx"}, .operand_count{2}},
-                {.mnemonic{"lea"}, .operand_count{2}},
-                {.mnemonic{"add"}, .operand_count{2}},
-                {.mnemonic{"sub"}, .operand_count{2}},
-                {.mnemonic{"and"}, .operand_count{2}},
-                {.mnemonic{"or"}, .operand_count{2}},
-                {.mnemonic{"xor"}, .operand_count{2}},
-                {.mnemonic{"cmp"}, .operand_count{2}},
-                {.mnemonic{"test"}, .operand_count{2}},
-                {.mnemonic{"imul"}, .operand_count{2}},
-                {.mnemonic{"sal"}, .operand_count{2}},
-                {.mnemonic{"sar"}, .operand_count{2}},
-                {.mnemonic{"inc"}, .operand_count{1}},
-                {.mnemonic{"dec"}, .operand_count{1}},
-                {.mnemonic{"neg"}, .operand_count{1}},
-                {.mnemonic{"not"}, .operand_count{1}},
-                {.mnemonic{"idiv"}, .operand_count{1}},
-                {.mnemonic{"div"}, .operand_count{1}},
-                {.mnemonic{"push"}, .operand_count{1}},
-                {.mnemonic{"pop"}, .operand_count{1}},
-                {.mnemonic{"cqo"}, .operand_count{}},
-                {.mnemonic{"syscall"}, .operand_count{}},
-                {.mnemonic{"ret"}, .operand_count{}},
-                {.mnemonic{"rep movsb"}, .operand_count{}},
-                {.mnemonic{"rep stosb"}, .operand_count{}},
-                {.mnemonic{"repe cmpsb"}, .operand_count{}},
-                {.mnemonic{"repe cmpsq"}, .operand_count{}},
-                {.mnemonic{"cmpsb"}, .operand_count{}},
-                {.mnemonic{"cmpsw"}, .operand_count{}},
-                {.mnemonic{"cmpsd"}, .operand_count{}},
-                {.mnemonic{"cmpsq"}, .operand_count{}},
-            }),
-        };
-
-        static_assert(infos.size() == std::to_underlying(op::cmpsq) + 1);
-
-        return infos.at(std::to_underlying(code));
-    }
-
     // a two-operand instruction without its indentation
     [[nodiscard]] static auto instruction_text(const op code,
                                                const std::string_view dst,
                                                const std::string_view src)
         -> std::string {
 
-        return std::format("{} {}, {}", info(code).mnemonic, dst, src);
+        return std::format("{} {}, {}", mnemonic(code), dst, src);
     }
 
     // the condition that holds exactly when 'cc' does not
@@ -814,6 +757,25 @@ class assembler_x86_64 final : public assembler {
         }
 
         return std::nullopt;
+    }
+
+    [[nodiscard]] static auto mnemonic(const op code) -> std::string_view {
+        // indexed by 'op'
+        constexpr auto mnemonics{
+            std::to_array<std::string_view>({
+                "mov",       "movsx",      "lea",        "add",   "sub",
+                "and",       "or",         "xor",        "cmp",   "test",
+                "imul",      "sal",        "sar",        "inc",   "dec",
+                "neg",       "not",        "idiv",       "div",   "push",
+                "pop",       "cqo",        "syscall",    "ret",   "rep movsb",
+                "rep stosb", "repe cmpsb", "repe cmpsq", "cmpsb", "cmpsw",
+                "cmpsd",     "cmpsq",
+            }),
+        };
+
+        static_assert(mnemonics.size() == std::to_underlying(op::cmpsq) + 1);
+
+        return mnemonics.at(std::to_underlying(code));
     }
 
     // 'symbol' as 'shorten_symbols' writes it, numbered at its first use
