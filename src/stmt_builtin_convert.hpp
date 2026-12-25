@@ -34,15 +34,10 @@
 // below is that of the destination, a scratch one for memory
 // ('value_register')
 //
-// where the argument is computed for a target 't' at most T wide,
-// 'plan_register_type', the first row that matches:
-//   1   a list narrower than T: at T, in 't' when it is as wide as T, else
-//       in a register of T
-//   2   't' has the argument's type or the argument keeps its low bits: in
-//       't'
-//   3a  an argument at least as wide as T, or a single operand without unary
-//       ops: in a register of the argument's type
-//   3b  a narrower single operand with unary ops, e.g. 'i16(-g())': as row 1
+// a list, or an operand with unary ops, is computed at W, e.g. 'i16(a * a)'
+// of an 'i8' 'a' at 'i16', a plain operand at its own type, e.g. the call of
+// 'i16(g())' ('computed_type'): in the destination when that has the type or
+// the argument keeps its low bits, else in a register that is then copied
 //
 // wider and narrower compare the widths as the checks see them
 // ('type::is_wider_than'): where the value is made decides which storage a
@@ -162,9 +157,13 @@ class stmt_builtin_convert final : public statement {
     auto compile_argument(compile_toc& tc, const destination& target) const
         -> void {
 
-        const type* const register_type{plan_register_type(target)};
+        const type& computed{computed_type()};
 
-        if (register_type == nullptr) {
+        // the store at the width of the target does the truncation when the
+        // low bits are right at any width
+        if (argument().keeps_low_bits() or
+            target.type_ref().is_same(computed)) {
+
             argument().compile(tc, target.as_wrapping());
             return;
         }
@@ -173,7 +172,7 @@ class stmt_builtin_convert final : public statement {
 
         machine::held_registers held{x};
 
-        const operand reg{value_register(tc, held, target, *register_type)};
+        const operand reg{value_register(tc, held, target, computed)};
 
         argument().compile(tc, destination::of_register(reg).as_wrapping());
 
@@ -211,64 +210,14 @@ class stmt_builtin_convert final : public statement {
         x.copy_value({tok(), tc.indent()}, dst.operand(), value);
     }
 
-    // the argument is computed at the width of the type; null when the target
-    // is as wide as the type, see 'plan_register_type'
-    [[nodiscard]] auto plan_at_type(const destination& target) const
-        -> const type* {
+    // the type the argument is computed at, see the class comment
+    [[nodiscard]] auto computed_type() const -> const type& {
+        const bool is_plain_operand{
+            argument().is_single_operand() and
+                argument().single_operand().get_unary_ops().is_empty(),
+        };
 
-        // note: widths as the checks see them, so the 'int' of
-        //       'i32(int(a ^ f()))' keeps a register of its type on rv32i
-
-        // e.g. the 'i16' of 'i8(i16(a * (a >> 1)))' is narrowed after it
-        if (target.type_ref().is_narrower_than(get_type())) {
-            return &get_type();
-        }
-
-        return nullptr;
-    }
-
-    // the type of the register the argument is computed in, null when it is
-    // computed in the target at the type of the target
-    [[nodiscard]] auto plan_register_type(const destination& target) const
-        -> const type* {
-
-        const type& arg_type{argument().get_type()};
-
-        // note: as the checks see the widths, so an 'i32' argument is
-        //       narrower than 'int' also on a 32-bit target
-
-        const bool is_narrower{arg_type.is_narrower_than(get_type())};
-
-        // a narrower argument is computed at the width of the type, where its
-        // arithmetic wraps, e.g. 'i16(a * (a >> 1))' of an 'i8' 'a' of 20 is
-        // 200; a single operand keeps its own width
-        if (is_narrower and not argument().is_single_operand()) {
-            return plan_at_type(target);
-        }
-
-        // note: a narrower argument here is a single operand, the first
-        //       check took every narrower list
-
-        // the target is at most as wide as the type, the store at its width
-        // does the truncation; that is right when the low bits of the
-        // argument do not depend on its high bits or nothing is converted
-        if (argument().keeps_low_bits() or
-            target.type_ref().is_same(arg_type)) {
-
-            return nullptr;
-        }
-
-        // '/', '%', shifts and calls are computed at the argument's width, a
-        // call's result must also have its declared type
-        if (not is_narrower or
-            argument().single_operand().get_unary_ops().is_empty()) {
-
-            return &arg_type;
-        }
-
-        // the unary ops of a narrower single operand apply at the width of
-        // the type, e.g. the '-' of 'i16(-g(v))'
-        return plan_at_type(target);
+        return is_plain_operand ? argument().get_type() : width_type();
     }
 
     // the register that a value on its way to 'dst' is made in: that of 'dst'

@@ -74,22 +74,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => round 725 (bug hunt): one more form that is only stricter: with 's' an
        'i32' and 'f' a call with a narrower result that uses 's', 's =
        i32(f())' is accepted and 's = i32(~f())' is rejected
-[p] medium: (round 728, design of conversions) need approval: where the
-    argument of a conversion is computed has four cases over two functions
-    ('stmt_builtin_convert::plan_register_type', 'plan_at_type')
-    => proposed: one rule: a list, or an operand with unary ops, is computed
-       at the wider of its type and T, a plain operand at its own type, in
-       the destination when that has the type or the argument keeps its low
-       bits, else in a register that is then copied; 56 lines fewer;
-       resolves the item on rows 1 and 2 of 'plan_register_type'
-    => measured on 2894 tests and four targets: no listing or error changes;
-       77000 values against a model: none wrong; 0.6% of random conversion
-       programs get longer, 'i8(i16(-g()))' of an 'i8' 'g' by 1 instruction
-       on x86_64 and 2 on rv32i
-    => needs approval since the call then writes a register: 'x =
-       i8(i16(-g(x)))' and 'y = i8(i32(~g(y)))' with a 'mut' parameter are
-       accepted, today rejected for shared storage, while 'x = i8(-g(x))'
-       stays rejected; close to the item of round 693, decide them together
+    => 2026-12-25: a conversion to a type of another size than the
+       destination computes such an argument in a register, so 'x =
+       i8(i16(-g(x)))' is accepted (9097) and 'x = i8(-g(x))' is not
 [ ] easy: (round 692, hunt of generics) two positions of call errors:
     1. the "called from" frame of a statement or method call has no quoted
        call text and a one-character caret, a value call gets 'f(x)'
@@ -2001,11 +1988,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     ('inline_call::compile_widened'); made in the register of the destination
     it needs one register less: rv32i 23 instructions fewer in 13 tests under
     'noub', x86_64 equal, 0.3% of random programs one longer, 4 more accepted
-[ ] medium: low priority: conversions: rows 1 and 2 of
-    'stmt_builtin_convert::plan_register_type' decide alike at W in one
-    predicate, so a list narrower than the type is also measured and computed
-    in a narrower target; changes the code of cases correct today, measure
-    the instruction counts first (phase R4b, plan 1 rejected alternative 2)
 [ ] medium: low priority: a conversion to a narrower type of an argument
     with '<<' computes the argument at its own width and narrows it (1215
     'exit(i8(a << n) + b + 5)': rv32i 'sll a0, a0, t0; slli a0, a0, 24; srai

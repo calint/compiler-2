@@ -22,6 +22,18 @@
        (5 longer, 42 shorter), the same programs are accepted; 33000 runs of
        every start and count around the edges equal to a model; tests 1534,
        1743 and 1744 state the new order, 9096 is new
+[x] medium: (2026-12-25, approved by the user, round 728) where the argument
+    of a conversion is computed had four cases over two functions
+    => done (2026-12-25): one rule ('stmt_builtin_convert::computed_type'): a
+       list or an operand with unary ops at the wider of its type and the
+       type of the conversion, a plain operand at its own type, in the
+       destination when that has the type or the argument keeps its low bits,
+       else in a register; no listing or error of a test changes; 38754
+       values equal to a model on four targets, 850 random programs equal
+       to the compiler before, 3 of them 1 or 2 instructions longer; since
+       the call then writes a register, 'x = i8(i16(-g(x)))' with a 'mut'
+       parameter is accepted, test 9097; also resolves the item on rows 1
+       and 2 of 'plan_register_type'
 [x] easy: (2026-12-25, approved by the user, found by the walk of round 737)
     rv32i: 'baz_multiply', the product without the overflow check, looped 32
     times for a negative right side, about 200 instructions for '5 * -3'

@@ -9229,3 +9229,7 @@ SRC=9095 && EXP=7 && OPTS="--checks=noub,-overflow" RUN
 
 # the range of a bulk copy is checked once, after its count has run
 SRC=9096 && EXP=255 && OPTS="--checks=noub,line" RUN_ERR
+
+# a call in the argument of a conversion with unary ops may write the
+# destination of another type, the argument is computed in a register
+SRC=9097 && EXP=0 && OPTS="--checks=noub" RUN

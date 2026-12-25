@@ -1,0 +1,34 @@
+# the argument of a conversion with unary ops is computed in a register when the
+# destination has another type, so a call in it may write the destination
+
+func bump(a mut i8) res i8 {
+    a = a + 1
+    res = a * 2
+}
+
+func noinline bump_noinline(a mut i8) res i8 {
+    a = a + 1
+    res = a * 2
+}
+
+func low(a mut i8) res i8 {
+    a = 100
+    res = -128
+}
+
+func main() {
+    var x = i8(5)
+    var y = i8(20)
+
+    x = i8(i16(-bump(x)))
+    if x != -12 exit(1)
+
+    x = i8(i32(~bump_noinline(x)))
+    if x != 21 exit(2)
+
+    y = i8(i32(~bump(y)))
+    if y != -43 exit(3)
+
+    y = i8(i16(-low(y)) >> 1)
+    if y != 64 exit(4)
+}
