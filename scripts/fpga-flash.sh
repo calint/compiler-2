@@ -27,7 +27,7 @@ fi
 # resolve before changing directory since the argument is relative to the caller
 SOURCE_FILE=""
 if [ -n "${2:-}" ]; then
-    SOURCE_FILE=$(realpath "$2")
+    SOURCE_FILE=$(realpath -e "$2")
 fi
 
 USB_DEVICE="${3:-}"

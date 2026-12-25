@@ -1478,8 +1478,8 @@ class noinline_call final {
 
         machine& x{tc.machine()};
 
-        // note: 'held' is not released yet, so the scratch registers of the
-        //       check do not take a register that holds an argument address
+        // note: the caller frees the registers of the argument addresses after
+        //       this, so the scratch registers of the check take none of them
 
         x.check_frame_capacity({call_.tk, tc.indent()}, frame_address,
                                call_.func->frame_size_label(array_lengths));

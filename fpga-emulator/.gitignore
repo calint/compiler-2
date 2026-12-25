@@ -12,3 +12,6 @@ qa/misaligned.bin
 qa/misaligned.err
 qa/output
 qa/output.bin
+qa/wait
+qa/wait.bin
+qa/terminal.out

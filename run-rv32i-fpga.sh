@@ -24,15 +24,16 @@ if [ ! -x "$EMULATOR" ] || [ -n "$(find fpga-emulator/src -newer "$EMULATOR" -pr
     fpga-emulator/make.sh
 fi
 
-TEMPORARY=""
 if [ $# -eq 2 ]; then
     SDCARD="$2"
 else
+    # removed before the run, so it is gone however the run ends; the emulator
+    # opens it through the descriptor
     TEMPORARY="$(mktemp)"
-    truncate -s 8M "$TEMPORARY"
-    SDCARD="$TEMPORARY"
+    exec 3<>"$TEMPORARY"
+    rm "$TEMPORARY"
+    SDCARD=/dev/fd/3
+    truncate -s 8M "$SDCARD"
 fi
 
-# ctrl-c skips the emulator's terminal restore
-trap 'if [ -n "$TEMPORARY" ]; then rm -f "$TEMPORARY"; fi; stty sane 2>/dev/null || true' EXIT
-"$EMULATOR" "$IMAGE" "$SDCARD"
+exec "$EMULATOR" "$IMAGE" "$SDCARD"

@@ -1,6 +1,39 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 728 (2026-12-25, bug hunt: the scripts a user runs, binding
+    and forwarding of arguments, receivers and results; design: the five
+    concepts hardest to hold in the head; newcomer walk of an LZ77 and a
+    huffman compressor in several files on x86_64, rv32i and rv32i-qemu, a
+    check of chapters 1 and 3 of the manual, of 'stmt_call.hpp',
+    'expr_arith.hpp' and 'expr_bool.hpp')
+    => design: nothing changed: of the five concepts, what a dropped version
+       puts back, the check of a body without its calls and who holds a
+       register each serve an output or a verdict; one rule for where the
+       argument of a conversion is computed was written and measured, but it
+       accepts programs that are rejected today, and one range check for the
+       bulk functions changes the order of a panic: both need approval, see
+       'etc/todo.txt'
+    => walk: no defect; the tutorial says that the length of an array
+       parameter is not a constant, that an array argument is a whole array
+       and what '--checks=noub,-overflow' saves; a comment in
+       'stmt_call.hpp' named a variable of its caller; an item on a message
+       in 'etc/todo.txt'
+    => bug hunt: no defect in the compiler, four in the emulator and scripts:
+       with a closed stdout the emulator wrote the output over sector 0 of
+       the sd card image, and with a closed stdin read it as input, since the
+       card took the free descriptor ('open_closed_descriptors'); it left the
+       terminal without echo after ctrl-c, which 'run-rv32i-fpga.sh' hid with
+       an 'stty sane' that changed the settings of the user after every run
+       (it restores them itself now, also on a signal); a temporary card of 8
+       MB stayed in '/tmp' when the terminal was closed (it is removed before
+       the run); 'fpga-flash.sh' with a missing source left an empty listing;
+       tests in 'fpga-emulator/qa/test.sh'
+    => without a defect: 496 runs of 'run.sh' with 31 odd file names, missing
+       tools, closed descriptors, signals; 11600 programs that bind 1 to 12
+       arguments over 1 to 5 levels, 77000 runs against a model; 245458
+       verdicts on shared storage
+    round not clean (clean count 0)
 [x] easy: round 727 (2026-12-25, bug hunt: arithmetic, constants and
     conversions, input and output with slow and closed ends; design: four
     programs followed across the files; newcomer walk of a maze, a parser

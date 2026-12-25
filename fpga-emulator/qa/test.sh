@@ -2,9 +2,9 @@
 # tests the emulator: the instructions ('ram.S' assembled with
 # 'riscv64-elf-g++', run by 'main.cpp'), the sd card ('sdcard.cpp',
 # 'sdcard-firmware.cpp'), the stops at a misaligned access, an instruction
-# that is not rv32i and a device address ('misaligned.S') and the output to a
-# slow terminal; needs
-# 'riscv64-elf-g++', 'riscv64-elf-objcopy' and 'riscv64-elf-objdump'
+# that is not rv32i and a device address ('misaligned.S'), the output to a
+# slow terminal, closed descriptors and the terminal after ctrl-c; needs
+# 'script', 'riscv64-elf-g++', 'riscv64-elf-objcopy' and 'riscv64-elf-objdump'
 # usage: fpga-emulator/qa/test.sh
 set -e
 cd "$(dirname "$0")"
@@ -190,6 +190,50 @@ if [ "$STATUS" != 0 ] || [ "$COUNT" != 100000 ]; then
     exit 1
 fi
 
+echo " * run closed descriptors test in the emulator"
+
+# the card does not take the place of the closed output
+CARD_BEFORE="$(cksum <"$IMAGE")"
+../osqa output.bin "$IMAGE" </dev/null >&-
+if [ "$(cksum <"$IMAGE")" != "$CARD_BEFORE" ]; then
+    echo "closed descriptors test FAILED: the output is in the sd card image"
+    exit 1
+fi
+
 rm output.bin
+
+echo " * run terminal test in the emulator"
+
+# waits for ever
+$CC -march=rv32i \
+    -mabi=ilp32 \
+    -nostartfiles \
+    -nostdlib \
+    -Wl,-Ttext=0x0 \
+    -Wl,--no-relax \
+    -o wait -x assembler - <<'EOF'
+.global _start
+_start:
+	j _start
+EOF
+
+$OBJCOPY wait --output-target=binary wait.bin
+rm wait
+
+# the settings before the run, while it waits and after it was interrupted
+IMAGE="$IMAGE" script -qec 'stty -g
+    exec 3<&0
+    (sleep 0.5; stty -g <&3) &
+    timeout --foreground -s INT 1 ../osqa wait.bin "$IMAGE"
+    stty -g' /dev/null </dev/null | tr -d '\r' >terminal.out
+
+if [ "$(sed -n 1p terminal.out)" = "$(sed -n 2p terminal.out)" ] ||
+    [ "$(sed -n 1p terminal.out)" != "$(sed -n 3p terminal.out)" ]; then
+    echo "terminal test FAILED: the settings before, during and after the run"
+    cat terminal.out
+    exit 1
+fi
+
+rm wait.bin terminal.out
 
 echo "test: PASSED"

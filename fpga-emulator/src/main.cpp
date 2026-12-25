@@ -1,7 +1,9 @@
 #include <cassert>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <fcntl.h>
 #include <fstream>
 #include <poll.h>
 #include <termios.h>
@@ -262,7 +264,34 @@ static auto load_file(char const* file_name, char const* data_name,
     return true;
 }
 
+// opens '/dev/null' on each closed standard descriptor
+// note: else the sd card image gets the number of a closed one and is read as
+//       the input or overwritten by the output
+static auto open_closed_descriptors() -> void {
+    int fd = -1;
+    do {
+        fd = open("/dev/null", O_RDWR);
+    } while (fd != -1 && fd <= STDERR_FILENO);
+
+    if (fd != -1) {
+        close(fd);
+    }
+}
+
+static auto restore_terminal() -> void {
+    tcsetattr(STDIN_FILENO, TCSANOW, &saved_termios);
+}
+
+// ends by the signal as without a handler, delivered when this returns
+static auto restore_terminal_and_end(int const signal_number) -> void {
+    restore_terminal();
+    signal(signal_number, SIG_DFL);
+    raise(signal_number);
+}
+
 auto main(int argc, char** argv) -> int {
+    open_closed_descriptors();
+
     if (argc != 3) {
         printf("Usage: %s <firmware.bin> <sdcard.bin>\n", argv[0]);
         return 1;
@@ -278,12 +307,21 @@ auto main(int argc, char** argv) -> int {
     }
 
     // configure terminal to not echo and to pass on each byte at once
-    tcgetattr(STDIN_FILENO, &saved_termios);
-    struct termios newt = saved_termios;
-    newt.c_lflag &= tcflag_t(~(ICANON | ECHO));
-    tcsetattr(STDIN_FILENO, TCSANOW, &newt);
-    // reset terminal settings at exit
-    atexit([] { tcsetattr(STDIN_FILENO, TCSANOW, &saved_termios); });
+    if (tcgetattr(STDIN_FILENO, &saved_termios) == 0) {
+        // reset terminal settings at exit, also by a signal, e.g. ctrl-c
+        atexit(restore_terminal);
+        for (int const signal_number :
+             {SIGHUP, SIGINT, SIGQUIT, SIGPIPE, SIGTERM}) {
+            // an ignored signal stays ignored, e.g. with 'nohup'
+            if (signal(signal_number, restore_terminal_and_end) == SIG_IGN) {
+                signal(signal_number, SIG_IGN);
+            }
+        }
+
+        struct termios newt = saved_termios;
+        newt.c_lflag &= tcflag_t(~(ICANON | ECHO));
+        tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+    }
 
     rv32i::cpu cpu{bus};
 

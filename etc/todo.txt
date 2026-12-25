@@ -10,6 +10,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
 --------------------------------------------------------------------------------
 1. clean up
 --------------------------------------------------------------------------------
+[ ] easy: (round 728, walk of a compressor) "'n' is not a constant" and
+    "'array_length(a)' is not a constant" for the size of a local array do not
+    say why when 'a' is a parameter, though the same call of a 'dat' is
+    accepted; add that the length of a parameter is known only at a call
 [ ] easy: (round 727, walk of a maze) "use a temporary variable for one of
     them" ('stmt_call.hpp') loses the write when the named argument or
     receiver is 'mut': 'pool[0].inc(3)' with a method that writes 'pool'
@@ -72,6 +76,31 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => round 725 (bug hunt): one more form that is only stricter: with 's' an
        'i32' and 'f' a call with a narrower result that uses 's', 's =
        i32(f())' is accepted and 's = i32(~f())' is rejected
+[p] medium: (round 728, design of conversions) need approval: where the
+    argument of a conversion is computed has four cases over two functions
+    ('stmt_builtin_convert::plan_register_type', 'plan_at_type')
+    => proposed: one rule: a list, or an operand with unary ops, is computed
+       at the wider of its type and T, a plain operand at its own type, in
+       the destination when that has the type or the argument keeps its low
+       bits, else in a register that is then copied; 56 lines fewer;
+       resolves the item on rows 1 and 2 of 'plan_register_type'
+    => measured on 2894 tests and four targets: no listing or error changes;
+       77000 values against a model: none wrong; 0.6% of random conversion
+       programs get longer, 'i8(i16(-g()))' of an 'i8' 'g' by 1 instruction
+       on x86_64 and 2 on rv32i
+    => needs approval since the call then writes a register: 'x =
+       i8(i16(-g(x)))' and 'y = i8(i32(~g(y)))' with a 'mut' parameter are
+       accepted, today rejected for shared storage, while 'x = i8(-g(x))'
+       stays rejected; close to the item of round 693, decide them together
+[p] medium: (round 728, design of the bulk functions) need approval:
+    'array_copy' and 'arrays_equal' check the start of a range before the
+    count is computed, 'read' and 'write' check the whole range after it, so
+    a reader learns two models (7.14)
+    => proposed: one check after the count for all; prototype under 'noub',
+       instructions over all tests: x86_64 -76 (5 longer, 17 shorter), rv32i
+       -131 (5 longer, 42 shorter); its programs were not run
+    => against: in 'array_copy(a[s], b, f())' a bad 's' panics after 'f' has
+       run, at the line of the count
 [ ] easy: (round 692, hunt of generics) two positions of call errors:
     1. the "called from" frame of a statement or method call has no quoted
        call text and a one-character caret, a value call gets 'f(x)'
@@ -1976,6 +2005,11 @@ is the test 'qa/coverage/tests/NNNN.baz'
     => not done (2026-11-05, round 94): the no-UB guarantee does not need
        it, the code never runs, and a dry run at every call in four kinds
        of skipped code goes against the simplicity goal of AGENTS.md
+[ ] easy: low priority: (round 728) an inlined call with a narrower result
+    is made in a scratch register and widened into the destination
+    ('inline_call::compile_widened'); made in the register of the destination
+    it needs one register less: rv32i 23 instructions fewer in 13 tests under
+    'noub', x86_64 equal, 0.3% of random programs one longer, 4 more accepted
 [ ] medium: low priority: conversions: rows 1 and 2 of
     'stmt_builtin_convert::plan_register_type' decide alike at W in one
     predicate, so a list narrower than the type is also measured and computed

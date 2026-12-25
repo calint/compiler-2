@@ -513,6 +513,10 @@ func first(arr i32[]) res i32 {
 }
 # an array argument has '[]' after the type, only '[]' for the default type,
 # its size comes from the caller
+# that size is not a constant inside the function: 'var tmp = i32[n]' with 'n'
+# from 'array_length(arr)' is a compile error, the caller passes a work array
+# the argument is a whole array, 'first(a[2])' is a compile error: a function
+# that starts inside an array takes the start index as another argument
 
 func clear(arr mut i32[]) {
     foo arr {
@@ -1066,6 +1070,9 @@ func checks() {
 }
 # '--checks=noub' enables all checks against undefined behavior, aliasing is
 # checked also without it
+# for speed '--checks=noub,-overflow' leaves out the overflow check, which on
+# rv32i adds 2 to 4 instructions to each '+' and '-' of an 'i32' (one on
+# x86_64): an overflow then wraps, an index is still checked
 
 func main() {
     constants_and_variables()
