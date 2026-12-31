@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: (round 434, design of the two widths of a type) need
+    approval: a new file 'qa/lint/check-widths.py' that rejects a
+    comparison of two 'size_bytes()' calls outside 'machine*.hpp' and
+    'assembler*.hpp', with 'toc::get_type_or_throw' as the one listed
+    exception; the front end has exactly that one today, so the lint
+    starts clean and would have caught the four defects of rounds 432
+    and 433
+    => done (2026-12-26): approved; the exception is the comparison of
+       'toc::is_wider_than_target' now, listed by its text; also seen is a
+       local initialized with 'size_bytes()'; run on the sources before the
+       fixes of rounds 432 and 433 it reports their comparisons, on the
+       fixed ones and on HEAD none
+[x] easy: (round 628, bug hunt of the checks) need approval: a mode of
+    'qa/fuzz/fuzz-ub.py' that runs each program under every triggered check
+    alone, 'noub' without it and random subsets, with a model in which an
+    unchecked overflow wraps and otherwise only a panic of an enabled check
+    is allowed; today each run uses one check set ('FUZZ_CHECKS'); about 9
+    runs a program, 1000 programs in a few minutes on x86_64 with 12 jobs;
+    the round's generator found no defect in 39921 runs
+    => done (2026-12-26): approved; 'fuzz-ub.py --subsets', also in
+       'fuzz-all.sh' with 500 programs; the model knows the checks that are
+       on, 'upper' and 'lower' apart, and computes an index or a count at the
+       default type of each target, so no program is skipped any more
 [x] easy: round 741 (2026-12-25, bug hunt: the passes over emitted code, values
     in registers over loops and inlined calls, methods on elements, the
     compiler under the sanitizers; design: the interfaces between the parts;

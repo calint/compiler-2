@@ -446,13 +446,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     in test 1113: "4 named by instructions"), as the comment of
     'named_count' says; a wording like "named by operations" changes the
     expected '.out' files
-[p] easy: (round 628, bug hunt of the checks) need approval: a mode of
-    'qa/fuzz/fuzz-ub.py' that runs each program under every triggered check
-    alone, 'noub' without it and random subsets, with a model in which an
-    unchecked overflow wraps and otherwise only a panic of an enabled check
-    is allowed; today each run uses one check set ('FUZZ_CHECKS'); about 9
-    runs a program, 1000 programs in a few minutes on x86_64 with 12 jobs;
-    the round's generator found no defect in 39921 runs
 [ ] easy: (round 628, design of the rv32i backend) the visibility of the
     hooks: 'emit_read_transfer', 'emit_write_transfer' and
     'emit_stderr_write' are protected virtuals only 'machine_rv32i' calls,
@@ -1318,13 +1311,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
        dead comparison still jumps to the label of the next branch;
        the fix needs the comparison after a call that never returns
        not to be emitted (the limit of docs 8.3) or the label kept
-[p] easy: (round 434, design of the two widths of a type) need
-    approval: a new file 'qa/lint/check-widths.py' that rejects a
-    comparison of two 'size_bytes()' calls outside 'machine*.hpp' and
-    'assembler*.hpp', with 'toc::get_type_or_throw' as the one listed
-    exception; the front end has exactly that one today, so the lint
-    starts clean and would have caught the four defects of rounds 432
-    and 433
 [ ] easy: (round 434, a walk of the x86_64 backend)
     1. with 'noub', 'array_copy(a, b, n)' and 'arrays_equal(a, b, n)'
        of two arrays of one length emit 'cmp rcx, 8' and

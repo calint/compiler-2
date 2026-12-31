@@ -74,11 +74,6 @@ def collect_ub(count, seed, recorder):
     for n in range(count):
         rnd = random.Random(seed * 100003 + n)
         program = module.SCENARIOS[n % len(module.SCENARIOS)](rnd)
-        # the outcomes of the model, as in 'fuzz-ub.py'
-        try:
-            program.evaluate()
-        except (module.Panic, module.Rejected, module.Skip):
-            pass
         recorder.sources.append(program.source())
 
 

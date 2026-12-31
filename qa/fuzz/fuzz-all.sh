@@ -66,6 +66,7 @@ run() {
 run ./fuzz-coverage.py 100
 run ./fuzz-constructs.py "$scale" "$seed"
 run ./fuzz-ub.py $((200 * scale)) "$seed"
+run ./fuzz-ub.py --subsets $((500 * scale)) "$seed"
 run ./fuzz-exprs.py $((3000 * scale)) "$seed"
 run ./fuzz-data.py $((300 * scale)) "$seed"
 run ./fuzz-flow.py $((300 * scale)) "$seed"

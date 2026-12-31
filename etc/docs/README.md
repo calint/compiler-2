@@ -2,7 +2,8 @@
 
 The design of the compiler, about an hour from start to end, in reading
 order: each chapter builds on the ones before it. Sections marked "look up"
-are not part of the hour: 1.1.1, 1.6.1, 2.11, 6.8, 8.1, 8.3 and chapter 9.
+are not part of the hour: 1.1.1, 1.6.1, 2.10.2, 2.11, 6.7, 6.8, 7.9, 7.14,
+8.1, 8.3, 8.4 and chapter 9.
 
 A source comment that says 'README 7.7' or 'README chapter 8' means this
 document, not the 'README.md' of the repository root. A four-digit number,
@@ -589,10 +590,12 @@ A call that omits the type arguments looks for each type parameter in the
 declaration ('generic_signature'):
 
 1. the first parameter declared with exactly that type or an array of it,
-   e.g. 'a T' or 'a T[]'
-2. the result, when declared 'res T'
+   e.g. 'a T' or 'a T[]': its argument tells the type
+2. the result, when declared 'res T': the destination of the call tells it
 
 #### 2.10.2 Call: the type arguments
+
+Look up when needed.
 
 ```text
 make<str>(3)       written: T = str
@@ -1077,6 +1080,8 @@ A noinline body addresses its locals from its frame base, 'rbx' or 's1'.
 
 ### 6.7 Registers
 
+Look up when needed.
+
 A path ('stmt_identifier::path_address') adds the scratch registers it
 allocates to those its caller holds, and the caller frees them after its
 access. A fold may overwrite only the path's own registers
@@ -1233,6 +1238,8 @@ Cost: one error per run.
 
 ### 7.9 A range of an array is spelled two ways
 
+Look up when needed.
+
 'array_copy' and 'arrays_equal' take two arrays and one count, so each array
 says where it starts: 'array_copy(a[1], b, n)'. 'read', 'write' and the
 sector functions follow the system calls: the count and start are trailing
@@ -1263,7 +1270,7 @@ below the statements (7.1).
 
 Cost: an expression can run out of registers where an allocator would
 spill; the error advises to simplify it. The targets have different numbers
-of registers, so acceptance can depend on the target (chapter 8).
+of registers, so acceptance can depend on the target (8.4).
 
 ### 7.12 The default type is the width of a register
 
@@ -1275,7 +1282,7 @@ rv32i, 'i32' gives up the width of x86_64.
 
 Cost: the default type's arithmetic depends on the target, e.g. 'x + x'
 with 'x' 2000000000 is 4000000000 on x86_64 and an overflow on rv32i
-(chapter 8).
+(8.4).
 
 ### 7.13 The kind of a value is checked where it is parsed
 
@@ -1294,6 +1301,8 @@ Cost: one rule split by phase. Since all code is compiled (1.5.1), the phase
 changes no verdict.
 
 ### 7.14 The range of a bulk operation is checked after its count
+
+Look up when needed.
 
 The built-ins emit their arguments in source order and check a range once,
 when all of it is computed: '0 <= start', '0 <= count' and 'start + count <=
@@ -1319,42 +1328,14 @@ The exceptions:
 1. the goal holds under 'noub'; by default the run-time checks are off (8.2)
 2. the bytes that 'read' and 'sector_read' put into a buffer are not checked
    against their type (below)
-3. the target, in the list below
+3. the target: the width of the default type, the types it has, its
+   registers, its limits and its devices, and nothing else (8.4)
 4. whether a program is accepted may depend on inlining (1.5, 8.3) and on the
    run-time checks, which take registers; its result does not
 
-What depends on the target, and nothing else does:
-
-1. The default type, the width of a register (7.12): its arithmetic, its
-   constants and its shift counts, e.g. 'var k = 3000000000' is rejected on
-   rv32i. Some values are computed in it whatever is written: an index, the
-   start and count of a bulk, io or 'foo', the code of 'exit', and a list
-   led by a literal where no destination gives the width (1.7). E.g.
-   'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and
-   'overflow' on rv32i. Affects acceptance and result.
-2. The types a target has: 'i64' is rejected on rv32i. Affects acceptance.
-3. The number of scratch registers and the registers an instruction fixes
-   (7.11); a run-time check may take some. E.g.
-   'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where both
-   need 'rdi'. Affects acceptance.
-4. The limits: '--vars', the memory addressed, the frame size (an address
-   is 8 B or 4 B), the stack and the linker's placement on rv32i linux.
-   E.g. a field 'i8[0x100000000]' is rejected on rv32i (1702, 1703; a count
-   or index past 4 GiB: 2198, 2200, 2201). Affects acceptance and result.
-5. The devices of the bare-metal targets: 'rv32i-qemu' has no sd card, so
-   'sector_read' panics 'sd card'; 'rv32i-fpga' does not detect a sector
-   past the end of the card, which panics on x86_64 and rv32i; on the uart a
-   'read' returns at most one line, reads a carriage return as a newline and
-   takes ctrl-d as the end of input without storing it; the memory of the
-   device. Affects the result.
-
-On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
-any other returns -9 without a system call. A descriptor or a sector led by
-'i8' or 'i16' is computed at 'i32'.
-
-So under 'noub' the result of an accepted program does not depend on the
-target when it writes its types, stays within the limits and keeps what item
-1 computes in the default type within 32 bits.
+Under 'noub' the result of an accepted program does not depend on the
+target when it writes its types, stays within the limits and keeps what is
+computed in the default type within 32 bits.
 
 '==' compares bytes, so the compiler zeroes what no field writes:
 declarations, the unlisted parts of a value and the padding of a result.
@@ -1442,6 +1423,39 @@ undefined behavior.
 8. On rare x86_64 listings nasm's default jump sizing does not settle
    ('etc/nasm-issue.s'); 'nasm -O1' assembles them.
 
+### 8.4 What depends on the target
+
+Look up when needed.
+
+The acceptance and the result of a program depend on the target only through:
+
+1. The default type, the width of a register (7.12): its arithmetic, its
+   constants and its shift counts, e.g. 'var k = 3000000000' is rejected on
+   rv32i. Some values are computed in it whatever is written: an index, the
+   start and count of a bulk, io or 'foo', the code of 'exit', and a list
+   led by a literal where no destination gives the width (1.7). E.g.
+   'a[i + i]' with 'i' an 'i32' of 2000000000 panics 'bounds' on x86_64 and
+   'overflow' on rv32i. Affects acceptance and result.
+2. The types a target has: 'i64' is rejected on rv32i. Affects acceptance.
+3. The number of scratch registers and the registers an instruction fixes
+   (7.11); a run-time check may take some. E.g.
+   'exit(int(arrays_equal(a[s], b, c)))' is rejected on x86_64, where both
+   need 'rdi'. Affects acceptance.
+4. The limits: '--vars', the memory addressed, the frame size (an address
+   is 8 B or 4 B), the stack and the linker's placement on rv32i linux.
+   E.g. a field 'i8[0x100000000]' is rejected on rv32i (1702, 1703; a count
+   or index past 4 GiB: 2198, 2200, 2201). Affects acceptance and result.
+5. The devices of the bare-metal targets: 'rv32i-qemu' has no sd card, so
+   'sector_read' panics 'sd card'; 'rv32i-fpga' does not detect a sector
+   past the end of the card, which panics on x86_64 and rv32i; on the uart a
+   'read' returns at most one line, reads a carriage return as a newline and
+   takes ctrl-d as the end of input without storing it; the memory of the
+   device. Affects the result.
+
+On every target 'read' serves only descriptor 0 and 'write' only 1 and 2;
+any other returns -9 without a system call. A descriptor or a sector led by
+'i8' or 'i16' is computed at 'i32'.
+
 ## 9. Changing a target or a check
 
 Look up when needed.
@@ -1457,7 +1471,7 @@ outside 'src' included:
       and 'assembler_x86_64', with a 'target_description'
    2. 'main.cpp': the include, its row in 'target_names' and its line in
       'usage_format' (also the lines of the options it reads)
-   3. docs: chapter 8, the targets in 'etc/readme/README.1.md'
+   3. docs: 8.4, the targets in 'etc/readme/README.1.md'
    4. outside: 'run.sh' (and a run script for a device),
       'qa/coverage/test-coverage.sh', 'qa/coverage/test-all.sh',
       'qa/coverage/test-cli.sh', 'qa/coverage/compare-listings.sh',

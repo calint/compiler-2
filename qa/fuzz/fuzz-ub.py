@@ -30,7 +30,14 @@
 # class
 #
 # usage: [FUZZ_CHECKS=noub,-overflow] fuzz-ub.py [count] [seed] [scenario]
+#        fuzz-ub.py --subsets [count] [seed] [scenario]
 # the checks can be changed to see that the fuzzer catches a missing one
+#
+# '--subsets' builds each program with every check that it triggers alone, with
+# 'noub' without that check and with random subsets of the checks. the model
+# knows the checks that are on: an unchecked overflow wraps, after another
+# unchecked failure the program may do anything but panic for a check that is
+# off
 import os
 import random
 import sys
@@ -42,22 +49,67 @@ from fuzzlib import BITS, fits, limits, trunc_div, wrap
 CHECKS = os.environ.get("FUZZ_CHECKS", "noub")
 INT = ["i64"]
 
+# the checks of 'noub' and the panic of each
+PANIC_OF = {"upper": "bounds", "lower": "bounds", "frame": "frame overflow",
+            "stack": "stack overflow", "division": "division",
+            "shift": "shift", "overlap": "overlap", "overflow": "overflow"}
+ALL_CHECKS = tuple(PANIC_OF)
+# the checks that the model has on, all but in '--subsets'
+ENABLED = set(ALL_CHECKS)
+
 
 class Panic(Exception):
-    # 'kinds' are the failures that are accepted when a program fails in more
-    # than one way and the order of the checks is not defined
-    def __init__(self, *kinds):
-        super().__init__(kinds[0])
-        self.kinds = kinds
+    # 'checks' are the checks that fail, the panic of each is accepted when a
+    # program fails in more than one way and the order is not defined
+    def __init__(self, *checks):
+        super().__init__(checks[0])
+        self.checks = checks
+        self.kinds = tuple(PANIC_OF[c] for c in checks)
+
+
+class Undefined(Exception):
+    # a failure of 'checks' of which one is off, the program may go on
+    def __init__(self, *checks):
+        super().__init__(checks[0])
+        self.checks = checks
 
 
 class Rejected(Exception):
     pass
 
 
-class Skip(Exception):
-    # a program whose outcome the model does not decide
-    pass
+def fail(*checks):
+    if ENABLED.issuperset(checks):
+        raise Panic(*checks)
+    raise Undefined(*checks)
+
+
+def overflowing(t, value):
+    # the result of an operation at the width of 't'
+    if not fits(t, value) and "overflow" in ENABLED:
+        fail("overflow")
+    return wrap(t, value)
+
+
+def check_index(index, length):
+    if index < 0:
+        fail("lower")
+    if index >= length:
+        fail("upper")
+
+
+def check_ranges(count, *ranges, overlap=False):
+    # 'count' elements from the start of each (start, length) of 'ranges'
+    checks = []
+    if count < 0 or any(start < 0 for start, _ in ranges):
+        checks.append("lower")
+    if any(start > length or start + count > length
+           for start, length in ranges):
+        checks.append("upper")
+    if overlap:
+        checks.append("overlap")
+    if checks:
+        fail(*checks)
 
 
 def interesting(rnd, t, benign=False):
@@ -83,20 +135,17 @@ def literal(t, value):
 
 
 def apply(t, op, a, b):
-    low, _ = limits(t)
     if op in "+-*":
         r = a + b if op == "+" else a - b if op == "-" else a * b
-        if not fits(t, r):
-            raise Panic("overflow")
-        return r
+        return overflowing(t, r)
     if op in "/%":
         if b == 0 or not fits(t, trunc_div(a, b)):
-            raise Panic("division")
+            fail("division")
         q = trunc_div(a, b)
         return q if op == "/" else a - b * q
     if op in ("<<", ">>"):
         if not 0 <= b < BITS[t]:
-            raise Panic("shift")
+            fail("shift")
         return wrap(t, a << b) if op == "<<" else a >> b
     raise ValueError(op)
 
@@ -233,14 +282,10 @@ class Arith:
                 env[dst] = apply(t, op, self.value_of(env, a),
                                  self.value_of(env, b))
             elif s[0] == "neg":
-                a = self.value_of(env, s[2])
-                if a == limits(t)[0]:
-                    raise Panic("overflow")
-                env[s[1]] = -a
+                env[s[1]] = overflowing(t, -self.value_of(env, s[2]))
             else:
                 index = self.value_of(env, s[2])
-                if not 0 <= index < 8:
-                    raise Panic("bounds")
+                check_index(index, 8)
                 env[s[1]] = self.array[index]
         return env["v0"] & 127
 
@@ -511,48 +556,41 @@ class Arrays:
         for s in self.statements:
             k = s[0]
             if k == "set_flat":
-                self.element(m["flat"], ix[s[1]])
+                check_index(ix[s[1]], len(m["flat"]))
                 m["flat"][ix[s[1]]] = s[2]
             elif k == "get_flat":
-                self.element(m["flat"], ix[s[1]])
+                check_index(ix[s[1]], len(m["flat"]))
                 v[s[2]] = m["flat"][ix[s[1]]]
             elif k == "set_h":
-                self.element(m["h"], ix[s[1]])
+                check_index(ix[s[1]], len(m["h"]))
                 m["h"][ix[s[1]]] = v[s[2]]
             elif k == "set_bytes":
-                self.element(m["bytes"], ix[s[1]])
+                check_index(ix[s[1]], len(m["bytes"]))
                 m["bytes"][ix[s[1]]] = s[2]
             elif k == "get_bytes":
-                self.element(m["bytes"], ix[s[1]])
+                check_index(ix[s[1]], len(m["bytes"]))
                 v[s[2]] = m["bytes"][ix[s[1]]]
             elif k in ("set_cell", "get_cell"):
-                self.element(m["rows"], ix[s[1]])
+                check_index(ix[s[1]], len(m["rows"]))
                 cells = m["rows"][ix[s[1]]]["cells"]
-                self.element(cells, ix[s[2]])
+                check_index(ix[s[2]], len(cells))
                 cell = cells[ix[s[2]]]
                 if k == "set_cell":
                     cell[s[3]] = s[4]
                 else:
                     v[s[4]] = cell[s[3]]
             elif k == "set_tag":
-                self.element(m["rows"], ix[s[1]])
+                check_index(ix[s[1]], len(m["rows"]))
                 m["rows"][ix[s[1]]]["tag"] = s[2]
             elif k == "equal":
                 a = m[["flat", "h", "w"][s[1]]]
                 b = m[["flat", "h", "w"][s[2]]]
                 n = counts[s[3]]
-                if n < 0 or n > len(a) or n > len(b):
-                    raise Panic("bounds")
+                check_ranges(n, (0, len(a)), (0, len(b)))
                 if a[:n] == b[:n]:
                     v["v0"] += 1
-            elif k == "write":
-                n = counts[s[2]]
-                if n < 0 or n > 6:
-                    raise Panic("bounds")
-            elif k == "read":
-                n = counts[s[2]]
-                if n < 0 or n > 6:
-                    raise Panic("bounds")
+            elif k in ("write", "read"):
+                check_ranges(counts[s[2]], (0, 6))
             else:
                 self.copy(m, ix, counts, s)
         total = 0
@@ -566,32 +604,17 @@ class Arrays:
             total += x * (i % 13 + 1)
         return total & 127
 
-    @staticmethod
-    def element(array, index):
-        if not 0 <= index < len(array):
-            raise Panic("bounds")
-
     def copy(self, m, ix, counts, s):
         src, dst = self.places[s[1]], self.places[s[3]]
         si, di, n = ix[s[2]], ix[s[4]], counts[s[5]]
         for place in (src, dst):
             for name, length in place.path:
-                if not 0 <= ix[name] < length:
-                    raise Panic("bounds")
+                check_index(ix[name], length)
         from_array = src.get(m, ix)
         to_array = dst.get(m, ix)
         # a start at the end with a count of zero touches nothing
-        in_range = (n >= 0 and 0 <= si and 0 <= di
-                    and si + n <= len(from_array)
-                    and di + n <= len(to_array))
-        same = from_array is to_array
-        overlap = same and si < di < si + n
-        if not in_range and overlap:
-            raise Panic("bounds", "overlap")
-        if not in_range:
-            raise Panic("bounds")
-        if overlap:
-            raise Panic("overlap")
+        check_ranges(n, (si, len(from_array)), (di, len(to_array)),
+                     overlap=from_array is to_array and si < di < si + n)
         # a record is copied by value, with its nested arrays
         chunk = [self.deep(x) for x in from_array[si:si + n]]
         to_array[di:di + n] = chunk
@@ -665,8 +688,7 @@ class Calls:
             for _ in range(self.depth):
                 acc = apply(t, op, acc, k)
             return acc & 127
-        if not 0 <= self.index < self.length:
-            raise Panic("bounds")
+        check_index(self.index, self.length)
         return self.k & 127
 
 
@@ -701,7 +723,8 @@ class Deep:
                 f"func main() {{\n    exit(rec(0) & 127)\n}}\n")
 
     def evaluate(self):
-        raise Panic("frame overflow", "stack overflow", "signal")
+        # the operating system may stop it before either check
+        fail("frame", "stack")
 
 
 # indexes: index and count variables of every width with the values around the
@@ -856,54 +879,36 @@ class Indexes:
         total = 0
         for s in self.statements:
             k = s[0]
-            try:
-                if k in ("set", "get"):
-                    i = self.value_of(s[1], env)
-                    if not 0 <= i < len(x):
-                        raise Panic("bounds")
-                    if k == "set":
-                        if tri:
-                            x[i][s[3]] = s[2]
-                        else:
-                            x[i] = s[2]
+            if k in ("set", "get"):
+                i = self.value_of(s[1], env)
+                check_index(i, len(x))
+                if k == "set":
+                    if tri:
+                        x[i][s[3]] = s[2]
                     else:
-                        total += x[i][s[2]] if tri else x[i]
-                elif k == "copy":
-                    to = x if s[1] == 1 else y
-                    si = self.value_of(s[2], env)
-                    di = self.value_of(s[3], env)
-                    n = self.value_of(s[4], env)
-                    # the ranges are checked once the count is computed
-                    if not 0 <= si <= len(x) or not 0 <= di <= len(to):
-                        raise Panic("bounds")
-                    # a start at the end with a count of zero touches nothing
-                    in_range = (n >= 0 and 0 <= si and 0 <= di
-                                and si + n <= len(x) and di + n <= len(to))
-                    overlap = to is x and si < di < si + n
-                    if not in_range and overlap:
-                        raise Panic("bounds", "overlap")
-                    if not in_range:
-                        raise Panic("bounds")
-                    if overlap:
-                        raise Panic("overlap")
-                    chunk = [dict(e) if tri else e for e in x[si:si + n]]
-                    to[di:di + n] = chunk
-                elif k == "equal":
-                    n = self.value_of(s[1], env)
-                    if n < 0 or n > len(x) or n > len(y):
-                        raise Panic("bounds")
-                    if x[:n] == y[:n]:
-                        total += 1
+                        x[i] = s[2]
                 else:
-                    n = self.value_of(s[1], env)
-                    if s[3]:
-                        start = self.value_of(s[2], env)
-                        if start < 0 or n < 0 or start + n > len(x):
-                            raise Panic("bounds")
-                    elif n < 0 or n > len(x):
-                        raise Panic("bounds")
-            except Panic as p:
-                raise
+                    total += x[i][s[2]] if tri else x[i]
+            elif k == "copy":
+                to = x if s[1] == 1 else y
+                si = self.value_of(s[2], env)
+                di = self.value_of(s[3], env)
+                n = self.value_of(s[4], env)
+                # the ranges are checked once the count is computed, a
+                # start at the end with a count of zero touches nothing
+                check_ranges(n, (si, len(x)), (di, len(to)),
+                             overlap=to is x and si < di < si + n)
+                chunk = [dict(e) if tri else e for e in x[si:si + n]]
+                to[di:di + n] = chunk
+            elif k == "equal":
+                n = self.value_of(s[1], env)
+                check_ranges(n, (0, len(x)), (0, len(y)))
+                if x[:n] == y[:n]:
+                    total += 1
+            else:
+                n = self.value_of(s[1], env)
+                start = self.value_of(s[2], env) if s[3] else 0
+                check_ranges(n, (start, len(x)))
         return total & 127
 
 
@@ -1094,34 +1099,14 @@ class Contexts:
             text += f" {o} {term}"
         return text
 
-    def value(self):
+    def value(self, t):
+        # the expression at the width of 't'
         vals = [self.values[x] if isinstance(x, str) else x
                 for x in self.terms]
         for v in vals:
             if not fits(self.t, v):
                 raise Rejected("literal")
-        return evaluate_chain(self.t, vals, self.ops)
-
-    def exact_value(self):
-        vals = [self.values[x] if isinstance(x, str) else x
-                for x in self.terms]
-        seen = list(vals)
-        items = [vals[0]]
-        pending = []
-        for o, v in zip(self.ops, vals[1:]):
-            if o == "*":
-                items[-1] *= v
-                seen.append(items[-1])
-            else:
-                pending.append(o)
-                items.append(v)
-        result = items[0]
-        for o, v in zip(pending, items[1:]):
-            result = result + v if o == "+" else result - v
-            seen.append(result)
-        self.intermediate_outside_int32 = any(
-            not fits("i32", x) for x in seen)
-        return result
+        return evaluate_chain(t, vals, self.ops)
 
     def source(self):
         t, e, c = self.t, self.expression(), self.context
@@ -1189,33 +1174,22 @@ class Contexts:
 
     def evaluate(self):
         t, c = self.t, self.context
-        if c in ("index", "copy", "write"):
-            # an index or a count is computed in the default integer type of
-            # the target, the final value is checked against the range
-            v = self.exact_value()
-            if not 0 <= v <= self.length:
-                raise Panic("overflow", "bounds")
-            if self.intermediate_outside_int32:
-                raise Skip("differs between the targets")
-        else:
-            v = self.value()
+        # an index or a count is computed at the default type, at least 'i32'
+        at_default = c in ("index", "copy", "write") and BITS[t] < BITS[INT[0]]
+        v = self.value(INT[0] if at_default else t)
         if c in ("decl", "arg", "arg_noinline", "result", "result_noinline"):
             return v & 127
         if c == "array_arg":
-            if not 0 <= v < self.length:
-                raise Panic("bounds")
-            return (3 if v == 1 else 0) & 127
+            check_index(v, self.length)
+            return 3 if v == 1 else 0
         if c == "index":
-            if not 0 <= v < self.length:
-                raise Panic("bounds")
+            check_index(v, self.length)
             return (5 if v == 1 else 3) + 1
         if c == "copy":
-            if not 0 <= v <= self.length:
-                raise Panic("bounds")
+            check_ranges(v, (0, self.length))
             return (3 if v >= 2 else 0) + 1
         if c == "write":
-            if not 0 <= v <= self.length:
-                raise Panic("bounds")
+            check_ranges(v, (0, self.length))
             return 7
         if c in ("div", "mod"):
             return apply(t, "/" if c == "div" else "%", 100, v) & 127 \
@@ -1331,47 +1305,136 @@ SCENARIOS = [Arith, Widen, Arrays, Calls, Deep, Indexes, Shifts, Params, Context
 
 
 # what the program did on 'target', built and run by 'fuzzlib': ("exit",
-# code), ("panic", name) with the names of 'fuzzlib.PANIC_CODE', ("panic",
-# "signal") for a signal on x86_64, e.g. the operating system stopping a
-# recursion, ("compile", stderr), or how it did not end, e.g. ("timeout", ...)
-def compile_run(work, source, target):
-    got = fl.build_for_model(work, source, target, ["--checks=" + CHECKS])
+# code), ("panic", name) with the names of 'fuzzlib.PANIC_CODE', ("compile",
+# stderr), or how it did not end, e.g. ("signal", ...) or ("timeout", ...)
+def compile_run(work, source, target, checks):
+    options = ["--checks=" + checks] if checks else []
+    got = fl.build_for_model(work, source, target, options)
     if got[0] == "exit":
         return ("exit", got[1])
     if got[0] == "panic":
         return ("panic", got[1].split(" ", 1)[1])
-    if got[0] == "signal":
-        return ("panic", "signal")
     return got
 
 
+def outcome_of_model(program, target):
+    # ("exit", code), ("panic", checks), ("undefined", checks) or ("compile",
+    # reason)
+    INT[0] = "i64" if target == "x86_64" else "i32"
+    try:
+        return ("exit", program.evaluate())
+    except Panic as p:
+        return ("panic", p.checks)
+    except Undefined as u:
+        return ("undefined", u.checks)
+    except Rejected as r:
+        return ("compile", str(r))
+
+
+# the compiler may fold a call chain and reject the failure at compile time,
+# that is an error exit too
+COMPILE_TIME = {
+    "overflow": ("overflows the type",),
+    "shift": ("shift count must be",),
+    "division": ("divisor must not be zero",),
+    "upper": ("is past the end of array",),
+    "lower": ("is negative",),
+}
+
+
+def is_rejected_for(checks, got):
+    return got[0] == "compile" and any(
+        text in got[1] for c in checks for text in COMPILE_TIME.get(c, ()))
+
+
 def matches(expected, got):
-    # the compiler may fold the call chain and reject the overflow at compile
-    # time, that is an error exit too
-    if (expected[0] == "panic" and "overflow" in expected[1]
-            and got[0] == "compile" and "overflows the type" in got[1]):
-        return True
-    if (expected[0] == "panic" and "shift" in expected[1]
-            and got[0] == "compile" and "shift count must be" in got[1]):
-        return True
-    if (expected[0] == "panic" and "division" in expected[1]
-            and got[0] == "compile" and "divisor must not be zero" in got[1]):
-        return True
-    if (expected[0] == "panic" and "bounds" in expected[1]
-            and got[0] == "compile" and ("is past the end of array" in got[1]
-                                         or "is negative" in got[1])):
-        return True
-    if expected[0] == "panic":
-        return got[0] == "panic" and got[1] in expected[1]
     if expected[0] == "compile":
         return got[0] == "compile"
-    return got == expected
+    if expected[0] == "exit":
+        return got == expected
+    checks = expected[1]
+    if is_rejected_for(checks, got):
+        return True
+    if expected[0] == "panic":
+        # the operating system may stop a recursion first
+        if got[0] == "signal":
+            return "stack" in checks
+        return got[0] == "panic" and got[1] in [PANIC_OF[c] for c in checks]
+    if got[0] == "panic":
+        return got[1] in [PANIC_OF[c] for c in ENABLED]
+    return got[0] != "compile" and not fl.build_failure(got, "")
+
+
+# '--subsets'
+
+def triggered_checks(program, target):
+    # the checks that fail in turn: an overflow is turned off to see what
+    # follows it, after another failure the model knows nothing
+    ENABLED.clear()
+    ENABLED.update(ALL_CHECKS)
+    checks = []
+    while True:
+        expected = outcome_of_model(program, target)
+        if expected[0] != "panic":
+            return checks
+        checks += expected[1]
+        if expected[1] != ("overflow",):
+            return checks
+        ENABLED.discard("overflow")
+
+
+def check_sets(rnd, triggered):
+    # (option, checks that are on) of each build of a program
+    for check in triggered:
+        yield check, {check}
+        yield f"noub,-{check}", set(ALL_CHECKS) - {check}
+    for _ in range(2):
+        subset = rnd.sample(ALL_CHECKS, rnd.randint(0, len(ALL_CHECKS) - 1))
+        yield ",".join(subset), set(subset)
+
+
+def fuzz_one(task):
+    seed, index, only = task
+    rnd = random.Random(seed * 100003 + index)
+    scenarios = [s for s in SCENARIOS if only in (None, s.name)]
+    program = scenarios[index % len(scenarios)](rnd)
+    source = program.source()
+    found = []
+    counts = {}
+    with tempfile.TemporaryDirectory(prefix="fuzz-") as work:
+        for target in fl.with_rotated(program.targets, source):
+            triggered = triggered_checks(program, target)
+            for option, enabled in check_sets(rnd, triggered):
+                ENABLED.clear()
+                ENABLED.update(enabled)
+                expected = outcome_of_model(program, target)
+                got = compile_run(work, source, target, option)
+                # a tool stopped by a limit says nothing about the code
+                if got[0] == "skip":
+                    continue
+                if getattr(program, "lenient", False) and got[0] == "compile":
+                    counts["rejected"] = counts.get("rejected", 0) + 1
+                    continue
+                counts[expected[0]] = counts.get(expected[0], 0) + 1
+                if not matches(expected, got):
+                    where = f"{program.name} {target} --checks={option}"
+                    found.append(("ub-subset-mismatch", f"{where} {got[0]}",
+                                  f"{where}\nexpected {expected}, got "
+                                  f"{got[0]} {str(got[1])[:200]}"))
+    return source, found, counts
 
 
 def main():
-    count = int(sys.argv[1]) if len(sys.argv) > 1 else 200
-    seed = int(sys.argv[2]) if len(sys.argv) > 2 else random.randrange(1 << 30)
-    only = sys.argv[3] if len(sys.argv) > 3 else None
+    args = sys.argv[1:]
+    subsets = args[:1] == ["--subsets"]
+    if subsets:
+        args = args[1:]
+    count = int(args[0]) if args else 200
+    seed = int(args[1]) if len(args) > 1 else random.randrange(1 << 30)
+    only = args[2] if len(args) > 2 else None
+    if subsets:
+        jobs = max(1, (os.cpu_count() or 2) - 2)
+        return fl.run_fuzzer(fuzz_one, count, seed, jobs, task_args=(only,))
     scenarios = [s for s in SCENARIOS if only in (None, s.name)]
     print(f"seed {seed}, {count} programs")
     failures = 0
@@ -1381,26 +1444,14 @@ def main():
         for n in range(count):
             rnd = random.Random(seed * 100003 + n)
             program = scenarios[n % len(scenarios)](rnd)
-            try:
-                expected = ("exit", program.evaluate())
-            except Panic as p:
-                expected = ("panic", p.kinds)
-            except Rejected as r:
-                expected = ("compile", str(r))
-            except Skip:
-                continue
             source = program.source()
             counts = tally.setdefault(program.name, [0, 0, 0])
+            expected = outcome_of_model(program, program.targets[0])
             counts[0 if expected[0] == "exit" else
                    1 if expected[0] == "panic" else 2] += 1
             for target in fl.with_rotated(program.targets, source):
-                if program.name == "indexes":
-                    INT[0] = "i64" if target == "x86_64" else "i32"
-                    try:
-                        expected = ("exit", program.evaluate())
-                    except Panic as p:
-                        expected = ("panic", p.kinds)
-                got = compile_run(work, source, target)
+                expected = outcome_of_model(program, target)
+                got = compile_run(work, source, target, CHECKS)
                 # a tool stopped by a limit says nothing about the code
                 if got[0] == "skip":
                     continue
