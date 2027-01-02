@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 746 (2027-01-02, bug hunt: padding after round 745, generic
+    types and methods against programs expanded by hand, frames; design: the
+    bodies of calls, expressions, type definitions and the driver, special
+    cases switched off one at a time; newcomer walk of an assembly programmer
+    with a text diff on x86_64 and rv32i, the readme with its commands, six
+    headers)
+    => design: nothing changed; two conditions that no test needed are needed:
+       without 'not dst.is_register()' in 'expr_arith::compile' the argument
+       of a conversion overwrites the result it reads (9099, the note says
+       so), without the '{' test of 'generic_call::value_type' 'f(i8 {})' says
+       "expected ')'" (9100)
+    => walk: 43000 inputs of the diff equal to a python twin; the tutorial
+       says that a result is used and that only 'read' and 'write' may drop
+       their count
+    => bug hunt: no defect; 10400 programs with the bytes of their records
+       written out, 21500 pairs of generic and expanded programs, 315 programs
+       of frames with the smallest '--vars' searched, equal to their models
+    round clean (clean count 1)
 [x] easy: round 745 (2027-01-02, bug hunt: products by constants and the
     rv32i load, modify, store after round 744, conditions with values in
     registers, input, output and 'exit' inside expressions; design: a sweep of

@@ -562,7 +562,9 @@ class expr_arith final : public statement {
         // note: it needs no clobber check, a name is read before 'dst' is
         //       written and a computed element orders its own reads, e.g. a
         //       nested list checks itself and a call rejects a destination
-        //       it reads ('stmt_call::assert_no_shared_storage')
+        //       it reads ('stmt_call::assert_no_shared_storage'); not a
+        //       register, in which a conversion computes its argument without
+        //       its name, e.g. the 'a + res' of 'res = i8(a + res)'
         if (not dst.is_register() and is_compiled_in_place()) {
             compile_steps(tc, dst, steps);
             return;

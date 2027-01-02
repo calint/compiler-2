@@ -9241,3 +9241,10 @@ SRC=9097 && EXP=0 && OPTS="--checks=noub" RUN
 
 # the size of a 'dat' is checked before the plan of its value multiplies it
 SRC=9098 && COMPERR
+
+# the result of an inlined function in a register is read by the argument of a
+# conversion assigned to it, which computes its argument in another register
+SRC=9099 && EXP=0 && OPTS="--checks=noub" RUN
+
+# a built-in type with a space before its '{' as a deducing argument
+SRC=9100 && COMPERR

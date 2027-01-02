@@ -500,6 +500,8 @@ func twice(v) res {
 # the result 'res' is named and assigned like a variable, 'return' takes no
 # value
 # a function has one result, more values are the fields of a user type
+# a result is used: 'twice(3)' as a statement of its own is a compile error,
+# only 'read' and 'write' may drop their count
 # argument and result types are the default type when omitted
 
 func increment(v mut) {

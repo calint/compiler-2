@@ -1,0 +1,4 @@
+
+9100.baz:7:7: 'i8' is a type, not a value
+    f(i8 {})
+      ^~

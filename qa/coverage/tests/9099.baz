@@ -1,0 +1,30 @@
+# the result of an inlined function in a register, assigned a conversion that
+# reads it: the argument of the conversion is computed in another register
+
+func sum(a i32) res i8 {
+    res = 3
+    res = i8(a + res)
+}
+
+func product(a i32) res i8 {
+    res = 3
+    res = i8(a * 2 - res * a)
+}
+
+func narrowed(a i32) res i32 {
+    res = 300
+    res = i8(a + res)
+}
+
+func main() {
+    var x = i32(20)
+
+    var b = 1 * i32(sum(x))
+    if b != 23 exit(1)
+
+    b = 1 * i32(product(x))
+    if b != -20 exit(2)
+
+    b = 1 * narrowed(x)
+    if b != 64 exit(3)
+}

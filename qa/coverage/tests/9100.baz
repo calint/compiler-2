@@ -1,0 +1,8 @@
+# a built-in type with a space before its '{' tells no type to the deduction,
+# the argument is reported as a type and not as unfinished
+
+func f<T type>(a T) {}
+
+func main() {
+    f(i8 {})
+}
