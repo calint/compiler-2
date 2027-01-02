@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 755 (2027-01-02, bug hunt: the order of evaluation and the
+    alias rules, the register report, options and files that fail; design: the
+    passes over the emitted lines, the image writer, the lower half of the
+    rv32i backend; newcomer walk of a Go programmer with a simulator of logic
+    circuits on x86_64 and rv32i, the expressions, types and registers, 145
+    claims of 'README.md' and the tutorial)
+    => design: the optimizer searched the text of every line for words that
+       are labels to find where execution enters, 'assembler::targets' of
+       rounds 750 and 751 has the same from the calls and jumps; the search is
+       gone ('labels_named_outside_jumps', 'referenced_labels'), 74 lines
+       less, no listing changes, 0.7% fewer instructions to compile roome; a
+       call that is no entry was found by no test, 9119 finds it; the assert
+       that a called routine is emitted is left to the rv32i image writer and
+       to nasm, on rv32i the targets hold symbols of the linker too; round 419
+       did not do this because the output changed then
+    => walk: nothing found; 16000 circuits equal to a python twin
+    => bug hunt: no defect; 61600 runs of 7000 programs equal to a model that
+       runs left to right, each inlined, noinline and mixed; the numbers of
+       the register report counted again in 3484 listings of tests and 1600 of
+       generated programs; about 50 failing command lines by hand
+    round not clean (clean count 0)
 [x] easy: round 754 (2027-01-02, bug hunt: programs of several files,
     literals, comments and 'dat' data, the optimizer of the emitted lines;
     design: the functions entered for three statements from the source text to

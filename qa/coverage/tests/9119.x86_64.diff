@@ -1,0 +1,14 @@
+44d43
+<     jmp if.6.5.end
+75c74
+< ;                     decrease: 1 body, 1 call, 4 instructions, no reuse
+---
+> ;                     decrease: 1 body, 1 call, 3 instructions, no reuse
+77c76
+< ;   removed jumps to next code: 0
+---
+> ;   removed jumps to next code: 1
+89c88
+< ;                 instructions: 13
+---
+> ;                 instructions: 12

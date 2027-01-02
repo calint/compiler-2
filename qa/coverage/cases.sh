@@ -9314,3 +9314,7 @@ SRC=9117 && COMPERR
 
 # the error of a noinline function that only skipped code calls names no call
 SRC=9118 && COMPERR
+
+# the label of a call enters the code: the jump after it is not removed as an
+# unreachable one, which the counts of the optimizer tell on x86_64
+SRC=9119 && EXP=3 && DIFFNOPT

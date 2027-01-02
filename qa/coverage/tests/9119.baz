@@ -1,0 +1,14 @@
+# 'main' ends in the jump to 'exit', then comes a noinline body that starts
+# with a jump to next code: the call enters between the two, so the second is
+# removed as a jump to next code and not as an unreachable one
+
+func noinline decrease(n mut) {
+    if 1 == 2 n = 7
+    n = n - 1
+}
+
+func main() {
+    var n = 4
+    decrease(n)
+    exit(n)
+}

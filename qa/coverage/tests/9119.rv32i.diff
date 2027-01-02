@@ -1,0 +1,14 @@
+53d52
+<     j if.6.5.end
+90c89
+< #                     decrease: 1 body, 1 call, 10 instructions, no reuse
+---
+> #                     decrease: 1 body, 1 call, 9 instructions, no reuse
+92c91
+< #   removed jumps to next code: 0
+---
+> #   removed jumps to next code: 1
+104c103
+< #                 instructions: 24
+---
+> #                 instructions: 23

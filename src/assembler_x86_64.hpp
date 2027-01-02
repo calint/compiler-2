@@ -3,6 +3,7 @@
 #include <array>
 #include <bit>
 #include <cassert>
+#include <cctype>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -284,7 +285,7 @@ class assembler_x86_64 final : public assembler {
 
     auto call(const size_t indent, const std::string_view target) -> void {
         add_instruction(std::format("{}call {}", indentation(indent), target));
-        mark_call(target);
+        mark_target(target);
     }
 
     auto default_rel() -> void { add_text("default rel"); }
@@ -713,6 +714,11 @@ class assembler_x86_64 final : public assembler {
         }
 
         std::unreachable();
+    }
+
+    [[nodiscard]] static auto is_symbol_char(const char ch) -> bool {
+        return std::isalnum(static_cast<unsigned char>(ch)) != 0 or ch == '_' or
+               ch == '.' or ch == '$';
     }
 
     // a branch without its indentation, e.g. 'jne target'

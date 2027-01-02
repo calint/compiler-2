@@ -449,8 +449,6 @@ class assembler_rv32i final : public assembler {
                                     .target{std::string{target}},
                                     .subtracted{},
                                 });
-
-        mark_call(target);
     }
 
     auto ebreak(const size_t indent) -> void {
@@ -1014,7 +1012,10 @@ class assembler_rv32i final : public assembler {
         std::string text{indentation(indent) + instruction_text(ins)};
 
         const size_t count{encoded_instruction_count(ins)};
+        const std::string target{ins.target};
+
         add_record(std::move(text), count, std::move(ins));
+        mark_target(target);
     }
 
     auto add_record(std::string text, const size_t instruction_count,

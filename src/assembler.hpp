@@ -59,8 +59,8 @@
 //     cmp.19.27:                        cmp.19.27:
 //
 // a label between the two jumps of the last three rules stops the rule only
-// when it is in code and a line names it, e.g. a jump or a call, or when it
-// is numeric, e.g. '1:' named by '1b'
+// when it is in code and a line goes to it, a jump or a call, or when it is
+// numeric, e.g. '1:' named by '1b'
 //
 // reloads removed by 'remove_reloads', after the jump optimizations; such a
 // label in between keeps the load:
@@ -113,8 +113,9 @@ class assembler {
         std::string text;
         // the label the line defines, empty for other lines
         std::string label;
-        // the label a call line calls, empty for other lines
-        std::string call_target;
+        // the label that a call or a jump without 'jump' goes to, empty for
+        // other lines; the rv32i target keeps any label of an instruction
+        std::string target;
         std::unique_ptr<jump_info> jump;
         // machine instructions, so a pseudo instruction counts as the ones it
         // expands to, zero when the line emits no code
@@ -122,7 +123,7 @@ class assembler {
         // the section the line is in
         section which{};
         bool removed{};
-        // a comment or a string names no label, whatever its text quotes
+        // a comment or a string names no symbol, whatever its text quotes
         bool names_no_label{};
         // index of the target's structured form of the line
         std::optional<size_t> record;
@@ -322,8 +323,8 @@ class assembler {
 
         std::unordered_map<std::string_view, size_t> calls;
         for (const line& l : lines_) {
-            if (not l.call_target.empty()) {
-                ++calls[l.call_target];
+            if (not l.target.empty()) {
+                ++calls[l.target];
             }
         }
 
@@ -371,9 +372,8 @@ class assembler {
     }
 
     // the jump optimizations unless '--nopt', then 'remove_reloads',
-    // 'remove_copies' and 'remove_retests'; none changes a label or names one
-    // outside a jump, so the labels and the labels named outside jumps are
-    // found once
+    // 'remove_copies' and 'remove_retests'; none changes a label, so the
+    // labels are found once
     auto optimize(const bool is_jumps_optimized) -> void {
         assert(not is_capturing());
 
@@ -381,17 +381,13 @@ class assembler {
             label_lines(),
         };
 
-        const std::unordered_set<std::string_view> named{
-            labels_named_outside_jumps(labels),
-        };
-
-        std::vector<straight_run> runs{straight_runs(labels, named)};
+        std::vector<straight_run> runs{straight_runs()};
 
         // note: each change can enable another, and a removed jump no longer
         //       makes its target an entry
 
         while (is_jumps_optimized and optimize_jumps(runs, labels)) {
-            runs = straight_runs(labels, named);
+            runs = straight_runs();
         }
 
         // note: the passes below only remove and rewrite instructions, so the
@@ -415,8 +411,8 @@ class assembler {
         add_text(std::string{section_directive(which)});
     }
 
-    // the labels that the lines call and jump to, one per call or jump, valid
-    // until a line is added
+    // the labels that the lines call and jump to, on rv32i also the symbols
+    // they address; valid until a line is added
     [[nodiscard]] auto targets() const -> std::vector<std::string_view> {
         assert(not is_capturing());
 
@@ -424,8 +420,8 @@ class assembler {
         for (const line& l : lines_) {
             if (l.jump) {
                 named.push_back(l.jump->target);
-            } else if (not l.call_target.empty()) {
-                named.push_back(l.call_target);
+            } else if (not l.target.empty()) {
+                named.push_back(l.target);
             }
         }
 
@@ -488,7 +484,7 @@ class assembler {
         current_lines().push_back({
             .text{std::move(text)},
             .label{},
-            .call_target{},
+            .target{},
             .jump{},
             .instruction_count{instruction_count},
             .which{current_section_},
@@ -547,9 +543,9 @@ class assembler {
         return lines_;
     }
 
-    // the line just added calls the label 'target'
-    auto mark_call(const std::string_view target) -> void {
-        current_lines().back().call_target = target;
+    // the line just added names the label 'target', see 'line::target'
+    auto mark_target(const std::string_view target) -> void {
+        current_lines().back().target = target;
     }
 
     //
@@ -638,11 +634,6 @@ class assembler {
         });
     }
 
-    [[nodiscard]] static auto is_symbol_char(const char ch) -> bool {
-        return std::isalnum(static_cast<unsigned char>(ch)) != 0 or ch == '_' or
-               ch == '.' or ch == '$';
-    }
-
     [[nodiscard]] static auto leading_whitespace(const std::string_view text)
         -> std::string_view {
 
@@ -711,28 +702,6 @@ class assembler {
         jump.target = removed.target;
         jump.scratch = removed.scratch;
         invert_branch(l);
-    }
-
-    // labels named by lines other than jumps, e.g. calls, addresses and
-    // '.globl', these keep their references while jumps are optimized
-    [[nodiscard]] auto labels_named_outside_jumps(
-        const std::unordered_map<std::string_view, size_t>& labels) const
-        -> std::unordered_set<std::string_view> {
-
-        std::unordered_set<std::string_view> named;
-        for (const line& l : lines_) {
-            // note: every routine and body that is called is emitted
-            assert(l.call_target.empty() or labels.contains(l.call_target));
-
-            // a label line names only its own label
-            if (l.jump or not l.label.empty() or l.names_no_label) {
-                continue;
-            }
-
-            add_named_labels(l.text, labels, named);
-        }
-
-        return named;
     }
 
     [[nodiscard]] auto lines_of(const straight_run run) -> std::span<line> {
@@ -834,26 +803,6 @@ class assembler {
         return changed;
     }
 
-    // the labels named outside jumps and those the jumps not removed go to;
-    // a jump target is viewed in its label line because inverting a branch
-    // replaces its target string
-    [[nodiscard]] auto referenced_labels(
-        const std::unordered_map<std::string_view, size_t>& labels,
-        const std::unordered_set<std::string_view>& named) const
-        -> std::unordered_set<std::string_view> {
-
-        std::unordered_set<std::string_view> referenced{named};
-        for (const line& l : lines_) {
-            if (not l.jump) {
-                continue;
-            }
-
-            referenced.insert(lines_.at(destination(labels, *l.jump)).label);
-        }
-
-        return referenced;
-    }
-
     // removes a copy whose reads can take its source, see above the class
     auto remove_copies(const std::span<const straight_run> runs) -> void {
         for (const straight_run run : runs) {
@@ -940,13 +889,12 @@ class assembler {
     }
 
     // the lines split at each entry
-    [[nodiscard]] auto
-    straight_runs(const std::unordered_map<std::string_view, size_t>& labels,
-                  const std::unordered_set<std::string_view>& named) const
-        -> std::vector<straight_run> {
+    [[nodiscard]] auto straight_runs() const -> std::vector<straight_run> {
+        const std::vector<std::string_view> named{targets()};
 
         const std::unordered_set<std::string_view> referenced{
-            referenced_labels(labels, named),
+            named.begin(),
+            named.end(),
         };
 
         std::vector<straight_run> runs;
@@ -974,35 +922,6 @@ class assembler {
     //
     // statics
     //
-
-    // the labels in 'labels' that 'text' names
-    static auto
-    add_named_labels(const std::string_view text,
-                     const std::unordered_map<std::string_view, size_t>& labels,
-                     std::unordered_set<std::string_view>& named) -> void {
-
-        size_t begin{};
-        while (begin < text.size()) {
-            if (not is_symbol_char(text.at(begin))) {
-                ++begin;
-                continue;
-            }
-
-            size_t end{begin};
-            while (end < text.size() and is_symbol_char(text.at(end))) {
-                ++end;
-            }
-
-            // the key views the label line, which outlives the optimization
-            const auto found{labels.find(text.substr(begin, end - begin))};
-
-            if (found != labels.end()) {
-                named.insert(found->first);
-            }
-
-            begin = end;
-        }
-    }
 
     // execution enters at a label in code; numeric labels, named by
     // references such as '1b', are entries without a lookup
