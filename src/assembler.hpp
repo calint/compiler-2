@@ -294,15 +294,6 @@ class assembler {
         return captured;
     }
 
-    // a line calls or jumps to the label 'name'
-    [[nodiscard]] auto goes_to(const std::string_view name) const -> bool {
-        assert(not is_capturing());
-
-        return std::ranges::any_of(lines_, [&](const line& l) -> bool {
-            return l.call_target == name or (l.jump and l.jump->target == name);
-        });
-    }
-
     // valid once jumps are resolved (on rv32i 'resolve_jumps')
     [[nodiscard]] auto instruction_count() const -> size_t {
         return instruction_count_of(lines_);
@@ -422,6 +413,23 @@ class assembler {
 
         current_section_ = which;
         add_text(std::string{section_directive(which)});
+    }
+
+    // the labels that the lines call and jump to, one per call or jump, valid
+    // until a line is added
+    [[nodiscard]] auto targets() const -> std::vector<std::string_view> {
+        assert(not is_capturing());
+
+        std::vector<std::string_view> named;
+        for (const line& l : lines_) {
+            if (l.jump) {
+                named.push_back(l.jump->target);
+            } else if (not l.call_target.empty()) {
+                named.push_back(l.call_target);
+            }
+        }
+
+        return named;
     }
 
     //

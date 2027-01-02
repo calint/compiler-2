@@ -2,8 +2,8 @@
 # reduces a source that makes the compiler misbehave to a small one
 #
 # keeps removing lines, then tokens, while the compiler still prints the text
-# that is looked for, or ends with '--exit=CODE', else with a nonzero exit
-# without 'error' on stderr (a crash)
+# that is looked for, or ends with '--exit=CODE', else while it crashes or hangs
+# as the fuzzers tell it ('fuzzlib.classify_compile')
 #
 # usage: fuzz-reduce.py FILE.baz [--match=REGEX] [--exit=CODE]
 #                       [--options="--target=rv32i-fpga --checks=noub"]
@@ -75,7 +75,10 @@ def main():
             return re.search(options["match"], output) is not None
         if options["exit"] is not None:
             return result.returncode == int(options["exit"])
-        return result.returncode != 0 and "error" not in output
+        # note: a rejection is no crash, so a crash does not shrink to one
+        finding = fl.classify_compile(result)
+        return finding is not None and \
+            finding[0] in ("compiler-crash", "compiler-hang")
 
     try:
         text = reduced(text, interesting)

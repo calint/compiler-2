@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 751 (2027-01-02, bug hunt: the shared routines after round
+    750, methods and records, 'bool'; design: an inventory of all state that
+    lives longer than a statement and of all walks over nodes and lines;
+    newcomer walk of a Fortran programmer with a cellular automaton on x86_64,
+    rv32i and rv32i-fpga, the assembler, the machine and the rv32i targets,
+    chapters 6, 7 and 9 of the manual, the scripts that no round had run)
+    => design: the log of the checks that can fail, cut back with each version
+       in five places, repeated the jumps of the kept lines; a handler is
+       emitted when a line jumps to it, as the routines are, and with
+       '--checks=line' the log is a map from the label of a line to its place
+       that is never cut ('failure_lines_of', 'assembler::targets'); no
+       listing changes, also in 19332 compiles with other versions and checks;
+       five seeded faults found by the tests; nothing else of the inventory
+       repeats another record, two walks merge only with a flag
+    => walk: 'fuzz-reduce.py' without '--match' or '--exit' took a compile
+       error for a crash and reduced a crash to an empty file, it asks
+       'fuzzlib.classify_compile' now; 'fuzz-reduce-roome.py' says what is
+       missing instead of a traceback; the header of
+       'run-tests-and-print-usage.sh'
+    => bug hunt: no defect; 48000 compiles equal to the build before round
+       750, 15048 runs with the shared routines, 105174 with methods and
+       records and 32526 with 'bool' equal to models
+    round not clean (clean count 0)
 [x] easy: round 750 (2027-01-02, bug hunt: the one list of checked bodies of
     round 749, array parameters, constants in every place that takes one;
     design: the compiler from its output up, the instances of generics and the

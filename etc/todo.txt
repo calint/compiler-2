@@ -469,9 +469,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     versions though the lines are dropped; the second adds no error and no
     checked body, so taking the first in every dry run would cut compile
     time with the same output; measure on test 1698 and roome first; the
-    three hand-written truncations of the logs that versions drop
-    ('machine::version_scope', 'register_call_log', 'data_table') would
-    share a helper only if a fourth log appears
+    two hand-written truncations of the logs that versions drop
+    ('register_call_log', 'data_table') would share a helper only if more
+    logs appear
 [ ] easy: (round 623, generics) the frames of an error in a generic method
     of an alias asked for inside another generic instance: for 'fill<L>'
     calling 'l.put(k)' with an error in 'list.put<U>', 'L.put<i8>' at

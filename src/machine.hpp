@@ -529,7 +529,7 @@ class machine {
     };
 
   private:
-    // where a check can fail, see 'failure_target'
+    // where a check can fail, see 'failure_lines_of'
     struct failure_location {
         // 'failure_handler::label' of the handler of the check
         std::string_view handler_label;
@@ -537,9 +537,10 @@ class machine {
         size_t line{};
     };
 
-    // in the order they are marked; not in 'version_state', which each version
-    // copies: 'version_scope' drops those its version added
-    std::vector<failure_location> failure_locations_;
+    // with '--checks=line', by the label of the line that a failed check jumps
+    // to ('failure_target'); also those of versions that are not kept, whose
+    // jumps are not in the output ('failure_lines_of')
+    std::map<std::string, failure_location, std::less<>> failure_locations_;
 
     target_description target_{};
     source_locations locations_;
@@ -554,13 +555,11 @@ class machine {
     class version_scope final {
         machine& machine_;
         version_state start_{};
-        size_t failures_start_{};
         register_call_log::position calls_start_{};
 
       public:
         explicit version_scope(machine& backend)
             : machine_{backend}, start_{backend.state_},
-              failures_start_{backend.failure_locations_.size()},
               calls_start_{backend.call_log_.length()} {}
 
         version_scope(const version_scope&) = delete;
@@ -570,7 +569,6 @@ class machine {
 
         ~version_scope() {
             machine_.state_ = std::move(start_);
-            machine_.failure_locations_.resize(failures_start_);
             machine_.call_log_.truncate(calls_start_);
         }
 
@@ -579,25 +577,12 @@ class machine {
         [[nodiscard]] auto added_calls() const -> register_call_log {
             return machine_.call_log_.added_since(calls_start_);
         }
-
-        // the failures marked since the scope began, given back by a kept
-        // version
-        [[nodiscard]] auto added_failures() const
-            -> std::vector<failure_location> {
-
-            const std::span<const failure_location> added{
-                std::span{machine_.failure_locations_}.subspan(failures_start_),
-            };
-
-            return {added.begin(), added.end()};
-        }
     };
 
     // the lines of a compiled version with the state it ended in
     struct compiled_version {
         assembler::captured_lines lines;
         version_state end_state{};
-        std::vector<failure_location> failures;
         register_call_log calls;
     };
 
@@ -1367,7 +1352,6 @@ class machine {
         compiled_version& kept{choice.keeps_first ? first : *second};
 
         state_ = std::move(kept.end_state);
-        failure_locations_.append_range(kept.failures);
         call_log_.append(std::move(kept.calls));
 
         output.append(std::move(kept.lines));
@@ -1859,48 +1843,44 @@ class machine {
         return make_register_operand(*register_name, type_ref);
     }
 
-    // the handler of a check, or of the sd card for the sector routines:
-    // without the line it prints 'panic: NAME' and exits, with it each file
-    // of its failures has an entry ('emit_failure_entry'); its comment above
-    // it
+    // the handler of a check that does not report the line, or of the sd card
+    // for the sector routines, prints 'panic: NAME' and exits; its comment
+    // above it
     auto emit_failure_handler(const failure_handler& handler) -> void {
+        assert(not reports_line(handler));
+
         comment({token{}, 0}, handler.comment);
 
-        if (not reports_line(handler)) {
-            const std::string message{
-                std::format("{}\n", panic_message(handler.name)),
-            };
+        const std::string message{
+            std::format("{}\n", panic_message(handler.name)),
+        };
 
-            emit_panic(handler.label, message, handler.exit_code,
-                       exit_code_register(), exit_label_);
-
-            return;
-        }
-
-        for (const auto& [file_ix, lines] : failure_lines_of(handler.label)) {
-            emit_failure_entry(handler, file_ix, lines);
-        }
+        emit_panic(handler.label, message, handler.exit_code,
+                   exit_code_register(), exit_label_);
     }
 
-    // the label a failed check at 'src_loc_tk' jumps to, recorded for the
-    // handlers after the code: the handler, or with the line the stub of the
-    // line, which loads the line for the entry of the handler for the file
+    // the label a failed check at 'src_loc_tk' jumps to: the handler, or with
+    // the line the stub of the line, recorded for the handlers after the code,
+    // which loads the line for the entry of the handler for the file
     [[nodiscard]] auto failure_target(const failure_handler& handler,
                                       const token& src_loc_tk) -> std::string {
-
-        const size_t line{locations_.line(src_loc_tk)};
-
-        failure_locations_.push_back({
-            .handler_label{handler.label},
-            .file_ix{src_loc_tk.file_index()},
-            .line{line},
-        });
 
         if (not reports_line(handler)) {
             return std::string{handler.label};
         }
 
-        return line_failure_label(handler, src_loc_tk.file_index(), line);
+        const size_t file_ix{src_loc_tk.file_index()};
+        const size_t line{locations_.line(src_loc_tk)};
+
+        std::string label{line_failure_label(handler, file_ix, line)};
+
+        failure_locations_.try_emplace(label, failure_location{
+                                                  .handler_label{handler.label},
+                                                  .file_ix{file_ix},
+                                                  .line{line},
+                                              });
+
+        return label;
     }
 
     // the first register in the scratch order of the backend that is free or
@@ -1964,7 +1944,7 @@ class machine {
     // or jumps to 'routine', which is then emitted after it
     [[nodiscard]] auto is_used(const std::string_view routine) const -> bool {
         const assembler& output{output_.get()};
-        return output.goes_to(routine);
+        return std::ranges::contains(output.targets(), routine);
     }
 
     // the registers of 'named' that may hold a live value, allocated or
@@ -2266,7 +2246,6 @@ class machine {
         return {
             .lines{std::move(lines)},
             .end_state{state_},
-            .failures{version.added_failures()},
             .calls{version.added_calls()},
         };
     }
@@ -2314,6 +2293,22 @@ class machine {
                    report_line_label_);
     }
 
+    // the handler of a check that reports the line, an entry for each file of
+    // its failures, nothing without one; its comment above it
+    auto emit_line_failure_handler(const failure_handler& handler) -> void {
+        const failure_lines lines_by_file{failure_lines_of(handler.label)};
+
+        if (lines_by_file.empty()) {
+            return;
+        }
+
+        comment({token{}, 0}, handler.comment);
+
+        for (const auto& [file_ix, lines] : lines_by_file) {
+            emit_failure_entry(handler, file_ix, lines);
+        }
+    }
+
     // the text of a message in read-only data, then back to the code
     auto emit_message_data(const std::string_view message_label,
                            const std::string_view message) -> void {
@@ -2358,20 +2353,11 @@ class machine {
     // 'emit_used_routines', a handler uses routines too
     auto emit_used_failure_handlers() -> void {
         for (const failure_handler& handler : failure_handlers_) {
-            const bool has_failures{
-                std::ranges::contains(failure_locations_, handler.label,
-                                      &failure_location::handler_label),
-            };
-
-            if (not has_failures) {
-                continue;
+            if (reports_line(handler)) {
+                emit_line_failure_handler(handler);
+            } else if (is_used(handler.label)) {
+                emit_failure_handler(handler);
             }
-
-            // note: only a bounded stack is checked, see 'is_stack_bounded'
-            assert(handler.label != stack_overflow_failure_.label or
-                   is_stack_bounded());
-
-            emit_failure_handler(handler);
         }
     }
 
@@ -2419,16 +2405,23 @@ class machine {
         }
     }
 
-    // the lines of the failures of the handler 'handler_label' by the file
-    // they are in
+    // the lines of the failures of the handler 'handler_label' that the code
+    // jumps to, by the file they are in
     [[nodiscard]] auto
     failure_lines_of(const std::string_view handler_label) const
         -> failure_lines {
 
+        const assembler& output{output_.get()};
+
         failure_lines lines;
 
-        for (const failure_location& failure : failure_locations_) {
-            if (failure.handler_label == handler_label) {
+        for (const std::string_view target : output.targets()) {
+            const auto found{failure_locations_.find(target)};
+
+            if (found != failure_locations_.end() and
+                found->second.handler_label == handler_label) {
+
+                const failure_location& failure{found->second};
                 lines[failure.file_ix].insert(failure.line);
             }
         }

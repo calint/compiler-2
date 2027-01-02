@@ -33,6 +33,8 @@ def shows(lines, text):
 def main():
     if len(sys.argv) != 3:
         sys.exit("usage: fuzz-reduce-roome.py SESSION TEXT")
+    if not os.path.exists(X86):
+        sys.exit(f"{X86} is missing, 'fuzz-roome.py' builds it")
     path, text = sys.argv[1], sys.argv[2]
     lines = open(path, "rb").read().split(b"\n")
     if not shows(lines, text):
