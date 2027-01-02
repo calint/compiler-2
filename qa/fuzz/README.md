@@ -20,7 +20,8 @@ the first two, with the first list for the third. The image the compiler
 writes for rv32i must have the bytes llvm assembles from the listing
 (`image-mismatch`). A crash in the qemu system traps without end, so a run
 there that times out where x86_64 ends is a difference. `fuzz-constructs.py`
-and `fuzz-frames.py` run every program on all four targets, `fuzz-limits.py`
+and `fuzz-frames.py` run every program on all four targets, `fuzz-combos.py`
+each program on all four and its variants on the first two, `fuzz-limits.py`
 as its table row says, `fuzz-reject.py` on the first two,
 `fuzz-options.py` on the target of its options, `fuzz-roome.py` as its table
 row says, `fuzz-whole.py` each variant of a program on its targets with

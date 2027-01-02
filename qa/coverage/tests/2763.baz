@@ -1,0 +1,18 @@
+# the padding of a call result is zeroed at the alignment of its offset, not of
+# the type, behind an address whose alignment only the type gives
+type odd {a i8, b i32}
+type even {a i16, b i32}
+func noinline make_odd() res odd { res.a = 1 res.b = 2 }
+func noinline make_even() res even { res.a = 3 res.b = 4 }
+func noinline set(p mut odd, q mut even) {
+    p = make_odd() # folds
+    q = make_even() # folds
+}
+func main() {
+    var v = odd
+    var w = even
+    set(v, w)
+    var u = odd{1, 2}
+    if not v == u exit(1)
+    exit(v.b + w.b)
+}

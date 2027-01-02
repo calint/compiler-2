@@ -1653,7 +1653,7 @@ class machine {
         const type& dst_type{dst.type_ref()};
         const size_t max_gap_count{target_.max_padding_gaps_zeroed_one_by_one};
 
-        const std::vector<padding_gap> gaps{
+        const std::vector<byte_range> gaps{
             dst_type.padding_gaps(max_gap_count),
         };
 
@@ -1669,11 +1669,13 @@ class machine {
             return;
         }
 
-        for (const padding_gap& gap : gaps) {
+        for (const byte_range& gap : gaps) {
             const operand gap_dst{offset_by(dst, gap.offset)};
 
             comment(site, "zero padding: {} B", gap.size_bytes);
-            zero(site, gap_dst, gap.size_bytes, gap.alignment);
+
+            zero(site, gap_dst, gap.size_bytes,
+                 offset_alignment(gap.offset, dst_type.alignment()));
         }
     }
 

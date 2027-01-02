@@ -1,0 +1,31 @@
+=== 8:     p = make_odd() # folds
+    lw t0, 0(s1)
+    sb zero, 1(t0)
+    sb zero, 2(t0)
+    sb zero, 3(t0)
+    mv t1, t0
+    sw t1, 8(s1)
+    addi sp, sp, -16
+    sw s1, 0(sp)
+    sw t0, 4(sp)
+    addi s1, s1, 8
+    call func.make_odd
+    lw s1, 0(sp)
+    lw t0, 4(sp)
+    addi sp, sp, 16
+=== 9:     q = make_even() # folds
+    lw t0, 4(s1)
+    sh zero, 2(t0)
+    mv t1, t0
+    sw t1, 8(s1)
+    addi sp, sp, -16
+    sw s1, 0(sp)
+    sw t0, 4(sp)
+    addi s1, s1, 8
+    call func.make_even
+    lw s1, 0(sp)
+    lw t0, 4(sp)
+    addi sp, sp, 16
+    lw ra, 0(sp)
+    addi sp, sp, 16
+    ret

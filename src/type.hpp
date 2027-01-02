@@ -25,7 +25,7 @@
 //   'max_storage_size_bytes', 'add_storage_size' and the other size functions
 //                            sizes and alignments, checked against the limit
 //   'array_shape'            not an array, or an array of a length
-//   'type_field', 'byte_range', 'padding_gap', 'type_kind'
+//   'type_field', 'byte_range', 'type_kind'
 //                            the parts of a type
 //   'type'                   a built-in or user type with its fields
 //   'builtin_type_set'       the built-in types of a compile
@@ -218,15 +218,6 @@ struct byte_range {
     [[nodiscard]] auto end() const -> size_t { return offset + size_bytes; }
 };
 
-// bytes of an instance that no field covers, 'offset' from its start, e.g.
-// the 3 B at offset 1 of 'type r { a i8, b i32 }'; 'alignment' is known for
-// the first byte
-struct padding_gap {
-    size_t offset{};
-    size_t size_bytes{};
-    size_t alignment{};
-};
-
 // a type the source defines, or a built-in: an integer, the 'bool' that
 // machines treat differently from the integer of its size, or the 'void' of
 // no value
@@ -395,15 +386,16 @@ class type final {
     }
 
     // the bytes that no field covers, between the data ranges and after the
-    // last one; all of them when there are at most 'max_count', else only
-    // some, more than 'max_count'
+    // last one, e.g. the 3 B at offset 1 of 'type r { a i8, b i32 }'; all of
+    // them when there are at most 'max_count', else only some, more than
+    // 'max_count'
     [[nodiscard]] auto padding_gaps(const size_t max_count) const
-        -> std::vector<padding_gap> {
+        -> std::vector<byte_range> {
 
         // note: a full list then has more than 'max_count' gaps
         assert(max_count < max_complete_data_ranges_);
 
-        std::vector<padding_gap> gaps;
+        std::vector<byte_range> gaps;
         size_t covered_bytes{};
 
         for (const byte_range& r : data_ranges_) {
@@ -465,22 +457,6 @@ class type final {
         }
     }
 
-    // the bytes from 'start' to 'end' of an instance are a gap unless there
-    // are none
-    auto append_gap(std::vector<padding_gap>& gaps, const size_t start,
-                    const size_t end) const -> void {
-
-        if (start == end) {
-            return;
-        }
-
-        gaps.push_back({
-            .offset{start},
-            .size_bytes{end - start},
-            .alignment{offset_alignment(start, alignment_)},
-        });
-    }
-
     // fields that touch each other form one range; a full list takes none
     auto append_range(const size_t offset, const size_t size_bytes) -> void {
         // note: a field or an array is never empty
@@ -505,6 +481,25 @@ class type final {
     // 'max_complete_data_ranges_' ranges, its last range may be incomplete
     [[nodiscard]] auto is_range_list_full() const -> bool {
         return data_ranges_.size() > max_complete_data_ranges_;
+    }
+
+    //
+    // statics
+    //
+
+    // the bytes from 'start' to 'end' of an instance are a gap unless there
+    // are none
+    static auto append_gap(std::vector<byte_range>& gaps, const size_t start,
+                           const size_t end) -> void {
+
+        if (start == end) {
+            return;
+        }
+
+        gaps.push_back({
+            .offset{start},
+            .size_bytes{end - start},
+        });
     }
 };
 

@@ -1,6 +1,22 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 745 (2027-01-02, bug hunt: products by constants and the
+    rv32i load, modify, store after round 744, conditions with values in
+    registers, input, output and 'exit' inside expressions; design: a sweep of
+    the declarations of all of 'src/' for facts held twice; newcomer walk of a
+    JavaScript programmer with a road map on x86_64 and rv32i-fpga, chapters 7
+    and 8 of the manual, the backends, the scripts under 'qa/')
+    => design: 'padding_gap' was a 'byte_range' with an alignment that follows
+       from the offset and the type; it is gone, 'machine::zero_padding'
+       applies 'offset_alignment' as 'emit_write_plan' does; no listing
+       changes; two of three seeded faults were found by no test, 2763 finds
+       them; 18 candidates kept with reasons
+    => walk: 24000 runs of the road map equal to a python twin; three wrong
+       texts ('expr_arith.hpp', 'qa/fuzz/README.md', 'fuzz-versions.py')
+    => bug hunt: no defect; 2466 builds and 19200 panics of arithmetic, 17575
+       builds of conditions and 3585 of input and output equal to models
+    round not clean (clean count 0)
 [x] easy: round 744 (2027-01-02, bug hunt: signatures and deduction after
     round 743, the built-ins on memory and whole copies; design: the backends,
     the assemblers, the tokenizer, the driver, types, arithmetic; newcomer walk

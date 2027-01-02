@@ -11,7 +11,7 @@
 # values are drawn near the edges of their type, so most programs end in a
 # panic, which may come from an inlined or a 'noinline' body. the generator
 # leaves out the calls that the rules of shared storage and of evaluation
-# order reject (README 4.2), conservatively
+# order reject (README 3.1, 4.2), conservatively
 #
 # python runs the same program left to right with the checks of 'noub' and
 # gives the printed values and the exit code or the first panic. the program
@@ -54,7 +54,7 @@ OPTION_LISTS = (("--checks=noub",), ("--checks=noub", "--nopt"),
 FOLDED = ("divisor must not be zero", "shift count must be", "out of bounds",
           "past the end", "overflow", "is negative")
 # the rejections of shared storage and of evaluation order, the same with and
-# without inlining (README 4.2)
+# without inlining (README 3.1, 4.2)
 SHARED = ("may share storage", "may be written by the call")
 # the name of a panic by its exit code, for the counts of a run
 PANIC_NAME = {code: name for name, code in fl.PANIC_CODE.items()}
@@ -156,7 +156,7 @@ class Scope:
 
 class Effects:
     # the reads and writes of one statement in the order of evaluation, to
-    # leave out what the compiler rejects (README 4.2): a call that writes
+    # leave out what the compiler rejects (README 3.1, 4.2): a call that writes
     # what an earlier operand or the destination read, a call whose
     # arguments, globals and result destination name the same storage where
     # one of them is written; conservative, every global a callee reaches

@@ -32,7 +32,7 @@
 
 // arithmetic, the types below in reading order:
 //
-//   'arith_steps'  the steps of a list and the passes 0 to 3 that regroup its
+//   'arith_steps'  the steps of a list and the passes 1 to 3 that regroup its
 //                  constants before it is compiled
 //   'list_parens'  the parentheses of an enclosed list, also of a condition
 //   'expr_arith'   a list of elements and operators, e.g. 'a + b * c'

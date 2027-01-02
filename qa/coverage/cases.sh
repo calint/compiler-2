@@ -7713,6 +7713,11 @@ SRC=2761 && EXP=0 && RUN
 SRC=2762 && EXP=0 && RUN
 if [[ $MACHINE == x86_64 ]]; then SRC=2762 && LISTING folds; fi
 
+# the padding of a call result is zeroed at the alignment of its offset, not of
+# the type, behind an address whose alignment only the type gives
+SRC=2763 && EXP=6 && RUN
+if [[ $MACHINE != x86_64 ]]; then SRC=2763 && LISTING folds; fi
+
 # a global written and then read at one path stays written for the arguments
 SRC=2640 && COMPERR
 
