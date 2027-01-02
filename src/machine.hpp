@@ -772,7 +772,7 @@ class machine {
     // ends the program with the code in 'exit_code_register'
     static constexpr std::string_view exit_label_{"baz_exit"};
     // prints the line in 'report_line_register' and exits with the code in
-    // 'report_exit_code_register', see 'emit_failure_handler'
+    // 'report_exit_code_register', see 'emit_failure_entry'
     static constexpr std::string_view report_line_label_{"baz_report_line"};
     // 'read' and 'write', which serve only the descriptors of
     // 'emit_io_routines'

@@ -74,7 +74,7 @@
 //                   (the source locations) and 'current_definition' (the
 //                   definition order), which only the parse reads
 //   records         'is_known_length', 'noinline_body', 'noinline_body_list'
-//                   (the noinline bodies to emit or only to check)
+//                   (the noinline bodies to emit, the bodies only to check)
 //   'compile_toc'   the context of the compile: placed declarations, the
 //                   listing indent, reachability, dry runs, versions,
 //                   noinline bodies
@@ -2936,8 +2936,8 @@ struct noinline_body {
     std::string call_source;
 };
 
-// the noinline bodies of one kind, each once per function and array lengths:
-// a worklist that grows while its bodies compile
+// the bodies to emit or those to check, each once per function and array
+// lengths: a worklist that grows while its bodies compile
 class noinline_body_list final {
     std::vector<noinline_body> bodies_;
     // the array lengths of the bodies of each function, so that a call does

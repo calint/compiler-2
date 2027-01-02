@@ -226,8 +226,9 @@ unwinds it:
 
 1. 'compile_toc::version_scope': scope depth, inlining count, storage and
    frame peaks, reach state and the read-only constants added
-2. 'machine::version_scope': the registers held, the routines used, the
-   dry-run mode, the failure locations and the register log
+2. 'machine::version_scope': the registers held and their peak, the count of
+   local labels, the dry-run mode and the register log; the routines used and
+   the failures are read from the lines kept, so nothing of them is put back
 
 The class comment of 'compile_toc' lists each write of a compile and how it
 keeps this rule.

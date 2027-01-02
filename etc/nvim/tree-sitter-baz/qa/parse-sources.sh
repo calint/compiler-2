@@ -12,6 +12,11 @@ cd "$(dirname "$0")/.."
 
 ROOT=../../..
 
+if [ ! -f src/grammar.json ]; then
+    echo "parse sources: no parser, run 'tree-sitter generate' in etc/nvim/tree-sitter-baz" >&2
+    exit 1
+fi
+
 # programs that the grammar does not parse on purpose
 # 1575.baz: valid, a raw NUL in a literal, the lexer reads NUL as the end of
 #           input

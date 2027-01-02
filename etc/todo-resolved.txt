@@ -1,6 +1,24 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 752 (2027-01-02, bug hunt: the handlers of the checks after
+    round 751 in programs of several files, mixed widths, generic records with
+    methods; design: the changes of rounds 742 to 751 as a whole, the
+    functions, calls, expressions and generics; newcomer walk of a Java
+    programmer with a path finder on tile maps on x86_64 and rv32i-fpga, the
+    calls, generics, types, source files and register report, chapters 1, 2
+    and 8 of the manual, the scripts that prepare a commit)
+    => design: nothing to change; two comments named the design before rounds
+       749 and 751
+    => walk: 4000 maps equal to a python twin; 'parse-sources.sh' of the
+       editor support blamed the sources when the parser is not generated, it
+       says so now; 1.4 of the manual still put back the routines used and the
+       failures with a version; the grep and sort of 'scripts/perf.sh' are
+       right
+    => bug hunt: no defect; 28224 compiles equal to the build before round
+       751, 64605 runs with failing checks, 97400 with mixed widths and 20678
+       builds of generic records equal to models
+    round not clean (clean count 0)
 [x] easy: round 751 (2027-01-02, bug hunt: the shared routines after round
     750, methods and records, 'bool'; design: an inventory of all state that
     lives longer than a statement and of all walks over nodes and lines;
