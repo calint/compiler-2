@@ -1,4 +1,6 @@
-=== 7:     a = a * -128 # folds
+=== 8:     a = a * -128 # folds
     sal byte [rbp], 7
-=== 8:     b = b * -32768 # folds
+=== 9:     b = b * -32768 # folds
     sal word [rbp + 2], 15
+=== 10:     c = c * -1 # folds
+    neg word [rbp + 4]

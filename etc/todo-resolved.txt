@@ -1,6 +1,25 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 744 (2027-01-02, bug hunt: signatures and deduction after
+    round 743, the built-ins on memory and whole copies; design: the backends,
+    the assemblers, the tokenizer, the driver, types, arithmetic; newcomer walk
+    of a Pascal programmer with a regular expression matcher on x86_64, rv32i
+    and rv32i-qemu, chapters 1 to 4 of the manual, six headers, the run
+    scripts)
+    => design: 'machine::multiply' tests the constant factor itself, without
+       the enum 'factor_kind' and the struct 'constant_factor' built and taken
+       apart in one call; the rv32i destination of a load, modify, store was
+       passed twice, as 'dst' and as an address that was empty for a register,
+       now it is 'loaded_destination::place'; no listing changes, nine seeded
+       faults: eight found by the tests, for the ninth (a product by -1 is a
+       negation) 2687 has a line more
+    => walk: 32400 cases per target equal to the 're' of python; the comment
+       of 'func_param' names the node that has the type
+    => bug hunt: no defect; 7500 programs of signatures equal to the build
+       before round 743, 3600 to a model of the deduction, 41700 runs of bulk
+       operations to a model of the bytes
+    round not clean (clean count 0)
 [x] easy: round 743 (2027-01-02, bug hunt: definite assignment after round
     742, source text, names and includes, global data; design: 'toc.hpp',
     calls, function definitions, generics and the parse helpers; newcomer walk

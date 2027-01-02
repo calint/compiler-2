@@ -445,8 +445,9 @@ struct func_result {
 };
 
 // a parameter 'name [mut] [type][[]]' of a function as written, e.g. 'x U',
-// read by 'read_func_param' ('stmt_def_func_param.hpp'); the type is resolved
-// by each instance of a generic definition
+// read by 'read_func_param' ('stmt_def_func_param.hpp'); the type is the
+// node's ('stmt_def_func_param'), resolved by each instance of a generic
+// definition
 struct func_param {
     // the '[]' of 'arr i32[]'
     struct bracket_tokens {

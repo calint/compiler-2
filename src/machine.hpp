@@ -615,15 +615,6 @@ class machine {
         std::string comment;
     };
 
-    // how a constant factor multiplies, decided at its width
-    enum class factor_kind : uint8_t {
-        one,
-        // all low bits set
-        minus_one,
-        power_of_two,
-        other,
-    };
-
     // the lines of the failures in each file, with '--checks=line'
     using failure_lines = std::map<size_t, std::set<size_t>>;
 
@@ -718,15 +709,6 @@ class machine {
         auto protect(const operand& value) -> void {
             machine_.state_.registers.protect(machine_.registers_mask(value));
         }
-    };
-
-    // a constant factor of 'multiply' at its width, see 'classify_factor'
-    struct constant_factor {
-        factor_kind kind{};
-        // the factor with the bits above the width cleared
-        uint64_t multiplier{};
-        // the shift count of a power of two
-        int shift{};
     };
 
     // the handler of a failed check prints 'panic: NAME' and exits; one that
@@ -1533,32 +1515,33 @@ class machine {
             return;
         }
 
-        const constant_factor factor_info{
-            classify_factor(*bits, product.type_ref().size_bits()),
-        };
+        const size_t width_bits{product.type_ref().size_bits()};
+        const uint64_t multiplier{truncated_bits(*bits, width_bits)};
 
         // note: the front end folds a factor of 0 ('absorbing') and an
         //       element size is not 0
 
-        assert(factor_info.multiplier != 0);
+        assert(multiplier != 0);
 
-        if (factor_info.kind == factor_kind::one) {
+        if (multiplier == 1) {
             return;
         }
 
-        if (factor_info.kind == factor_kind::minus_one) {
+        // minus one has every bit of the width set
+        if (multiplier == truncated_bits(~uint64_t{}, width_bits)) {
             unary(site, arithmetic_operator::negate, product, check);
             return;
         }
 
         // a shift does not report the bits it loses, a multiplication does
-        if (factor_info.kind == factor_kind::other or check.enabled) {
+        if (not std::has_single_bit(multiplier) or check.enabled) {
             emit_multiply(site, product, factor, use, check);
             return;
         }
 
         shift(site, arithmetic_operator::shift_left, product,
-              operand::imm(factor_info.shift, default_type()), runtime_check{});
+              operand::imm(std::countr_zero(multiplier), default_type()),
+              runtime_check{});
     }
 
     [[nodiscard]] auto receiver_register() const -> std::string_view {
@@ -2065,39 +2048,6 @@ class machine {
     // statics
     //
 
-    // the kind of the factor 'bits' at 'width_bits', see 'multiply'
-    [[nodiscard]] static auto classify_factor(const uint64_t bits,
-                                              const size_t width_bits)
-        -> constant_factor {
-
-        const uint64_t mask{
-            width_bits >= std::numeric_limits<uint64_t>::digits
-                ? std::numeric_limits<uint64_t>::max()
-                : (uint64_t{1} << width_bits) - 1,
-        };
-
-        const uint64_t multiplier{bits & mask};
-
-        factor_kind kind{factor_kind::other};
-
-        if (multiplier == 1) {
-            kind = factor_kind::one;
-        } else if (multiplier == mask) {
-            kind = factor_kind::minus_one;
-        } else if (std::has_single_bit(multiplier)) {
-            kind = factor_kind::power_of_two;
-        }
-
-        return {
-            .kind{kind},
-            .multiplier{multiplier},
-            .shift{
-                kind == factor_kind::power_of_two ? std::countr_zero(multiplier)
-                                                  : 0,
-            },
-        };
-    }
-
     // the two's complement bits of an immediate, empty for an operand that is
     // not one
     [[nodiscard]] static auto immediate_bits(const operand& value)
@@ -2166,6 +2116,18 @@ class machine {
         assert(function == target_call::sector_write);
 
         return sector_write_label_;
+    }
+
+    // 'bits' with those above 'width_bits' cleared
+    [[nodiscard]] static auto truncated_bits(const uint64_t bits,
+                                             const size_t width_bits)
+        -> uint64_t {
+
+        if (width_bits >= std::numeric_limits<uint64_t>::digits) {
+            return bits;
+        }
+
+        return bits & ((uint64_t{1} << width_bits) - 1);
     }
 
   public:

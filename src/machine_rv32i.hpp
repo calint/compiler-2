@@ -252,9 +252,10 @@ class machine_rv32i : public machine {
     static constexpr size_t multiplier_digit_count_{33};
 
     // 'value' is modified in place then written back by
-    // 'store_operation_result' through 'address'
+    // 'store_operation_result' to 'place', the destination register itself,
+    // then also 'value', or its memory as 'lower_address' returns it
     struct loaded_destination {
-        operand address;
+        operand place;
         operand value;
     };
 
@@ -754,11 +755,11 @@ class machine_rv32i : public machine {
         };
 
         if (constant.has_value()) {
-            shift_by_constant(site.indent, operation, dst, loaded, shift_count);
+            shift_by_constant(site.indent, operation, loaded, shift_count);
             return;
         }
 
-        shift_by_register(site, operation, dst, count, loaded, check);
+        shift_by_register(site, operation, loaded, count, check);
     }
 
     // up to 'immediates_threshold_bytes_' as immediates, larger ones are copied
@@ -817,8 +818,8 @@ class machine_rv32i : public machine {
             // note: a checked negation is not of the minimum, the negated
             //       value of an extended register is extended
 
-            store_operation_result(site.indent, dst, loaded.address,
-                                   loaded.value, not check.enabled);
+            store_operation_result(site.indent, loaded.place, loaded.value,
+                                   not check.enabled);
 
             return;
         }
@@ -828,8 +829,7 @@ class machine_rv32i : public machine {
 
         // note: the complement of a sign extended register is sign extended
 
-        store_operation_result(site.indent, dst, loaded.address, loaded.value,
-                               false);
+        store_operation_result(site.indent, loaded.place, loaded.value, false);
     }
 
     // the binary image is written together with the assembly source
@@ -1044,12 +1044,9 @@ class machine_rv32i : public machine {
         if (bits and not check.enabled) {
             const size_t width_bits{product.type_ref().size_bits()};
 
-            const constant_factor factor_info{
-                classify_factor(*bits, width_bits),
-            };
-
             multiply_by_shifts_and_adds(
-                site, product, static_cast<uint32_t>(factor_info.multiplier));
+                site, product,
+                static_cast<uint32_t>(truncated_bits(*bits, width_bits)));
 
             return;
         }
@@ -1454,7 +1451,7 @@ class machine_rv32i : public machine {
         };
 
         store_operation_result(
-            site.indent, dst, loaded.address, loaded.value,
+            site.indent, loaded.place, loaded.value,
             not check.enabled and
                 (needs_normalize(instruction) or wider_source));
     }
@@ -2700,20 +2697,20 @@ class machine_rv32i : public machine {
 
         if (dst.is_register()) {
             return {
-                .address{},
+                .place{dst},
                 .value{dst},
             };
         }
 
         // lowering before allocating keeps the scratch register order
-        const operand address{lower_address(site, dst)};
+        const operand place{lower_address(site, dst)};
 
         const operand value{alloc_word_register(site)};
 
-        copy_value(site, value, address);
+        copy_value(site, value, place);
 
         return {
-            .address{address},
+            .place{place},
             .value{value},
         };
     }
@@ -2899,8 +2896,7 @@ class machine_rv32i : public machine {
 
         emit_shift_add_sequence(site, loaded, sequence);
 
-        store_operation_result(site.indent, product, loaded.address,
-                               loaded.value, true);
+        store_operation_result(site.indent, loaded.place, loaded.value, true);
     }
 
     // a register holding the result after the saved registers are restored
@@ -2941,13 +2937,13 @@ class machine_rv32i : public machine {
     // one pair; the result needs no extension after it
     auto shift_by_constant(const size_t indent,
                            const arithmetic_operator operation,
-                           const operand& dst, const loaded_destination& loaded,
+                           const loaded_destination& loaded,
                            const uint32_t shift_count) -> void {
 
-        const size_t bits{dst.type_ref().size_bits()};
+        const size_t bits{loaded.place.type_ref().size_bits()};
         const bool is_left{operation == arithmetic_operator::shift_left};
 
-        if (is_left and bits < register_bits_ and dst.is_register()) {
+        if (is_left and bits < register_bits_ and loaded.place.is_register()) {
             assembler_.slli(indent, loaded.value.register_name(),
                             loaded.value.register_name(),
                             register_bits_ - bits + shift_count);
@@ -2964,8 +2960,7 @@ class machine_rv32i : public machine {
                                     loaded.value.register_name(), shift_count);
         }
 
-        store_operation_result(indent, dst, loaded.address, loaded.value,
-                               false);
+        store_operation_result(indent, loaded.place, loaded.value, false);
     }
 
     // 'sll' can set bits above a narrow width, which a store drops and
@@ -2973,16 +2968,16 @@ class machine_rv32i : public machine {
     // value extended
     auto shift_by_register(const emit_site site,
                            const arithmetic_operator operation,
-                           const operand& dst, const operand& count,
                            const loaded_destination& loaded,
-                           const runtime_check& check) -> void {
+                           const operand& count, const runtime_check& check)
+        -> void {
 
         const operand amount{
             source_register(site, count),
         };
 
         if (check.enabled) {
-            check_shift_count(site, amount, dst.type_ref());
+            check_shift_count(site, amount, loaded.place.type_ref());
         }
 
         const bool is_left{operation == arithmetic_operator::shift_left};
@@ -2992,7 +2987,7 @@ class machine_rv32i : public machine {
                                loaded.value.register_name(),
                                amount.register_name());
 
-        store_operation_result(site.indent, dst, loaded.address, loaded.value,
+        store_operation_result(site.indent, loaded.place, loaded.value,
                                is_left);
     }
 
@@ -3057,12 +3052,12 @@ class machine_rv32i : public machine {
     auto store_constant_result(const emit_site site, const operand& dst,
                                const int32_t constant) -> void {
 
-        const operand address{
-            dst.is_memory() ? lower_address(site, dst) : operand{},
+        const operand place{
+            dst.is_memory() ? lower_address(site, dst) : dst,
         };
 
         if (dst.is_memory() and constant == 0) {
-            store_operation_result(site.indent, dst, address,
+            store_operation_result(site.indent, place,
                                    operand::reg("zero", default_type()), false);
 
             return;
@@ -3071,7 +3066,7 @@ class machine_rv32i : public machine {
         const operand value{working_register(site, dst)};
 
         assembler_.li(site.indent, value.register_name(), constant);
-        store_operation_result(site.indent, dst, address, value, false);
+        store_operation_result(site.indent, place, value, false);
     }
 
     // 'bytes' in the widest aligned parts like the unrolled 'copy_block', a
@@ -3129,19 +3124,19 @@ class machine_rv32i : public machine {
                  value.register_name(), lowered);
     }
 
-    // a memory 'dst' receives the low bits, a narrow register is extended
+    // a memory 'place' receives the low bits, a narrow register is extended
     // when 'normalize' says the operation may have set bits outside its width
-    auto store_operation_result(const size_t indent, const operand& dst,
-                                const operand& address, const operand& value,
-                                const bool normalize) -> void {
+    auto store_operation_result(const size_t indent, const operand& place,
+                                const operand& value, const bool normalize)
+        -> void {
 
-        const size_t width{dst.type_ref().size_bytes()};
+        const size_t width{place.type_ref().size_bytes()};
 
-        if (dst.is_memory()) {
+        if (place.is_memory()) {
             store_at(indent, access_width_of(width).store,
-                     value.register_name(), address);
+                     value.register_name(), place);
         } else if (width < word_size_bytes_ and normalize) {
-            extend_register(indent, dst);
+            extend_register(indent, place);
         }
     }
 

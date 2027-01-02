@@ -7815,7 +7815,7 @@ if [[ $MACHINE != rv32i-qemu ]]; then SRC=2685 && EXP=16 && SDCARD=1M RUN; fi
 # memory
 SRC=2686 && EXP=53 && RUN
 
-# a product by the minimum of its width is a shift
+# a product by the minimum of its width is a shift, by minus one a negation
 SRC=2687 && EXP=0 && RUN
 SRC=2687 && LISTING folds
 

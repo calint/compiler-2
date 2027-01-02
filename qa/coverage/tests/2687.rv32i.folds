@@ -1,8 +1,12 @@
-=== 7:     a = a * -128 # folds
+=== 8:     a = a * -128 # folds
     lb t0, -2032(s0)
     slli t0, t0, 7
     sb t0, -2032(s0)
-=== 8:     b = b * -32768 # folds
+=== 9:     b = b * -32768 # folds
     lh t0, -2030(s0)
     slli t0, t0, 15
     sh t0, -2030(s0)
+=== 10:     c = c * -1 # folds
+    lh t0, -2028(s0)
+    sub t0, zero, t0
+    sh t0, -2028(s0)
