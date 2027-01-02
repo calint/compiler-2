@@ -26,8 +26,8 @@
 #
 # scenarios: arith (i8 .. i64), widen (mixed widths), arrays (nested arrays and
 # records), calls (recursion and array parameters), deep (unbounded recursion),
-# indexes, shifts, params, contexts and narrowing, each described above its
-# class
+# indexes, shifts, params, contexts, narrowing and wraps, each described above
+# its class
 #
 # usage: [FUZZ_CHECKS=noub,-overflow] fuzz-ub.py [count] [seed] [scenario]
 #        fuzz-ub.py --subsets [count] [seed] [scenario]
@@ -723,6 +723,10 @@ class Deep:
                 f"func main() {{\n    exit(rec(0) & 127)\n}}\n")
 
     def evaluate(self):
+        # note: a large frame fills the variables, 64 KiB, before the calls
+        #       fill the stack, which is as large or larger
+        if self.pad >= 256:
+            fail("frame")
         # the operating system may stop it before either check
         fail("frame", "stack")
 
@@ -1301,7 +1305,56 @@ class Narrowing:
         return v & 127
 
 
-SCENARIOS = [Arith, Widen, Arrays, Calls, Deep, Indexes, Shifts, Params, Contexts, Narrowing]
+# wraps: the result of an operation that can overflow is read before it is
+# stored, as a side of a comparison, a dividend or a shifted value: a store
+# drops the bits above the width of the type, a register may keep them where
+# the overflow is not checked; also constants that the compiler may merge
+
+class Wraps:
+    name = "wraps"
+
+    def __init__(self, rnd):
+        self.t = rnd.choice(["i8", "i16", "i32"])
+        self.targets = targets_of([self.t])
+        self.values = {n: interesting(rnd, self.t) for n in "abc"}
+        self.values["n"] = rnd.randint(0, BITS[self.t] - 1)
+        # (operation, use, compared variable), each sets a bit of the exit code
+        self.statements = [
+            (rnd.choice(["a + b", "a - b", "a * b", "-a", "a << n",
+                         "a + 9 - 9"]),
+             rnd.choice(["", " / 3", " % 7", " >> 1", " / 64 / 3"]),
+             rnd.choice("abc"))
+            for _ in range(6)]
+
+    def source(self):
+        out = ["func main() {"]
+        for n, v in self.values.items():
+            out.append(f"    var {n} = {literal(self.t, v)}")
+        out.append("    var bits = 0")
+        for k, (operation, use, other) in enumerate(self.statements):
+            value = f"{fl.group(operation)}{use}" if use else operation
+            out.append(f"    if {value} > {other} {{ bits = bits | {1 << k} }}")
+        out.append("    exit(bits)")
+        out.append("}")
+        return "\n".join(out) + "\n"
+
+    def evaluate(self):
+        t, env = self.t, self.values
+        bits = 0
+        for k, (operation, use, other) in enumerate(self.statements):
+            first, *rest = (operation + use).split()
+            value = (overflowing(t, -env["a"]) if first == "-a"
+                     else env[first])
+            for op, operand in zip(rest[::2], rest[1::2]):
+                value = apply(t, op, value,
+                              env[operand] if operand in env else int(operand))
+            if value > env[other]:
+                bits |= 1 << k
+        return bits
+
+
+SCENARIOS = [Arith, Widen, Arrays, Calls, Deep, Indexes, Shifts, Params,
+             Contexts, Narrowing, Wraps]
 
 
 # what the program did on 'target', built and run by 'fuzzlib': ("exit",

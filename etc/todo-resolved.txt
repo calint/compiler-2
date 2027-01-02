@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 742 (2027-01-02, bug hunt: the new mode 'fuzz-ub.py
+    --subsets' and 'check-widths.py', programs with a part of the checks;
+    design: expression nodes, the three 'ub_*' headers, 'bulk_operands' and
+    the register report; newcomer walk of the rewritten manual and of
+    'SKILLS.md', a day planner on x86_64 and rv32i, the control-flow headers)
+    => design: 'assignment_flow' stored a path that does not reach a point
+       twice, as a flag and as "every byte set"; it has no coverage now
+       ('std::optional') and one rule, 'join', for the paths of an 'if' and
+       the jumps to a loop end; 'expr_any::single_value' is the variant, not a
+       struct around it; a statement node cannot be copied; no listing
+       changes, four faults seeded into the joins are found by the tests
+    => walk: 2000 runs of the planner equal to a python twin; 'SKILLS.md' says
+       which panics have no place, nine references to sections of the manual
+       that moved, 'check-doc-examples.py' compiles 'SKILLS.md' too
+    => bug hunt: no defect in the compiler; 37000 runs of 2850 generated
+       programs equal to a model; of 12 seeded faults 'fuzz-ub.py --subsets'
+       missed 6, a scenario 'wraps' reads a result before it is stored and
+       'deep' expects the frame panic; 'check-widths.py' sees an index and
+       nested calls
+    round not clean (clean count 0)
 [x] easy: (round 434, design of the two widths of a type) need
     approval: a new file 'qa/lint/check-widths.py' that rejects a
     comparison of two 'size_bytes()' calls outside 'machine*.hpp' and

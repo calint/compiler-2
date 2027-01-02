@@ -1471,7 +1471,7 @@ outside 'src' included:
       and 'assembler_x86_64', with a 'target_description'
    2. 'main.cpp': the include, its row in 'target_names' and its line in
       'usage_format' (also the lines of the options it reads)
-   3. docs: 8.4, the targets in 'etc/readme/README.1.md'
+   3. docs: 8.4, the targets in 'etc/readme/README.1.md' and in 'SKILLS.md'
    4. outside: 'run.sh' (and a run script for a device),
       'qa/coverage/test-coverage.sh', 'qa/coverage/test-all.sh',
       'qa/coverage/test-cli.sh', 'qa/coverage/compare-listings.sh',
@@ -1492,7 +1492,8 @@ outside 'src' included:
    4. tests in 'qa/coverage/cases.sh'
    5. docs: 1.6.1 (its comments), 8.1, 8.2, the checks and exit codes in
       'etc/readme/README.1.md' (a program per panic in 'PROBES' of
-      'qa/lint/check-doc-examples.py'), the checks in 'etc/tutorial.baz'
+      'qa/lint/check-doc-examples.py'), the checks in 'etc/tutorial.baz', the
+      panics and exit codes in 'SKILLS.md'
    6. outside: 'qa/fuzz/fuzzlib.py' (the exit codes),
       'qa/fuzz/fuzz-options.py', 'qa/fuzz/fuzz-combos.py',
       'qa/coverage/test-cli.sh' (each check must change the code of its

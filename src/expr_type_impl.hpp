@@ -36,7 +36,7 @@
 inline auto expr_any::parse_instance(parse_toc& tc, tokenizer& tz,
                                      const type& tp,
                                      const literal_typing typing)
-    -> expr_variant {
+    -> single_value {
 
     // e.g. "an instance of 'point'" in the messages below
     const std::string instance_text{
@@ -103,7 +103,7 @@ inline auto expr_any::parse_instance(parse_toc& tc, tokenizer& tz,
 // 'o.pos = point.at(1, 2)'
 inline auto expr_any::parse_instance_source(parse_toc& tc, tokenizer& tz,
                                             const token& tk, const term_kind tm,
-                                            const type& tp) -> expr_variant {
+                                            const type& tp) -> single_value {
 
     // a built-in is not a function, its value is a scalar of a built-in type
     if (is_builtin_term(tm)) {

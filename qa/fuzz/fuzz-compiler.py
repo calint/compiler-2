@@ -417,7 +417,7 @@ def compare_rv32i(run, target, outcomes, findings, stats):
     # shift count or a quotient 'MIN / -1' that fits 64 bits panics on rv32i
     # only, x86_64 goes on and may panic later on another check; a left
     # shift keeps on x86_64 the bits rv32i shifts out, e.g. '1 << 31' is
-    # negative on rv32i only (README 8 item 1)
+    # negative on rv32i only (README 8.4 item 1)
     width = rv.kind == "panic" and x86.code != rv.code and \
         rv.code in (fl.PANIC_CODE["overflow"], fl.PANIC_CODE["shift"],
                     fl.PANIC_CODE["division"])
@@ -435,7 +435,7 @@ def compare_rv32i(run, target, outcomes, findings, stats):
 def report_signals(run, outcomes, findings):
     # a program built with 'noub' ends without a crash signal on x86_64 and
     # rv32i, but for a recursion too deep for the stack the operating system
-    # gives there, which the stack check of rv32i-fpga stops (README 8 item
+    # gives there, which the stack check of rv32i-fpga stops (README 8.4 item
     # 4); 'outcomes' maps a target to its outcome, None when not run
     if not run.noub:
         return

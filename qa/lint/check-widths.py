@@ -27,8 +27,12 @@ SKIPPED = re.compile(
     r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|(?<!\w)\'(?:\\.|[^\'\\\n])+\'',
     re.S)
 
+# the '(b.size())' of 'at(b.size())' or the '[i]' of 'a[i]', with one level of
+# calls inside
+ARGUMENTS = r'(?:\((?:[^()]|\([^()]*\))*\)|\[[^][]*\])'
+
 # e.g. 'dst.type_ref().size_bytes()'
-CALL = r'(?:\w+(?:\([^()]*\))?\s*(?:\.|->)\s*)+size_bytes\(\)'
+CALL = rf'(?:\w+{ARGUMENTS}?\s*(?:\.|->)\s*)+size_bytes\(\)'
 
 # e.g. 'const size_t type_size_bytes{get_type().size_bytes()};'
 LOCAL = re.compile(r'\bsize_t\s+(\w+)\{\s*' + CALL + r'\s*\}')

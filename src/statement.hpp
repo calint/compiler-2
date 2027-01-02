@@ -213,9 +213,9 @@ class statement {
   public:
     explicit statement(const token& tk) : token_{tk} {}
 
-    statement(const statement&) = default;
+    statement(const statement&) = delete;
     statement(statement&&) = default;
-    auto operator=(const statement&) -> statement& = default;
+    auto operator=(const statement&) -> statement& = delete;
     auto operator=(statement&&) -> statement& = default;
 
     virtual ~statement() = default;

@@ -1107,7 +1107,7 @@ class Model:
 
 
 def limit_of_registers(text):
-    # a register that an operation fixes is a limit too (chapter 8 item 3)
+    # a register that an operation fixes is a limit too (README 8.4 item 3)
     return fl.out_of_registers(text) or "is always used by the operation" \
         in text or "does not fit in the variable storage" in text
 

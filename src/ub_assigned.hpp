@@ -107,23 +107,6 @@ class assigned_bytes final {
             .size_bytes{size_bytes_},
         });
     }
-
-    [[nodiscard]] auto size_bytes() const -> size_t { return size_bytes_; }
-
-    //
-    // statics
-    //
-
-    [[nodiscard]] static auto full(const size_t size_bytes) -> assigned_bytes {
-        assigned_bytes coverage{size_bytes};
-
-        coverage.add({
-            .offset{},
-            .size_bytes{size_bytes},
-        });
-
-        return coverage;
-    }
 };
 
 // definite-assignment walk of the result through a function body, which also
@@ -131,97 +114,74 @@ class assigned_bytes final {
 // no bytes to assign. the statements report what they do ('assign',
 // 'end_path', 'record_break'), a path that names the result writes or reads
 // its bytes ('stmt_identifier::record_assignment', 'assert_set_before_read'),
-// and the rules that join paths are here: 'trace_loop' joins the jumps to the
-// end of a loop, 'path_merge' joins the paths of an 'if'
+// and the rule that joins paths is here ('join'): 'trace_loop' joins the jumps
+// to the end of a loop, 'path_merge' the paths of an 'if'
 class assignment_flow final {
     // the name of the result as declared, e.g. 'res', reported when a 'return'
     // may leave it unset
     token src_loc_tk_;
 
-    // bytes assigned on every path reaching the current statement
-    assigned_bytes assigned_;
+    // bytes assigned on every path that reaches a point, none when no path
+    // does
+    using coverage = std::optional<assigned_bytes>;
 
-    // bytes assigned at every jump to the end of the innermost loop, none
-    // before the first
-    std::optional<assigned_bytes> at_loop_end_;
+    // at the current statement
+    coverage assigned_;
 
-    bool is_reachable_{true};
+    // at the end of the innermost loop, by the jumps to it so far
+    coverage at_loop_end_;
 
   public:
-    // every path of an 'if' starts at the 'if', after it only what every path
-    // that reaches its end assigned remains, and its end is reached when one
-    // path reaches it; the flow continues from the merge when it ends
+    // every path of an 'if' starts at the 'if', its end joins the paths that
+    // reach it; the flow continues from the merge when it ends
     class path_merge final {
         assignment_flow& flow_;
-        assigned_bytes entry_;
-        assigned_bytes merged_;
-        bool is_reachable_{};
+        coverage entry_;
+        coverage merged_;
 
       public:
         explicit path_merge(assignment_flow& flow)
-            : flow_{flow}, entry_{flow.assigned_},
-              merged_{assigned_bytes::full(flow.assigned_.size_bytes())} {}
+            : flow_{flow}, entry_{flow.assigned_} {
+
+            // note: a block traces only a reached statement
+            assert(entry_);
+        }
 
         path_merge(const path_merge&) = delete;
         path_merge(path_merge&&) = delete;
         auto operator=(const path_merge&) -> path_merge& = delete;
         auto operator=(path_merge&&) -> path_merge& = delete;
 
-        ~path_merge() {
-            flow_.assigned_ = std::move(merged_);
-            flow_.is_reachable_ = is_reachable_;
-        }
+        ~path_merge() { flow_.assigned_ = std::move(merged_); }
 
         // 'path' has 'trace_assignment(assignment_flow&)'
         auto trace(const auto& path) -> void {
-            begin_path();
+            flow_.assigned_ = entry_;
             path.trace_assignment(flow_);
-            join_path();
+            join(merged_, flow_.assigned_);
         }
 
         // a path without statements, e.g. that of an 'if' without 'else'
-        auto trace_empty() -> void {
-            begin_path();
-            join_path();
-        }
+        auto trace_empty() -> void { join(merged_, entry_); }
 
         // a path that never runs, e.g. a branch false at the parse, is still
         // checked as if it ran from the 'if', as in the compile
         // ('compile_toc::check_skipped'); it leaves the merge and the jumps to
         // the loop end as they were
         auto trace_skipped(const auto& path) -> void {
-            const std::optional<assigned_bytes> saved_at_loop_end{
-                flow_.at_loop_end_,
-            };
+            const coverage saved_at_loop_end{flow_.at_loop_end_};
 
-            begin_path();
+            flow_.assigned_ = entry_;
             path.trace_assignment(flow_);
             flow_.at_loop_end_ = saved_at_loop_end;
-        }
-
-      private:
-        // every path starts at the 'if', which is reached: a statement that is
-        // not is rejected ('stmt_block::trace_assignment'); the conditions
-        // before a path assign nothing, so it starts with what the 'if' has
-        auto begin_path() -> void {
-            flow_.assigned_ = entry_;
-            flow_.is_reachable_ = true;
-        }
-
-        // the path that ran ends here, like 'compile_toc::path_merge'
-        // note: an unreached path has every byte set ('end_path')
-        auto join_path() -> void {
-            merged_.intersect(flow_.assigned_);
-            is_reachable_ = is_reachable_ or flow_.is_reachable_;
         }
     };
 
     assignment_flow(const token& src_loc_tk, const size_t size_bytes)
-        : src_loc_tk_{src_loc_tk}, assigned_{size_bytes} {}
+        : src_loc_tk_{src_loc_tk}, assigned_{assigned_bytes{size_bytes}} {}
 
-    // note: an unreached end has every byte set ('end_path')
     auto assert_set_at_return() const -> void {
-        if (assigned_.is_full()) {
+        if (not assigned_ or assigned_->is_full()) {
             return;
         }
 
@@ -232,19 +192,26 @@ class assignment_flow final {
     }
 
     // the result is assigned these bytes
-    auto assign(const byte_range bytes) -> void { assigned_.add(bytes); }
+    auto assign(const byte_range bytes) -> void {
+        // note: a block traces only a reached statement
+        assert(assigned_);
 
-    // a path that never reaches the next statement cannot narrow a merge
-    auto end_path() -> void {
-        assigned_ = assigned_bytes::full(assigned_.size_bytes());
-        is_reachable_ = false;
+        assigned_->add(bytes);
     }
 
-    [[nodiscard]] auto is_reachable() const -> bool { return is_reachable_; }
+    // the path never reaches the next statement
+    auto end_path() -> void { assigned_.reset(); }
+
+    [[nodiscard]] auto is_reachable() const -> bool {
+        return assigned_.has_value();
+    }
 
     // the result has these bytes assigned on every path reaching here
     [[nodiscard]] auto is_set(const byte_range bytes) const -> bool {
-        return assigned_.covers(bytes);
+        // note: a block traces only a reached statement
+        assert(assigned_);
+
+        return assigned_->covers(bytes);
     }
 
     // a 'break' leaves the innermost loop, whose end is then reached, and the
@@ -258,14 +225,9 @@ class assignment_flow final {
     // e.g. the skip of a 'foo' body that runs zero times
     auto record_jump_to_loop_end() -> void {
         // note: a block traces only a reached statement
-        assert(is_reachable_);
+        assert(assigned_);
 
-        // the first jump sets the coverage, later ones narrow it
-        if (not at_loop_end_) {
-            at_loop_end_ = assigned_;
-        } else {
-            at_loop_end_->intersect(assigned_);
-        }
+        join(at_loop_end_, assigned_);
     }
 
     // the end of the loop that 'body' traces is reached only at its jumps to
@@ -274,21 +236,30 @@ class assignment_flow final {
     auto trace_loop(const std::function_ref<void()> body) -> void {
         // every iteration starts with at least the coverage at the loop, the
         // jumps of the body are its own
-        std::optional<assigned_bytes> outer_at_loop_end{
-            std::exchange(at_loop_end_, std::nullopt),
-        };
+        coverage outer_at_loop_end{std::exchange(at_loop_end_, std::nullopt)};
 
         body();
 
-        const std::optional<assigned_bytes> body_at_loop_end{
-            std::exchange(at_loop_end_, std::move(outer_at_loop_end)),
-        };
+        assigned_ = std::exchange(at_loop_end_, std::move(outer_at_loop_end));
+    }
 
-        end_path();
+  private:
+    //
+    // statics
+    //
 
-        if (body_at_loop_end) {
-            assigned_ = *body_at_loop_end;
-            is_reachable_ = true;
+    // 'path' reaches the point of 'joined' too, where only what both assigned
+    // remains; a path that does not reach it changes nothing
+    static auto join(coverage& joined, const coverage& path) -> void {
+        if (not path) {
+            return;
         }
+
+        if (not joined) {
+            joined = path;
+            return;
+        }
+
+        joined->intersect(*path);
     }
 };

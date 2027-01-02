@@ -108,7 +108,10 @@ class stmt_array_size final : public statement {
 // part: an array literal for each element listed, an instance literal
 // ('expr_type') for each field listed
 class expr_any final : public statement {
-    using expr_variant = std::variant<expr_arith, expr_bool, expr_type,
+    // a number, a condition or an instance: a literal, a copy or the result
+    // of a call; where the destination is an array, the array copied whole
+    // as bytes, e.g. the 'a' of 'var b = a'
+    using single_value = std::variant<expr_arith, expr_bool, expr_type,
                                       expr_path, expr_call_result>;
 
     // e.g. 'i8[3]' of 'i8[3]{1, 2}' or '[3]' at the default type, empty for
@@ -122,13 +125,6 @@ class expr_any final : public statement {
             token::source_to(os, element_type_tk);
             size.source_to(os);
         }
-    };
-
-    // a number, a condition or an instance: a literal, a copy or the result
-    // of a call; where the destination is an array, the array copied whole
-    // as bytes, e.g. the 'a' of 'var b = a'
-    struct single_value {
-        expr_variant value;
     };
 
     // e.g. '"hi"', which fills the start of an 'i8' array
@@ -185,9 +181,7 @@ class expr_any final : public statement {
     // built-in
     explicit expr_any(stmt_identifier path)
         : statement{path.tok().start_position()},
-          form_{single_value{
-              .value{expr_path{std::move(path)}},
-          }} {
+          form_{single_value{expr_path{std::move(path)}}} {
 
         set_type(single().get_type());
     }
@@ -590,9 +584,7 @@ class expr_any final : public statement {
             // 'expr_path' copies the whole array as bytes, 'expr_arith' would
             // read a single scalar
             // e.g. 'var b = a' copies the array 'a'
-            return single_value{
-                .value{expr_path::parse_whole_array(tc, tz, tp)},
-            };
+            return single_value{expr_path::parse_whole_array(tc, tz, tp)};
         }
 
         // e.g. the '{1, 2, 3}' of 'var a = i8[]{1, 2, 3}', or none of 'var a =
@@ -690,9 +682,7 @@ class expr_any final : public statement {
 
         // the basic case, e.g. 'x + 1' or 'point{1, 2}'
         if (not dst_shape_.is_array()) {
-            return single_value{
-                .value{parse_variant(tc, tz, tp, typing)},
-            };
+            return parse_single_value(tc, tz, tp, typing);
         }
 
         return parse_array_form(tc, tz, tp, typing);
@@ -834,8 +824,8 @@ class expr_any final : public statement {
     }
 
     // the value of a single value or the source of the copy of an array
-    [[nodiscard]] auto value_variant() const -> const expr_variant& {
-        return std::get<single_value>(form_).value;
+    [[nodiscard]] auto value_variant() const -> const single_value& {
+        return std::get<single_value>(form_);
     }
 
     //
@@ -1112,7 +1102,7 @@ class expr_any final : public statement {
     // takes the type of the destination
     [[nodiscard]] static auto parse_condition(parse_toc& tc, tokenizer& tz,
                                               const type* const result_type)
-        -> expr_variant {
+        -> single_value {
 
         expr_bool value{tc, tz, result_type};
 
@@ -1135,19 +1125,64 @@ class expr_any final : public statement {
     [[nodiscard]] static auto parse_instance(parse_toc& tc, tokenizer& tz,
                                              const type& tp,
                                              const literal_typing typing)
-        -> expr_variant;
+        -> single_value;
 
     // the copy or the call at 'tk', a term of kind 'tm' that is no literal
     [[nodiscard]] static auto
     parse_instance_source(parse_toc& tc, tokenizer& tz, const token& tk,
-                          const term_kind tm, const type& tp) -> expr_variant;
+                          const term_kind tm, const type& tp) -> single_value;
+
+    // the value of a single value at the type 'tp': an instance, a zero value,
+    // a number, or a condition where 'tp' is a 'bool'
+    [[nodiscard]] static auto parse_single_value(parse_toc& tc, tokenizer& tz,
+                                                 const type& tp,
+                                                 const literal_typing typing)
+        -> single_value {
+
+        // an instance value, e.g. 'point{1, 2}' or 'p'
+        if (not tp.is_builtin()) {
+            return parse_instance(tc, tz, tp, typing);
+        }
+
+        if (const std::optional<token> open_brace_tk{
+                tz.accept_char_token('{'),
+            }) {
+
+            return parse_zero_braces(tz, tp, *open_brace_tk);
+        }
+
+        const token tk{tz.next_token()};
+        const term_kind tm{classify_term(tc, tk, tz)};
+
+        if (is_bare_builtin_type(tm, tz)) {
+            return parse_type_as_zero(tc, tz, tp, typing, tk);
+        }
+
+        assert_not_aggregate(tc, tz, tp, tk, tm);
+
+        if (not tp.is_bool()) {
+            tz.put_back_token(tk);
+            return parse_arith_value(tc, tz, tp);
+        }
+
+        // a generic call that is the whole value takes the type of the
+        // destination for its result, e.g. 'b = make()', as in a number and
+        // an instance
+        const type* const result_type{
+            is_whole_generic_call(tc, tk, tm, tz) ? &tp : nullptr,
+        };
+
+        tz.put_back_token(tk);
+
+        return parse_condition(tc, tz, result_type);
+    }
 
     // e.g. 'var x = i8' is 'var x = i8(0)' and 'var b = bool' is
     // 'var b = false'
     [[nodiscard]] static auto
     parse_type_as_zero(parse_toc& tc, tokenizer& tz, const type& tp,
                        const literal_typing typing, const token& tk)
-        -> expr_variant {
+        -> single_value {
 
         // e.g. the 'i8' of 'f(i8)' for a 'mut i64' parameter, reported by
         // its type like any other value
@@ -1192,55 +1227,10 @@ class expr_any final : public statement {
         };
     }
 
-    // the value of a single value at the type 'tp': an instance, a zero value,
-    // a number, or a condition where 'tp' is a 'bool'
-    [[nodiscard]] static auto parse_variant(parse_toc& tc, tokenizer& tz,
-                                            const type& tp,
-                                            const literal_typing typing)
-        -> expr_variant {
-
-        // an instance value, e.g. 'point{1, 2}' or 'p'
-        if (not tp.is_builtin()) {
-            return parse_instance(tc, tz, tp, typing);
-        }
-
-        if (const std::optional<token> open_brace_tk{
-                tz.accept_char_token('{'),
-            }) {
-
-            return parse_zero_braces(tz, tp, *open_brace_tk);
-        }
-
-        const token tk{tz.next_token()};
-        const term_kind tm{classify_term(tc, tk, tz)};
-
-        if (is_bare_builtin_type(tm, tz)) {
-            return parse_type_as_zero(tc, tz, tp, typing, tk);
-        }
-
-        assert_not_aggregate(tc, tz, tp, tk, tm);
-
-        if (not tp.is_bool()) {
-            tz.put_back_token(tk);
-            return parse_arith_value(tc, tz, tp);
-        }
-
-        // a generic call that is the whole value takes the type of the
-        // destination for its result, e.g. 'b = make()', as in a number and
-        // an instance
-        const type* const result_type{
-            is_whole_generic_call(tc, tk, tm, tz) ? &tp : nullptr,
-        };
-
-        tz.put_back_token(tk);
-
-        return parse_condition(tc, tz, result_type);
-    }
-
     // e.g. 'n = {}' is 'n = 0' and 'b = {}' is 'b = false'
     [[nodiscard]] static auto parse_zero_braces(tokenizer& tz, const type& tp,
                                                 const token& open_brace_tk)
-        -> expr_variant {
+        -> single_value {
 
         const token close_brace_tk{
             tz.expect_char_token(

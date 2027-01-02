@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # checks the examples of the documentation with the built '../../baz':
-# 1. the fenced blocks of 'etc/readme/README.*.md' and 'etc/docs/README.md':
-#    a block is baz when its first line starts with 'type', 'func', 'dat',
-#    'var', 'let' or 'include'; the column of notes right of the code (after
-#    three spaces) is cut; a body written '{ ... }' takes the declaration of
-#    that name from an earlier block of the same chapter ('## '), a name the
-#    block uses but does not declare likewise; a block without a declaration
-#    at the left margin is a statement list, wrapped in 'func main() { ... }'
-#    when it declares every name it uses (else skipped); a block of
-#    declarations gets an empty 'main' when it has none; a block with a note
-#    '=> "MESSAGE"' or 'rejected: "MESSAGE"' is split at its blank lines,
-#    each such part compiled with the parts that have no note and the message
-#    expected; a block followed by error output ('FILE:L:C: MESSAGE') expects
-#    those messages and columns; other blocks are expected to compile
+# 1. the fenced blocks of 'etc/readme/README.*.md', 'etc/docs/README.md' and
+#    'SKILLS.md': a block is baz when its first line starts with 'type',
+#    'func', 'dat', 'var', 'let' or 'include'; the column of notes right of the
+#    code (after three spaces) is cut; a body written '{ ... }' takes the
+#    declaration of that name from an earlier block of the same chapter ('##
+#    '), a name the block uses but does not declare likewise; a block without a
+#    declaration at the left margin is a statement list, wrapped in 'func
+#    main() { ... }' when it declares every name it uses (else skipped); a
+#    block of declarations gets an empty 'main' when it has none; a block with
+#    a note '=> "MESSAGE"' or 'rejected: "MESSAGE"' is split at its blank
+#    lines, each such part compiled with the parts that have no note and the
+#    message expected; a block followed by error output ('FILE:L:C: MESSAGE')
+#    expects those messages and columns; other blocks are expected to compile
 # 2. the quoted code of the prose marked "'CODE' is rejected [on TARGET]",
 #    "'CODE' is accepted" or "'CODE' gives "MESSAGE"", wrapped as a statement
 #    list, when it is a statement and every name it uses is a keyword, a
@@ -41,10 +41,10 @@ import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 BAZ = os.path.join(ROOT, 'baz')
-DOCS = [os.path.join(ROOT, 'etc', 'readme', f'README.{n}.md') for n in range(1, 7)] + [
-    os.path.join(ROOT, 'etc', 'docs', 'README.md'),
-]
-README_FIRST = DOCS[0]
+README_PARTS = [os.path.join(ROOT, 'etc', 'readme', f'README.{n}.md') for n in range(1, 7)]
+README_FIRST = README_PARTS[0]
+MANUAL = os.path.join(ROOT, 'etc', 'docs', 'README.md')
+SKILLS = os.path.join(ROOT, 'SKILLS.md')
 TUTORIAL = os.path.join(ROOT, 'etc', 'tutorial.baz')
 PROG = os.path.join(ROOT, 'prog.baz')
 
@@ -385,7 +385,7 @@ def paragraphs(code_lines, notes):
 
 
 def check_doc_blocks(report):
-    for paths in (DOCS[:-1], DOCS[-1:]):
+    for paths in (README_PARTS, [MANUAL], [SKILLS]):
         context = {}
         last_section = None
         for place, lines, section in fenced_blocks(document_lines(paths)):
@@ -416,13 +416,13 @@ STATEMENT = re.compile(r'(?:var|let) \w+ = |[\w.\[\]]+ = |\w+\(.*\)$')
 
 
 def check_inline(report):
-    for path in DOCS:
+    for path in (*README_PARTS, MANUAL, SKILLS):
         with open(path, encoding='utf-8') as f:
             text = f.read()
         # the fenced blocks are checked on their own
         text = re.sub(r'```.*?```', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
-        if path != DOCS[-1]:
-            # the README quotes code with backticks
+        if path != MANUAL:
+            # the other documents quote code with backticks
             text = text.replace('`', "'")
         offset = 0
         for paragraph in re.split(r'(\n\s*\n)', text):

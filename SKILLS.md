@@ -438,7 +438,8 @@ one scope.
 
 ## 12. When it fails
 
-A failed check prints `panic: NAME at FILE:LINE` and sets the exit code:
+A failed check prints `panic: NAME at FILE:LINE`, without the place for `frame
+overflow`, `stack overflow` and `sd card`, and sets the exit code:
 
 | panic | code | usual cause |
 | --- | --- | --- |

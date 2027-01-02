@@ -1314,7 +1314,7 @@ class Gen:
         # the '%' of an index or a count goes to a 'let' before the statement
         # but in a few: on x86_64 the division holds 'rax' and 'rdx', which
         # the rest of an expression or a 'write' often needs too and runs out
-        # of registers (README chapter 8 item 3)
+        # of registers (README 8.4 item 3)
         if self.hoisted is None or e.const or self.chance(0.05):
             return e
         name = self.name("h")
@@ -2620,13 +2620,13 @@ def folded_constant(text):
 
 
 def limit_of_registers(text):
-    # a register that an operation fixes is a limit too (chapter 8 item 3)
+    # a register that an operation fixes is a limit too (README 8.4 item 3)
     return fl.out_of_registers(text) or "is always used by the operation" \
         in text or "does not fit in the variable storage" in text
 
 
 def frame_limit(got, want):
-    # a noinline recursion whose frames fill '--vars' (chapter 8 item 4),
+    # a noinline recursion whose frames fill '--vars' (README 8.4 item 4),
     # e.g. a copy of a large global in each frame: the output so far matches
     return got[0] == "panic" and got[1] == fl.PANIC_CODE["frame overflow"] \
         and want[2].startswith(got[2])

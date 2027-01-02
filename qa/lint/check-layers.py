@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # checks the include rule of the layer table in 'etc/docs/README.md' section
-# 1.1: a header includes only headers of its own layer or of a lower one;
+# 1.1.1: a header includes only headers of its own layer or of a lower one;
 # also reports a file of 'src/' that the table does not list and a name of
 # the table without a file
 # usage: qa/lint/check-layers.py

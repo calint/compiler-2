@@ -31,7 +31,7 @@
 #   combos-mismatch  a build ends differently from the model
 #   combos-reject    a generated program is rejected; not the registers
 #                    of x86_64 that an instruction fixes or that run out
-#                    (README chapter 8, item 3 of the target)
+#                    (README 8.4 item 3)
 #   combos-generator the model failed, a defect of this script
 #   compiler-crash, compiler-hang, invalid-asm, link-failure, image-mismatch
 #                    see fuzz-compiler.py
@@ -1799,7 +1799,7 @@ def judge(gen, rnd, counts):
                 counts["out-of-registers"] = 1
                 continue
             # the registers an instruction fixes, e.g. 'rdx' of a sector
-            # transfer and of '%' on x86_64 (README chapter 8, item 3)
+            # transfer and of '%' on x86_64 (README 8.4 item 3)
             if got[0] == "compile" and FIXED_REGISTER in got[1]:
                 counts["fixed-register"] = 1
                 continue

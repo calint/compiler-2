@@ -247,8 +247,8 @@ the binary image itself.
     the lines of `roome/qa/roome.in` and compares the output with
     `roome/qa/roome.out`, `roome/qa/test.sh update` rewrites the latter
 * how the compiler works in [`etc/docs/README.md`](etc/docs/README.md), which
-  starts with what a reviewer reads first; the order to read the sources of
-  `src/` is in its chapter 1.1
+  starts with a guide for a maintainer; the order to read the sources of
+  `src/` is in its section 1.1.1
 * todo list of planned fixes and features in [`etc/todo.txt`](etc/todo.txt)
 
 ## Usage
