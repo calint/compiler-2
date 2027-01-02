@@ -592,7 +592,7 @@ public:
 private:
   //
   // instruction decoding
-  //  see: /notes/riscv-docs/rv32i-base-instruction-set.png
+  //  see: the RISC-V unprivileged specification, listing of 'RV32I'
   //
 
   static auto constexpr OPCODE_from(uint32_t const instruction) -> uint32_t {
@@ -621,7 +621,7 @@ private:
 
   //
   // immediates decoding
-  //  see /notes/riscv-docs/riscv-immediate-encodings.png
+  //  see: the same specification, 'Immediate Encoding Variants'
   //
 
   static auto constexpr U_imm20_from(uint32_t const instruction) -> uint32_t {
@@ -691,7 +691,7 @@ private:
 
   //
   // encoding bits
-  //  see: /notes/riscv-docs/rv32i-base-instruction-set.png
+  //  see: the RISC-V unprivileged specification, listing of 'RV32I'
   //
 
   static uint32_t constexpr OPCODE_LUI = 0b01101'11;

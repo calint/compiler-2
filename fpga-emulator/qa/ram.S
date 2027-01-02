@@ -21,10 +21,10 @@ _start:
 	sll x15, x12, x12		# x15 = 1 << 1 == 2
 	slt x16, x12, x15		# x16 = 1 (1 < 2)
 	slt x16, x12, x12		# x16 = 0 (1 < 1)
-	sltu x16, x16, x13		# x16 = 1 (0 < 0xfff_ffe)
+	sltu x16, x16, x13		# x16 = 1 (0 < 0xffff_fffe)
 	xor x17, x16, x13		# x17 = -1 (1 ^ 0xffff_fffe)
 	srl x18, x11, x16		# x18 = 3 >> 1 == 1
-	sra x18, x17, x16		# x18 = 0xffff_fffe >>> 1 == -1
+	sra x18, x17, x16		# x18 = 0xffff_ffff >>> 1 == -1
 	or x19, x16, x11		# x19 = 1 | 3 == 3
 	and x19, x19, x16		# x19 = 3 & 1 == 1
 	lui x20, 0x1			# x20 = 0x0000_1000
@@ -65,7 +65,7 @@ lbl6:
 	ori x24, x24, -1		# x24 = 0xffff_ffff
 	addi x23, x0, 0b1010101
 #	addi x23, x0, 0b0000000
-	sb x23, 0(x24)			#  write to memory mapped I/O ram[0xffff_ffff] = 0b111_1111
+	sb x23, 0(x24)			#  write to memory mapped I/O ram[0xffff_ffff] = 0b101_0101
 
 	# check that register is writting the result of the op instead of the ram
 	lhu x21, 2(x20)			# x21 = ram[0x1000 + 2] == 0xffff
@@ -109,5 +109,5 @@ lbl_bgeu:
 
 .org 0x438
 lbl_auipc:
-	auipc x2, 0xfffff	# 0x0438 + 0xffff_f0000 (-4096) == -3016 = 0xffff_f438
+	auipc x2, 0xfffff	# 0x0438 + 0xffff_f000 (-4096) == -3016 = 0xffff_f438
 	jalr x0, 0(x1)

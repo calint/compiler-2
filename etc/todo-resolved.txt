@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 747 (2027-01-02, bug hunt: conversions into the destination
+    they read, order of evaluation, programs of up to 2600 lines, the command
+    line; design: the bodies of the backends, the assemblers and the built-ins
+    on memory, special cases switched off one at a time; newcomer walk of a
+    beginner who read only 'SKILLS.md' with a heap allocator on x86_64 and
+    rv32i-fpga, each rule of the tutorial, the texts of the emulator)
+    => design: one dead condition removed, 'emit_shift_add_sequence' tested
+       that the lowest digit is not the top one where a negative digit never
+       is the top one; no listing changes; 'rd == rs1' in 'fold_copy' follows
+       from the order of two tests in 'copy_end', kept since it says so; 17
+       other special cases switched off are needed or optimizations
+    => walk: 3750 runs of the allocator equal to a python twin; comments of
+       the emulator and its test named wrong instruction words, registers and
+       values, and pictures that are not in the repository
+    => bug hunt: no defect; 23400 builds equal to a model in three forms of
+       inlining, 5300 command lines; two seeded faults found
+    round not clean (clean count 0), a change of the code counts
 [x] easy: round 746 (2027-01-02, bug hunt: padding after round 745, generic
     types and methods against programs expanded by hand, frames; design: the
     bodies of calls, expressions, type definitions and the driver, special

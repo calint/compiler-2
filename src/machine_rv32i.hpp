@@ -2473,8 +2473,7 @@ class machine_rv32i : public machine {
         // instead, e.g. 'x * -3' is 'x - (x << 2)'; the shift of the zero
         // bits below keeps the sign
         const bool is_negated_by_last_sub{
-            sequence.negate and sequence.lowest != sequence.top and
-                sequence.digits.at(sequence.lowest) < 0,
+            sequence.negate and sequence.digits.at(sequence.lowest) < 0,
         };
 
         const std::string_view value{loaded.value.register_name()};

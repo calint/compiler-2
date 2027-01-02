@@ -163,7 +163,7 @@ auto main([[maybe_unused]] int argc, [[maybe_unused]] char **argv) -> int {
   cpu.tick();
   assert(cpu.reg(16) == 1, 20);
 
-  // 54: 00d84833 xor x17,x16,x13
+  // 54: 00d848b3 xor x17,x16,x13
   cpu.tick();
   assert(cpu.reg(17) == -1, 21);
 
@@ -212,7 +212,7 @@ auto main([[maybe_unused]] int argc, [[maybe_unused]] char **argv) -> int {
   cpu.tick();
   assert(cpu.reg(21) == 1, 30);
 
-  // 88: 006a1a83 lh sx21,6(x20) # x21 = [1006] = 0x0101
+  // 88: 006a1a83 lh x21,6(x20) # x21 = [1006] = 0x0101
   cpu.tick();
   assert(cpu.reg(21) == 0x0000'01'01, 31);
 
@@ -239,7 +239,7 @@ auto main([[maybe_unused]] int argc, [[maybe_unused]] char **argv) -> int {
   cpu.tick();
   assert(cpu.pc() == 0x400, 36);
 
-  // 400: 00008067 jalr x1,0(x1)
+  // 400: 000080e7 jalr x1,0(x1)
   // test BUG 1
   cpu.tick();
   assert(cpu.pc() == 0xa4, 37);
@@ -326,12 +326,12 @@ auto main([[maybe_unused]] int argc, [[maybe_unused]] char **argv) -> int {
   cpu.tick();
   assert(cpu.pc() == 0x438, 56);
 
-  // 438: fffff117 auipc x2,0xfffff # 0x0438 + 0xffff_f0000 (-4096) == -3016 =
+  // 438: fffff117 auipc x2,0xfffff # 0x0438 + 0xffff_f000 (-4096) == -3016 =
   // 0xffff_f438
   cpu.tick();
   assert(cpu.reg(2) == int32_t(0xffff'f438), 57);
 
-  // 43c: 00008067 jalr x1,0(x1)
+  // 43c: 00008067 jalr x0,0(x1)
   // test BUG 1
   cpu.tick();
   assert(cpu.pc() == 0xd8, 58);
