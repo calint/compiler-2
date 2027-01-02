@@ -205,7 +205,7 @@ class generic_call {
     auto deduce_from_array(const size_t index, const type& element_type)
         -> void {
 
-        assert(param(index).is_array);
+        assert(param(index).is_array());
 
         const std::optional<size_t> type_param_index{
             generic_->signature.deduced_type_param(index),
@@ -228,15 +228,13 @@ class generic_call {
     [[nodiscard]] auto deduce_param_type(parse_toc& tc, const tokenizer& tz,
                                          const size_t index) -> param_typing {
 
-        const generic_signature_param& signature_param{param(index)};
-
         const std::optional<size_t> type_param_index{
-            generic_->signature.type_param_index(signature_param.type_name),
+            generic_->signature.type_param_of(index),
         };
 
         if (not type_param_index) {
             return {
-                .tp{fixed_param_type(tc, signature_param)},
+                .tp{fixed_param_type(tc, param(index))},
             };
         }
 
@@ -302,9 +300,7 @@ class generic_call {
     }
 
     // e.g. 'x U' of '(x U)', counted without a receiver
-    [[nodiscard]] auto param(const size_t index) const
-        -> const generic_signature_param& {
-
+    [[nodiscard]] auto param(const size_t index) const -> const func_param& {
         return generic_->signature.params.at(index);
     }
 
@@ -390,16 +386,15 @@ class generic_call {
     // type>(v V, t T)' called on a 'cell<i8>'; null for a name that is no
     // type there, which the instance rejects
     // note: not an array, see 'stmt_call::parse_deduced_argument'
-    [[nodiscard]] auto
-    fixed_param_type(parse_toc& tc,
-                     const generic_signature_param& signature_param) const
+    [[nodiscard]] auto fixed_param_type(parse_toc& tc,
+                                        const func_param& signature_param) const
         -> const type* {
 
-        const std::string_view name{signature_param.type_name};
-
-        if (name.empty()) {
+        if (not signature_param.type_tk) {
             return &tc.builtins().default_type();
         }
+
+        const std::string_view name{signature_param.type_tk->text()};
 
         // the name is read as the instance reads it, not as the call would,
         // e.g. not as a type parameter of the function that calls
@@ -2579,9 +2574,9 @@ class stmt_call final : public statement {
                                 const size_t arg_index, generic_call& deduction)
         -> void {
 
-        const generic_signature_param& param{deduction.param(arg_index)};
+        const func_param& param{deduction.param(arg_index)};
 
-        if (param.is_array) {
+        if (param.is_array()) {
             parse_array_argument(tc, tz, param.name_tk.text());
 
             // note: the type of an array path is its element type
@@ -2603,7 +2598,7 @@ class stmt_call final : public statement {
 
         // a literal that deduced the type keeps its written type
         parse_typed_argument(tc, tz, *typing.tp,
-                             param.is_mut or typing.is_deducing);
+                             param.mut_tk or typing.is_deducing);
     }
 
     // e.g. 'b + 1' of 'f(a, b + 1)'; a literal takes the type of its

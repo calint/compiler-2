@@ -1151,7 +1151,7 @@ class stmt_def_func final : public statement {
     auto parse_params(parse_toc& tc,
                       const stmt_def_func_param::syntax_list& list) -> void {
 
-        for (const stmt_def_func_param::syntax& param : list.params) {
+        for (const func_param& param : list.params) {
             params_.emplace_back(tc, param);
         }
 
@@ -1685,7 +1685,7 @@ class stmt_def_func_generic final : public statement {
         const parse_toc& tc, const func_head& head,
         const generic_signature& signature) -> void {
 
-        for (const generic_signature_param& param : signature.params) {
+        for (const func_param& param : signature.params) {
             assert_apart_from_receiver_params(tc, head, param.name_tk,
                                               "parameter", true);
         }
@@ -1727,7 +1727,7 @@ class stmt_def_func_generic final : public statement {
                                                         "type");
         }
 
-        for (const generic_signature_param& param : signature.params) {
+        for (const func_param& param : signature.params) {
             tc.definitions().assert_generic_param_apart(param_tk, param.name_tk,
                                                         "parameter");
         }
@@ -1746,26 +1746,15 @@ class stmt_def_func_generic final : public statement {
     read_signature(const parse_toc& tc, const func_head& head, tokenizer& tz)
         -> generic_signature {
 
-        generic_signature signature{
-            .type_params{head.type_params},
-            .params{},
-            .result{},
-        };
-
         const stmt_def_func_param::syntax_list list{
             stmt_def_func_param::syntax_list::read(tc, tz),
         };
 
-        for (const stmt_def_func_param::syntax& param : list.params) {
-            signature.params.push_back({
-                .name_tk{param.name_tk},
-                .type_name{param.type_tk ? param.type_tk->text() : ""},
-                .is_array{param.is_array()},
-                .is_mut{param.mut_tk.has_value()},
-            });
-        }
-
-        signature.result = read_func_result(tc, tz);
+        const generic_signature signature{
+            .type_params{head.type_params},
+            .params{list.params},
+            .result{read_func_result(tc, tz)},
+        };
 
         assert_generic_signature(tc, head, signature);
         head.assert_signature(list, signature.result);

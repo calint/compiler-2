@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 743 (2027-01-02, bug hunt: definite assignment after round
+    742, source text, names and includes, global data; design: 'toc.hpp',
+    calls, function definitions, generics and the parse helpers; newcomer walk
+    of a Java programmer with a spreadsheet on x86_64 and rv32i-fpga, chapters
+    5, 6 and 9 of the manual, seven headers)
+    => design: a parameter as written was two structs, the second a copy for
+       generic functions where an empty name meant the default type; now one,
+       'func_param', read by 'read_func_param', as 'func_result' is; no
+       listing changes, each of four seeded faults changes a case
+    => walk: 11300 runs of the spreadsheet equal to a python twin;
+       'run-rv32i-fpga.sh' printed the build of the emulator into the output
+       of the program, it goes to the standard error now
+    => bug hunt: no defect; 30000 functions against a model of definite
+       assignment, 848 programs with names of the assemblers, 1500 include
+       trees, 3000 literals, 5500 programs on global records
+    round not clean (clean count 0)
+[x] easy: (round 407 design) 'generic_signature_param' is three fields
+    copied from 'stmt_def_func_param::syntax' in 'read_signature', as the
+    result was before round 402 (about -15 lines, mostly a move); its
+    second reader is the deduction lookahead, decide with the item of
+    round 395 on deduction by the trial parse
+    => done (2027-01-02, round 743): one struct 'func_param'; it does not
+       depend on the item of round 395
 [x] easy: round 742 (2027-01-02, bug hunt: the new mode 'fuzz-ub.py
     --subsets' and 'check-widths.py', programs with a part of the checks;
     design: expression nodes, the three 'ub_*' headers, 'bulk_operands' and

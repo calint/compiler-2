@@ -444,15 +444,24 @@ struct func_result {
     }
 };
 
-// a parameter of a generic function as written, e.g. 'x' of type 'U' in
-// '(x U)'
-struct generic_signature_param {
+// a parameter 'name [mut] [type][[]]' of a function as written, e.g. 'x U',
+// read by 'read_func_param' ('stmt_def_func_param.hpp'); the type is resolved
+// by each instance of a generic definition
+struct func_param {
+    // the '[]' of 'arr i32[]'
+    struct bracket_tokens {
+        token open_bracket_tk;
+        token close_bracket_tk;
+    };
+
     token name_tk;
-    // the type as written, of an array its element type; empty for the
-    // default type
-    std::string type_name;
-    bool is_array{};
-    bool is_mut{};
+    std::optional<token> mut_tk;
+    // the element type of an array, none for the default type
+    std::optional<token> type_tk;
+    // none when not an array
+    std::optional<bracket_tokens> brackets;
+
+    [[nodiscard]] auto is_array() const -> bool { return brackets.has_value(); }
 };
 
 // what a generic function or a method of a generic type declares, read once
@@ -462,7 +471,7 @@ struct generic_signature {
     // its own, all types, e.g. 'U', not the parameters of the generic type
     // 'box'
     std::vector<generic_param> type_params;
-    std::vector<generic_signature_param> params;
+    std::vector<func_param> params;
     // none without a result
     std::optional<func_result> result;
 
@@ -474,15 +483,13 @@ struct generic_signature {
     [[nodiscard]] auto deduced_type_param(const size_t index) const
         -> std::optional<size_t> {
 
-        const std::string_view name{params.at(index).type_name};
-
         for (size_t i{}; i < index; ++i) {
-            if (params.at(i).type_name == name) {
+            if (type_param_of(i) == type_param_of(index)) {
                 return std::nullopt;
             }
         }
 
-        return type_param_index(name);
+        return type_param_of(index);
     }
 
     // the result 'self' builds an instance of the receiver type
@@ -499,13 +506,19 @@ struct generic_signature {
                result->type_tk->is_text(type_param);
     }
 
-    // the index of the type parameter named 'name', none when no type
-    // parameter has that name
-    [[nodiscard]] auto type_param_index(const std::string_view name) const
+    // the index of the type parameter that the parameter at 'index' is
+    // declared with, also as an array of it, none for another type
+    [[nodiscard]] auto type_param_of(const size_t index) const
         -> std::optional<size_t> {
 
+        const std::optional<token>& type_tk{params.at(index).type_tk};
+
+        if (not type_tk) {
+            return std::nullopt;
+        }
+
         for (size_t i{}; i < type_params.size(); ++i) {
-            if (type_params.at(i).name_tk.is_text(name)) {
+            if (type_params.at(i).name_tk.is_text(type_tk->text())) {
                 return i;
             }
         }

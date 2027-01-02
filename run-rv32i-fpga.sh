@@ -21,7 +21,8 @@ IMAGE="${1:-prog-rv32i-fpga.bin}"
 EMULATOR=fpga-emulator/osqa
 # rebuilt when missing or older than a source
 if [ ! -x "$EMULATOR" ] || [ -n "$(find fpga-emulator/src -newer "$EMULATOR" -print -quit)" ]; then
-    fpga-emulator/make.sh
+    # the standard output is that of the program
+    fpga-emulator/make.sh >&2
 fi
 
 if [ $# -eq 2 ]; then

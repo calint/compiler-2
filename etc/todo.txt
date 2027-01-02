@@ -1088,10 +1088,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
     instance, so a call that cannot deduce says "cannot deduce" first:
     'f(300, {})' for 'func f<T type>(a i8, b T)' where 'f<i8>(300, {})'
     says "constant '300' does not fit 'i8'"; running them per argument
-    in the walk needs the parameter as name, type, 'mut' and array, which
-    'generic_signature_param' lacks for an array ('a T[]' keeps no
-    type), and the receiver check needs the callee name; it would also
-    change the order of errors of plain calls ('f(300, zz)')
+    in the walk needs the parameter as name, type, 'mut' and array
+    ('func_param' has them since round 743), and the receiver check needs
+    the callee name; it would also change the order of errors of plain calls
+    ('f(300, zz)')
 [p] easy: (round 450, a walk of 'parse_statement.hpp') need approval:
     'if x return g()' is 'if x return' and then the statement 'g()',
     which always runs ('if x == 2 return exit(3)' exits 3 whatever
@@ -1611,11 +1611,6 @@ is the test 'qa/coverage/tests/NNNN.baz'
     --sdcard" although the option was not given
     => checked (2026-11-26): drop the second half (the message no longer names
        '--sdcard')
-[ ] easy: (round 407 design) 'generic_signature_param' is three fields
-    copied from 'stmt_def_func_param::syntax' in 'read_signature', as the
-    result was before round 402 (about -15 lines, mostly a move); its
-    second reader is the deduction lookahead, decide with the item of
-    round 395 on deduction by the trial parse
 [ ] hard: the listing indent lives in 'toc' (round 331) and the backend
     takes it in every 'emit_site' (round 319); held by the machine or the
     assembler, 'emit_site' would shrink to a token and the 142 front-end
