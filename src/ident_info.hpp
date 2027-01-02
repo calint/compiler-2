@@ -356,7 +356,8 @@ class ident_info final {
 
 // where a value is used: the width it is computed at and whether its
 // arithmetic is checked for overflow; made by 'compile_toc::use_of' from a
-// destination and by 'toc::use_at' for a value without one
+// destination and by 'toc::use_at' for a value without one; a conversion
+// makes that of its argument, 'statement::is_known' that of a probe
 struct value_use {
     const type* width{};
     bool checks_overflow{};

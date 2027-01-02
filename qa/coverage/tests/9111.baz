@@ -1,0 +1,11 @@
+let n = 5
+
+type buf<k> {
+    a i8[k]
+}
+
+type b2 = buf<n-3>
+
+func main() {
+    exit(0)
+}

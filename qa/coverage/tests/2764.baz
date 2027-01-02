@@ -1,0 +1,17 @@
+# a local named like a parameter in a deeper block, the callers do not see it
+
+func f(a i32[], b mut i32[]) {
+    b[0] = 1
+
+    loop {
+        var a = i32(1)
+        b[1] = a
+        break
+    }
+}
+
+func main() {
+    var x = i32[2]
+    f(x, x)
+    exit(x[1] - 1)
+}

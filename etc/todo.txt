@@ -281,7 +281,10 @@ is the test 'qa/coverage/tests/NNNN.baz'
     at 'mk' ('expr_any::assert_number_kind'), "an instance of 'p' is not a
     number" and "a 'bool' is not an arithmetic operand" of '1 + c.mk()' at
     'mk' ('expr_arith'), "statement is not reached" of 'q.f()' at 'f'
-    ('stmt_block'); the comparison ("'c.get()' ... is wider than") and
+    ('stmt_block'); so does the line of a panic whose right operand is a
+    method call ('x / r[' on one line, 'z].get()' on the next: division at
+    the second, for 'z].k' at the first, round 748); the comparison
+    ("'c.get()' ... is wider than") and
     'i8(c.mk())' already point at 'c'. proposed: a virtual
     'statement::begin_tok', 'tok()' by default and the receiver in
     'stmt_call' ('call_begin_token'), used by these errors; 'tok()' stays

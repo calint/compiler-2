@@ -138,12 +138,8 @@ inline auto assert_call_place(const token& call_tk, const std::string_view name,
             tz, std::format("expected '(' after {}", in_quotes(tk.text()))};
     }
 
-    // e.g. the count of a lone 'write(1, buf, 4)'
-    const bool drops_value{
-        at == call_place::statement and fn->is_value_discardable,
-    };
-
-    if (not drops_value) {
+    // e.g. 'write(1, buf, 4)' stands in a value or alone
+    if (not fn->is_value_discardable) {
         assert_call_place(tk, tk.text(),
                           fn->value != reserved_names::builtin_value::none, at);
     }

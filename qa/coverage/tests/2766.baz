@@ -1,0 +1,13 @@
+# the argument of a call reads the destination, the body of the call a global
+
+var h = i32(3)
+
+func g(a i32) r i32 {
+    r = a + h
+}
+
+func main() {
+    var t = i32(10)
+    t = i32(1) + g(t + 1)
+    exit(t - 15)
+}

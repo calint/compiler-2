@@ -1,0 +1,11 @@
+type p { x i8 }
+
+func f() r p {
+    r = {1}
+}
+
+func main() {
+    var q = p{1}
+    if f() < q exit(1)
+    exit(0)
+}

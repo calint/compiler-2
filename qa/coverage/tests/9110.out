@@ -1,0 +1,4 @@
+
+9110.baz:4:12: 'k' is a constant, it has no field '5'
+    exit(k.5)
+           ^

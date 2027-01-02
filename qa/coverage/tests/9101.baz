@@ -1,0 +1,15 @@
+func g() {
+    var x = i8(5)
+    x = 6
+}
+
+func f<T type>(a T) r T {
+    r = a + x
+}
+
+var x = i8(2)
+
+func main() {
+    g()
+    exit(f(i8(1)))
+}

@@ -29,11 +29,11 @@ class assigned_bytes final {
         : size_bytes_{size_bytes} {}
 
     auto add(const byte_range assigned) -> void {
-        assert(assigned.end() <= size_bytes_);
+        // note: an array or an instance is never empty, nor is an element or a
+        //       field of it
 
-        if (assigned.size_bytes == 0) {
-            return;
-        }
+        assert(assigned.size_bytes != 0);
+        assert(assigned.end() <= size_bytes_);
 
         std::vector<byte_range> result;
         byte_range joined{assigned};

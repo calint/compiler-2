@@ -1,0 +1,4 @@
+
+9107.baz:4:13: cannot compare type 'bool' with type 'i8'
+    if a == b exit(1)
+            ^

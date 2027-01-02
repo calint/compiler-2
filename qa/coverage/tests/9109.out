@@ -1,0 +1,4 @@
+
+9109.baz:9:8: an instance of 'p' is not a number
+    if f() < q exit(1)
+       ^

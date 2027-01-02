@@ -1,0 +1,6 @@
+func f(<T type>) {
+}
+
+func main() {
+    exit(0)
+}

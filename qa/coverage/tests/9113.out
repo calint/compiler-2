@@ -1,0 +1,4 @@
+
+9113.baz:1:12: expected '{' to begin block
+func f() r <3> {
+           ^

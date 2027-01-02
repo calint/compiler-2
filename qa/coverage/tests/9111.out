@@ -1,0 +1,4 @@
+
+9111.baz:7:16: expected ',' or '>' after generic argument 'n'
+type b2 = buf<n-3>
+               ^

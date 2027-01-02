@@ -1,0 +1,4 @@
+
+9108.baz:5:13: an instance of 'p' is compared only with an instance of the same type
+    if 5 == q exit(1)
+            ^

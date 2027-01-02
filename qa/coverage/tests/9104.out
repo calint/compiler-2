@@ -1,0 +1,4 @@
+
+9104.baz:3:7: expected '=' for assignment or '(' for function call after 'x'
+    x +1
+      ^

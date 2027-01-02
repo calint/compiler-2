@@ -1,0 +1,5 @@
+let k = 3
+
+func main() {
+    exit(k.5)
+}

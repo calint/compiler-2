@@ -1,0 +1,7 @@
+
+9101.baz:7:13: 'x' not found
+    r = a + x
+            ^
+9101.baz:14:10: instantiated by 'f<i8>'
+    exit(f(i8(1)))
+         ^

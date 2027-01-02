@@ -7718,6 +7718,17 @@ if [[ $MACHINE == x86_64 ]]; then SRC=2762 && LISTING folds; fi
 SRC=2763 && EXP=6 && RUN
 if [[ $MACHINE != x86_64 ]]; then SRC=2763 && LISTING folds; fi
 
+# the local 'a' of a deeper block is not the parameter 'a', which the body does
+# not use, so 'x' may be passed twice
+SRC=2764 && EXP=0 && RUN
+
+# a 'foo' without braces whose body starts with the name after the array
+SRC=2765 && EXP=0 && RUN
+
+# an operand whose argument reads the destination and whose body reads other
+# storage, the list is computed in a register
+SRC=2766 && EXP=0 && RUN
+
 # a global written and then read at one path stays written for the arguments
 SRC=2640 && COMPERR
 
@@ -9248,3 +9259,55 @@ SRC=9099 && EXP=0 && OPTS="--checks=noub" RUN
 
 # a built-in type with a space before its '{' as a deducing argument
 SRC=9100 && COMPERR
+
+# a local before a generic function does not make a later global of its name
+# visible in the function
+SRC=9101 && COMPERR
+
+# a field is not set by the assignments of the fields around it, the later first
+SRC=9102 && COMPERR
+
+# a constant difference that overflows
+SRC=9103 && OPTS="--checks=overflow" COMPERR
+
+# an operator that touches a constant is no compound assignment
+SRC=9104 && COMPERR
+
+# two operators that are no '++' or '--'
+SRC=9105 && COMPERR
+
+# a unary operator before a '=' is no compound assignment
+SRC=9106 && COMPERR
+
+# an array of 'bool's is compared as memory, its type is told
+SRC=9107 && COMPERR
+
+# a number compared with an instance
+SRC=9108 && COMPERR
+
+# an instance of a call that is ordered is no number, storing it does not help
+SRC=9109 && COMPERR
+
+# a named constant with a number after the '.' is no fraction
+SRC=9110 && COMPERR
+
+# a '-' after a generic argument does not start a negative one
+SRC=9111 && COMPERR
+
+# a string after a 'return'
+SRC=9112 && COMPERR
+
+# a '<' after a result without a type
+SRC=9113 && COMPERR
+
+# a '<' after the '(' of a function starts no type parameters
+SRC=9114 && COMPERR
+
+# a string after 'foo' names no element
+SRC=9115 && COMPERR
+
+# an index without its ']' after a 'return'
+SRC=9116 && COMPERR
+
+# a 'true' after the last element is an element too much
+SRC=9117 && COMPERR

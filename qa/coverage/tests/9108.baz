@@ -1,0 +1,7 @@
+type p { x i8 }
+
+func main() {
+    var q = p{1}
+    if 5 == q exit(1)
+    exit(0)
+}

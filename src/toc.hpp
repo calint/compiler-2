@@ -398,10 +398,6 @@ class scope final {
         return func_ and func_->kind == func_kind::noinline;
     }
 
-    [[nodiscard]] auto is_block() const -> bool {
-        return not func_ and not loop_;
-    }
-
     [[nodiscard]] auto is_func() const -> bool { return func_.has_value(); }
 
     [[nodiscard]] auto is_initializer() const -> bool {
@@ -2044,9 +2040,12 @@ class definition_checks final {
 
         const std::vector<scope>& scopes{scopes_.get().all()};
 
-        if (scopes.size() < 2 or not scopes.back().is_block()) {
+        if (scopes.size() < 2) {
             return;
         }
+
+        // note: a function or a 'foo' starts in a block, so the names of its
+        //       own scope, e.g. the 'e', have no such scope above them
 
         const scope& outer_scp{scopes.at(scopes.size() - 2)};
 

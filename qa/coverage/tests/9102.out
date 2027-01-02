@@ -1,0 +1,4 @@
+
+9102.baz:3:10: function may return without setting its result 'r'
+func f() r p {
+         ^

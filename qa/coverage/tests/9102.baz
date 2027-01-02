@@ -1,0 +1,10 @@
+type p { x i32, y i32, z i32 }
+
+func f() r p {
+    r.z = 1
+    r.x = 1
+}
+
+func main() {
+    exit(f().x)
+}

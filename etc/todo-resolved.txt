@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 748 (2027-01-02, bug hunt: run-time failures and their places,
+    programs with one mistake, the reports and the reproduced source; design:
+    each condition of the front end forced both ways; newcomer walk of a new
+    maintainer who adds a check by chapter 9 of the manual, an elevator bank on
+    x86_64 and rv32i-qemu, 'roome', 'etc/codegen-inefficiencies.baz')
+    => design: 1293 conditions, 2586 switches over 14307 compiles:
+       'parse_builtin' asked for the place of a built-in whose value may be
+       dropped, which may stand anywhere; 'assert_not_hiding_signature' asked whether the scope
+       is a block, which it always is ('scope::is_block' is gone); an empty
+       range of 'assigned_bytes::add' is an assert; no listing changes; 23
+       switches were found by no test, 2764 to 2766 and 9101 to 9117 find
+       them, among them a wrong result and two programs wrongly accepted
+    => walk: every place the new check needed is in chapter 9; 5105 runs of
+       the elevators equal to a python twin; comments of
+       'codegen-inefficiencies.baz' on code that is no longer emitted
+    => bug hunt: no defect; 22900 panics with file, line and exit code equal
+       to a model, 21300 programs with one mistake, 1497 listings recounted;
+       the line of a panic at a method call over several lines is added to an
+       item of round 641 in 'todo.txt'
+    round not clean (clean count 0)
 [x] easy: round 747 (2027-01-02, bug hunt: conversions into the destination
     they read, order of evaluation, programs of up to 2600 lines, the command
     line; design: the bodies of the backends, the assemblers and the built-ins

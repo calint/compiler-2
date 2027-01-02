@@ -1,0 +1,7 @@
+# the body of a 'foo' without braces that assigns the element
+
+func main() {
+    var a = i8[2]
+    foo a e = 3
+    exit(a[0] + a[1] - 6)
+}

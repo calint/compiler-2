@@ -47,10 +47,8 @@ func noinline print_num(num) {
     var i = 20
     loop {
         i = i - 1
-        # divide call: 'lw t2; addi a0, t2, 0' instead of 'lw a0' (107 sites)
-        # and 'addi t2, a1, 0; sub t1, t1, t2' instead of 'sub t1, t1, a1'
-        # (257 sites); x86: 'mov rax, r13' before 'cqo' and 'mov r13, rdx'
-        # after 'idiv' (113 sites each)
+        # x86: 'mov r13, rdx; sub r14, r13' after 'idiv' instead of 'sub r14,
+        # rdx'
         buf[i] = i8('0' - n % 10)
         n = n / 10
         if n == 0 break
@@ -77,8 +75,8 @@ func main() {
     worlds[1].locations[1] = 0xffee
 
     # with bounds checks on the constant part of a run-time index is not
-    # folded into the displacement: 'addi t0, t0, 1' before 'sw t2, 4(t3)'
-    # instead of 'sw t2, 8(t3)', x86: 'add r15, 1' before
+    # folded into the displacement: 'addi t0, t0, 1' before
+    # 'sw t1, -2028(t2)' instead of 'sw t1, -2024(t2)', x86: 'inc r15' before
     # '[rbp + r15 * 4 + 8]' instead of '+ 12'; without checks it is folded
     var ix = 1
     arr[ix + 1] = arr[ix]
@@ -92,13 +90,16 @@ func main() {
 
     var p1 = point{-x, -a}
 
-    # low priority: '~' in 'inv' and on the result give two 'xori t1, t1, -1'
-    # (x86: two 'not dword')
+    # low priority: '~' in 'inv' and on the result give two 'xori', each
+    # with a store (x86: two 'not dword')
     var inverted = ~inv(arr[ix - 1])
+
+    # low priority: the address of a store goes into a new register,
+    # 'slli t2, t0, 2' instead of reusing the index register
     arr[ix] = inverted
 
     # runtime bool argument: 'lw; xori; sltiu; bne' instead of 'lw; li; bne',
-    # x86: 'sete r15b; cmp r15b, 0; jne' (97 rv32i sites)
+    # x86: an unused 'sete r15b' before the 'je' (97 rv32i sites)
     assert(x == 1)
 
     var eq = x == 1
@@ -106,8 +107,6 @@ func main() {
 
     a = x * 10
 
-    # low priority: the address goes into a new register 'slli t1, t0, 2'
-    # instead of reusing the index register
     a = arr[ix]
 
     o3[ix] = object.at(2, 74, 0xffffff)
@@ -125,8 +124,4 @@ func main() {
     assert(buf[0] == 0)
     assert(b == 0)
     assert(p1.x == -1)
-
-    # code after an explicit exit is still generated, here the implicit
-    # 'exit(0)' at the end of 'main'
-    exit(0)
 }

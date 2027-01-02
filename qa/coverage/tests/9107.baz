@@ -1,0 +1,6 @@
+func main() {
+    var a = bool[2]
+    var b = i8[2]
+    if a == b exit(1)
+    exit(0)
+}

@@ -1,0 +1,6 @@
+func f() r <3> {
+}
+
+func main() {
+    exit(0)
+}
