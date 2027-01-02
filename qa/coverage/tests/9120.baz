@@ -1,0 +1,15 @@
+func g(k) {
+    var n = k
+    if n > 0 {
+        g(n - 1)
+    }
+}
+
+func f() {
+    var x = 3
+    g(x)
+}
+
+func main() {
+    exit(0)
+}

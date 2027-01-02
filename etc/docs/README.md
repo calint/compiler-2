@@ -1416,9 +1416,9 @@ undefined behavior.
 4. Definite assignment does not count the writes of a call: 'init(res)' is
    a read of 'res', and a call that never returns does not end a path.
 5. An inlined call that never returns ends the path only for the statements
-   after it. The rest of its own expression, e.g. the '5 / n' of
-   'die(4) + 5 / n' with 'n' 0, is compiled as reached, so an inlined call
-   may reject what a noinline one accepts.
+   after it. The rest of its own expression is compiled as reached: with
+   'die(4) + 5 / n' in 'f(n)', 'f(0)' is rejected where 'f' is inlined and
+   accepted where it is 'noinline', whichever 'die' is.
 6. An 'exit' code is taken modulo 256: a constant outside 0 to 255 is
    rejected, 'exit(k)' with 'k' -1 ends with 255.
 7. The minimum of 'i64' has no literal: it is written

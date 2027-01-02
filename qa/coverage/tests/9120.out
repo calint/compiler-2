@@ -1,0 +1,7 @@
+
+9120.baz:4:9: recursion of inlined function 'g' runs out of registers before it ends at compile time, declare it 'noinline'
+        g(n - 1)
+        ^
+9120.baz:10:5: called from
+    g(x)
+    ^

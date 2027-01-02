@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 757 (2027-01-02, bug hunt: constants folded against the same
+    values at run time, shifts, division and products at the limits, generic
+    arguments and deduction; design: the three areas that took a new reader
+    longest, calls, operations on memory and conditions; newcomer walk of a C
+    programmer with a calculator of cron schedules on x86_64, rv32i and
+    rv32i-qemu, the rest of the backends, chapters 7 to 9 of the manual, 40
+    error messages at random)
+    => design: nothing to change; 'not params_.empty() or has_result()' of
+       'stmt_def_func::frame_scope' changes no listing when removed, but the
+       check of a function without parameters then accepts an inlined recursion
+       that every call rejects, test 9120
+    => walk: 99900 input lines equal to a python twin; 8.3 of the manual said
+       that the call in 'die(4) + 5 / n' decides what is rejected, it is the
+       function around the expression
+    => bug hunt: no defect; 40000 compiles equal to the build before round 756
+       and about 22 million values equal to python
+    round clean (clean count 1)
 [x] easy: round 756 (2027-01-02, bug hunt: the entries of the code after
     round 755, 'read', 'write' and the sector built-ins with calls and indexes
     as arguments, expressions near the limit of the registers; design: every

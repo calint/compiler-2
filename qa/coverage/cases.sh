@@ -9318,3 +9318,7 @@ SRC=9118 && COMPERR
 # the label of a call enters the code: the jump after it is not removed as an
 # unreachable one, which the counts of the optimizer tell on x86_64
 SRC=9119 && EXP=3 && DIFFNOPT
+
+# a function without parameters and result takes nothing from a call: its check
+# rejects an inlined recursion that runs out of registers as every call does
+SRC=9120 && COMPERR
