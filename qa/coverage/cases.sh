@@ -9311,3 +9311,6 @@ SRC=9116 && COMPERR
 
 # a 'true' after the last element is an element too much
 SRC=9117 && COMPERR
+
+# the error of a noinline function that only skipped code calls names no call
+SRC=9118 && COMPERR

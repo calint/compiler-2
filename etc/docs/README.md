@@ -247,7 +247,7 @@ time. The run-time result never depends on inlining.
 
 1. Every function is checked once without its calls, also one that nothing
    calls, in a dry run compiled like a noinline body
-   ('stmt_def_func::check_body'). So adding a call cannot make a rejected
+   ('compile_toc::add_function_check'). So adding a call cannot make a rejected
    function accepted. 'main' and a noinline body without array parameters
    take nothing from a call and are checked as they are emitted.
 2. What a body lacks without a call is the arguments and the length of an
@@ -261,7 +261,7 @@ time. The run-time result never depends on inlining.
 3. Running out of registers or storage in the check rejects the function,
    also where every call would compile.
 4. A noinline call in code that is only checked asks for a body that is
-   checked but not emitted ('program::check_noinline_bodies').
+   checked but not emitted ('program::check_bodies').
 
 #### 1.5.1 Code that is not reached
 
@@ -372,7 +372,7 @@ x: i64 (8 B @ [rbp + 8])
                        whose address is stored there, so an access loads the
                        address first, and 'self: rec (@ [s11])' the receiver,
                        whose address the register holds (4.1)
-kept the second of two versions of 6 and 4 instructions
+kept the second of two versions of 6 and 4 instructions, the smaller
                        the version kept (5); 'kept the first of two versions,
                        inside a version' a choice not measured (5.2)
 ```

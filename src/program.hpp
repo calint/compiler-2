@@ -30,9 +30,9 @@
 //                            the report after the code
 //   'program'                parses the source, compiles the globals,
 //                            'main', the noinline bodies it reaches, checks
-//                            every function but 'main' without its calls
-//                            ('check_body') and the noinline bodies that
-//                            only the checks ask for, writes the output
+//                            every function but 'main' without its calls and
+//                            the noinline bodies that only the checks ask
+//                            for ('check_bodies'), writes the output
 //
 
 // a line of a report section, e.g. 'removed unreachable jumps: 0', without a
@@ -322,25 +322,12 @@ class program final {
     }
 
   private:
-    // the rules checked while compiling, e.g. a constant index in bounds,
-    // hold in every function without its calls too, also where a call folds
-    // the code away, so whether a program is accepted does not depend on its
-    // calls; this includes the instances that an alias of a generic type
-    // makes of its methods; 'main' takes nothing from a call and was
-    // compiled whole
-    auto check_function_bodies(compile_toc& tc) const -> void {
-        for (const stmt_def_func* const f : tc.funcs().defs()) {
-            // a noinline body without array lengths was checked as emitted
-            if (f != main_ and not tc.emitted_bodies().contains(*f, {})) {
-                f->check_body(tc);
-            }
-        }
-    }
-
     // in the root scope: the globals, 'main' and the noinline bodies, then
     // the checks that emit nothing
     auto compile_code(compile_toc& tc) -> void {
         const compile_toc::scope_entry root{tc, scope::block()};
+
+        request_function_checks(tc);
 
         // a global 'var' or 'dat' is declared again with its storage, a 'let'
         // that folds with its value, a type writes its layout comment, a
@@ -355,18 +342,31 @@ class program final {
 
         main_->compile_main(tc);
         emit_noinline_bodies(tc);
-        check_function_bodies(tc);
-        check_noinline_bodies(tc);
+        check_bodies(tc);
+    }
+
+    // the rules checked while compiling, e.g. a constant index in bounds,
+    // hold in every function without its calls too, also where a call folds
+    // the code away, so whether a program is accepted does not depend on its
+    // calls; this includes the instances that an alias of a generic type
+    // makes of its methods; 'main' takes nothing from a call and was
+    // compiled whole
+    auto request_function_checks(compile_toc& tc) const -> void {
+        for (const stmt_def_func* const f : tc.funcs().defs()) {
+            if (f != main_) {
+                tc.add_function_check(*f, f->unknown_array_lengths());
+            }
+        }
     }
 
     //
     // statics
     //
 
-    // a noinline body that was not emitted, asked for only by skipped code
-    // or by 'check_function_bodies', is checked with its array lengths, as
-    // an inlined call there is
-    static auto check_noinline_bodies(compile_toc& tc) -> void {
+    // every function without its calls, then the noinline bodies that only
+    // skipped code or a check asks for, with their array lengths, as an
+    // inlined call there is; an emitted body was checked as it was emitted
+    static auto check_bodies(compile_toc& tc) -> void {
 
         // note: the calls in a body can request more bodies, so the count
         //       is read on every pass
@@ -378,7 +378,7 @@ class program final {
                 continue;
             }
 
-            body.func->check_noinline_body(tc, body);
+            body.func->check_body(tc, body);
         }
     }
 

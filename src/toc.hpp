@@ -278,8 +278,9 @@ class scope final {
         func_reach reach;
 
         // compiled without a call, so what it folds is no constant of a call:
-        // 'main', a noinline body without array parameters and the body check
-        // of 'stmt_def_func::check_body', see 'compile_toc::check_skipped'
+        // 'main', a noinline body without array parameters and the check of a
+        // function without its calls ('compile_toc::add_function_check'), see
+        // 'compile_toc::check_skipped'
         bool is_without_call{};
         // a call would give the body what its check does not have: the
         // bindings of an inlined function or an array length of a noinline
@@ -970,8 +971,8 @@ class scope_stack final {
     }
 
     // how many scopes of the function 'name' are open, from the innermost out
-    // to the nearest one with a frame, that one included; in the body check of
-    // an inlined function ('stmt_def_func::check_body') that is the function
+    // to the nearest one with a frame, that one included; in the check of an
+    // inlined function ('stmt_def_func::check_body') that is the function
     // itself, so a call of it there counts as a recursion
     [[nodiscard]] auto inlined_nesting(const std::string_view name) const
         -> size_t {
@@ -2920,7 +2921,8 @@ class parse_toc final : public toc {
     return length.has_value();
 }
 
-// a noinline body compiled for the array lengths of its calls
+// a noinline body compiled for the array lengths of its calls, or the check of
+// a function without its calls, which is compiled like one
 struct noinline_body {
     const stmt_def_func* func{};
     // one per array parameter, in parameter order; a length is unknown only
@@ -2928,8 +2930,9 @@ struct noinline_body {
     // 'compile_toc::add_noinline_body'
     std::vector<std::optional<size_t>> array_lengths;
     // the first call that asked for the body, where an error in the body
-    // reports it was called from, e.g. 'third(b)'
-    token call_tk;
+    // reports it was called from, e.g. 'third(b)'; none for the check of a
+    // function without its calls, see 'compile_toc::add_function_check'
+    std::optional<token> call_tk;
     std::string call_source;
 };
 
@@ -2983,7 +2986,7 @@ class noinline_body_list final {
 //   tables         'data', 'layout'
 //   scopes         'scope_entry', 'add_binding', 'add_dat'
 //   code           'add_read_only_constant', 'add_noinline_body',
-//                  'dry_run', 'check_skipped',
+//                  'add_function_check', 'dry_run', 'check_skipped',
 //                  'emit_most_efficient', 'unique_label',
 //                  'call_path_at', 'count_inlined_body',
 //                  'use_of', 'overflow_check' of a destination, the machine
@@ -3010,14 +3013,14 @@ class noinline_body_list final {
 //   'scope::is_without_call'  set by 'stmt_def_func::frame_scope' with no
 //                             array length known and 'scope::main_func'; read
 //                             for the innermost function by 'check_skipped'
-//   'scope::takes_from_call'  set by 'stmt_def_func::frame_scope' for
-//                             'stmt_def_func::check_body' and a checked
-//                             body with a length unknown; read for
+//   'scope::takes_from_call'  set by 'stmt_def_func::frame_scope' for an
+//                             inlined function and a body with a length
+//                             unknown, only checked; read for
 //                             any function by 'inline_call::compile' through
 //                             'scope_stack::is_in_body_taking_from_call'
 class compile_toc final : public toc {
-    // the bodies to emit and those that only a dry run asks for, checked and
-    // not emitted
+    // the bodies to emit and those to check: every function but 'main'
+    // without its calls, then the bodies that a dry run asks for
     noinline_body_list emitted_bodies_;
     noinline_body_list checked_bodies_;
     // the indent of the listing lines the code being compiled emits, see
@@ -3236,6 +3239,21 @@ class compile_toc final : public toc {
         comment_var(declared);
     }
 
+    // the check of a function without its calls, asked for before any call is
+    // compiled, so a call in a dry run that knows no length asks for no second
+    // check
+    auto add_function_check(const stmt_def_func& func,
+                            std::vector<std::optional<size_t>> unknown_lengths)
+        -> void {
+
+        checked_bodies_.add_once({
+            .func{&func},
+            .array_lengths{std::move(unknown_lengths)},
+            .call_tk{},
+            .call_source{},
+        });
+    }
+
     // a body is emitted once per array lengths, for a call that is
     // compiled for real; a call in a dry run asks for a body to check
     auto add_noinline_body(const stmt_def_func& func,
@@ -3243,21 +3261,11 @@ class compile_toc final : public toc {
                            const token& call_tk, std::string call_source)
         -> void {
 
-        // note: a length is unknown only where 'stmt_def_func::check_body'
-        //       passes an unsized array parameter on, in a dry run
+        // note: a length is unknown only where a checked body passes an
+        //       unsized array parameter on, in a dry run
 
         assert(is_dry_run() or
                std::ranges::all_of(array_lengths, is_known_length));
-
-        // a body with no length known, also the one body of a function
-        // without array parameters, is emitted or checked as the function
-        // itself ('program::check_function_bodies'), so a dry run needs no
-        // second check of it
-        if (is_dry_run() and
-            not std::ranges::any_of(array_lengths, is_known_length)) {
-
-            return;
-        }
 
         noinline_body body{
             .func{&func},
@@ -3351,7 +3359,7 @@ class compile_toc final : public toc {
         });
     }
 
-    // the bodies that only a dry run asked for, see 'add_noinline_body'
+    // see 'add_function_check' and 'add_noinline_body'
     [[nodiscard]] auto checked_bodies() const -> const noinline_body_list& {
         return checked_bodies_;
     }

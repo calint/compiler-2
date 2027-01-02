@@ -527,14 +527,12 @@ struct frame_slot {
 //   an inlined call,      'inlined_func'     bindings to the arguments
 //   'compile_inlined'
 //   a noinline body,      'noinline_func'    variables reached through the
-//   'emit_noinline_body',                    addresses in the frame
-//   'check_body' and                         ('compile_in_frame')
-//   'check_noinline_body'
+//   'emit_noinline_body'                     addresses in the frame
+//   and 'check_body'                         ('compile_in_frame')
 //   'main',               'main_func'        none
 //   'compile_main'
 //
-// 'check_body' compiles a function without its calls like a noinline
-// body
+// 'check_body' compiles an inlined function too like a noinline body
 class stmt_def_func final : public statement {
     func_head head_{};
     std::vector<stmt_def_func_param> params_;
@@ -627,37 +625,19 @@ class stmt_def_func final : public statement {
         return std::format("func.{}", name_with_lengths(array_lengths));
     }
 
-    // for the errors of a function without its calls, also those in code a
-    // call folds away, compiled like a noinline body and discarded, with its
-    // registers and variable storage; an array parameter has no length
-    // ('ident_info::is_length_unknown'); an inlined recursion of a
-    // body that takes from a call ends at a limit ('compile_error::is_limit',
-    // 'inline_call::check_recursion'); an inlined result is the destination
-    // of the call, checked here through an address
-    auto check_body(compile_toc& tc) const -> void {
-        try {
-            tc.dry_run(
-                [&] -> void { compile_in_frame(tc, unknown_array_lengths()); });
-        } catch (compile_error& e) {
-            // the frames of what made the instance
-            if (instance_) {
-                instance_->add_trace_to(e);
-            }
+    // for the errors of a body that is not emitted, compiled as
+    // 'emit_noinline_body' does and discarded, with its registers and variable
+    // storage: a noinline body that only a dry run asked for, or a function
+    // without its calls, which finds also the errors in code a call folds
+    // away; there an array parameter has no length
+    // ('ident_info::is_length_unknown'), an inlined recursion of a body that
+    // takes from a call ends at a limit ('compile_error::is_limit',
+    // 'inline_call::check_recursion') and an inlined result, the destination
+    // of the call, is checked through an address
+    auto check_body(compile_toc& tc, const noinline_body& requested) const
+        -> void {
 
-            throw;
-        }
-    }
-
-    // the body of a noinline function for array lengths that only a dry run
-    // asked for, compiled as 'emit_noinline_body' does, nothing kept; an
-    // error in it reports the call that asked for it
-    auto check_noinline_body(compile_toc& tc,
-                             const noinline_body& requested) const -> void {
-
-        with_call_frame_on_error(requested, [&] -> void {
-            tc.dry_run(
-                [&] -> void { compile_in_frame(tc, requested.array_lengths); });
-        });
+        tc.dry_run([&] -> void { compile_requested(tc, requested); });
     }
 
     // the body in place at the call 'call_tk', under labels named by the
@@ -757,14 +737,13 @@ class stmt_def_func final : public statement {
     }
 
     // the body of a noinline function for one set of array lengths, after
-    // 'main'; the lengths are those of the array arguments, one per array
-    // parameter; an error in it reports the call that asked for it
+    // 'main'
     auto emit_noinline_body(compile_toc& tc,
                             const noinline_body& requested) const -> void {
 
-        with_call_frame_on_error(requested, [&] -> void {
-            compile_in_frame(tc, requested.array_lengths);
-        });
+        assert(not is_inlined());
+
+        compile_requested(tc, requested);
     }
 
     // 'size.' is a prefix, a suffix could collide with a method body, e.g.
@@ -831,6 +810,14 @@ class stmt_def_func final : public statement {
     // the type of the result, 'void' without one; the node's type
     [[nodiscard]] auto result_type() const -> const type& { return get_type(); }
 
+    // one per array parameter, the lengths where no call gives them
+    [[nodiscard]] auto unknown_array_lengths() const
+        -> std::vector<std::optional<size_t>> {
+
+        // note: parentheses, braces would make one length
+        return std::vector<std::optional<size_t>>(array_param_count());
+    }
+
     [[nodiscard]] auto uses() const -> const body_uses& { return body_uses_; }
 
   private:
@@ -886,9 +873,9 @@ class stmt_def_func final : public statement {
     // through the address in its slot, a receiver through the one in
     // 'receiver_register'; the parse has no register, it only names them and
     // reads no address; one array length per array parameter, none where no
-    // call gives it: in the parse and in 'check_body' none is known; a call
-    // in 'check_body' that passes an array parameter on asks for a body with
-    // that length unknown, e.g. 'len.u.8'
+    // call gives it: in the parse and in the check of the function without its
+    // calls none is known; a call in that check that passes an array parameter
+    // on asks for a body with that length unknown, e.g. 'len.u.8'
     auto add_signature_vars(
         toc& tc, const std::optional<operand>& receiver_register,
         const std::span<const std::optional<size_t>> array_lengths) const
@@ -1062,13 +1049,35 @@ class stmt_def_func final : public statement {
         x.define_constant(frame_size_label(array_lengths), frame_size_bytes);
     }
 
+    // the body 'requested' of this function; an error in it reports the call
+    // that asked for it, without a call what made the instance
+    auto compile_requested(compile_toc& tc,
+                           const noinline_body& requested) const -> void {
+
+        assert(requested.func == this);
+        assert(requested.array_lengths.size() == array_param_count());
+
+        try {
+            compile_in_frame(tc, requested.array_lengths);
+        } catch (compile_error& e) {
+            if (requested.call_tk) {
+                add_call_frame(e, *requested.call_tk, requested.call_source);
+            } else if (instance_) {
+                instance_->add_trace_to(e);
+            }
+
+            throw;
+        }
+    }
+
     // the scope of the body in a frame of its own, entered before the frame
     // base and the receiver register are taken; with no array length known
-    // it is compiled without a call: emitted without array parameters or in
-    // 'check_body'; it takes from a call ('scope::takes_from_call') what it
-    // lacks there: inlined, the bindings of the parameters and the result,
-    // noinline, an array length; so a noinline body without array parameters
-    // takes nothing, it is checked as it is emitted, as 'main' is
+    // it is compiled without a call: emitted without array parameters or
+    // checked ('compile_toc::add_function_check'); it takes from a call
+    // ('scope::takes_from_call') what it lacks there: inlined, the bindings of
+    // the parameters and the result, noinline, an array length; so a noinline
+    // body without array parameters takes nothing, it is checked as it is
+    // emitted, as 'main' is
     [[nodiscard]] auto frame_scope(
         const std::span<const std::optional<size_t>> array_lengths) const
         -> scope {
@@ -1078,8 +1087,8 @@ class stmt_def_func final : public statement {
         };
 
         // note: a checked body with a length known and one unknown does not
-        //       check its skipped code, as an inlined call does not;
-        //       'check_body' does
+        //       check its skipped code, as an inlined call does not; the
+        //       check of the function without its calls does
 
         if (not std::ranges::any_of(array_lengths, is_known_length)) {
             body_scope.mark_without_call();
@@ -1254,33 +1263,6 @@ class stmt_def_func final : public statement {
         if (result_) {
             result_->name_tk.source_to(os);
             token::source_to(os, result_->type_tk);
-        }
-    }
-
-    // one per array parameter, the lengths where no call gives them
-    [[nodiscard]] auto unknown_array_lengths() const
-        -> std::vector<std::optional<size_t>> {
-
-        // note: parentheses, braces would make one length
-        return std::vector<std::optional<size_t>>(array_param_count());
-    }
-
-    // 'requested' is a body of this function, an error in it reports the
-    // call that asked for it
-    auto with_call_frame_on_error(const noinline_body& requested,
-                                  const std::function_ref<void()> compile) const
-        -> void {
-
-        assert(requested.func == this);
-        assert(not is_inlined());
-        assert(requested.array_lengths.size() == array_param_count());
-
-        try {
-            compile();
-        } catch (compile_error& e) {
-            add_call_frame(e, requested.call_tk, requested.call_source);
-
-            throw;
         }
     }
 

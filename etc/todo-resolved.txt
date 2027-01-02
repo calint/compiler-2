@@ -1,6 +1,28 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 749 (2027-01-02, bug hunt: built-ins, hidden names and results
+    set in parts after round 748, 'i64', strings and input, programs of several
+    files; design: the compiler as a whole, followed through a program with a
+    container, a record result and a condition with calls; newcomer walk of a
+    Go programmer with a bank ledger on x86_64 and rv32i-fpga, nine headers,
+    chapters 1 and 2 of the manual, 'AGENTS.md', 'SKILLS.md', the scripts)
+    => design: the functions checked without their calls and the noinline
+       bodies that only skipped code asks for were two passes, each with a
+       method and a handler of errors, and 'add_noinline_body' dropped what
+       the first covers; now every function but 'main' is first in the list
+       of bodies to check ('compile_toc::add_function_check'), with one loop
+       ('program::check_bodies') and one method ('stmt_def_func::check_body');
+       no listing or error changes; of five seeded faults one was found by no
+       test, 9118 finds it
+    => walk: 12300 runs of the ledger equal to a python twin; 'perf.sh' knew
+       the classes of the compiler by a list that was outdated, it reads them
+       from 'src/' now (checked with made-up samples, not a recording); one
+       listing comment in 1.6.1 of the manual
+    => bug hunt: no defect; about 16000 runs of arithmetic of all widths, 4800
+       of strings and input, 3186 of several files and 3870 functions with
+       results set in parts equal to models
+    round not clean (clean count 0)
 [x] easy: round 748 (2027-01-02, bug hunt: run-time failures and their places,
     programs with one mistake, the reports and the reproduced source; design:
     each condition of the front end forced both ways; newcomer walk of a new

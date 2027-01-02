@@ -1,0 +1,15 @@
+# a noinline function that only skipped code calls is checked as a function
+# without its calls, so its error names no call
+
+func noinline f(a i32) res {
+    var b = i8
+    b = a
+    res = b
+}
+
+func main() {
+    if 1 == 2 {
+        exit(f(300))
+    }
+    exit(0)
+}

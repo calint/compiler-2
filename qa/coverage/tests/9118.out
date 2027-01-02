@@ -1,0 +1,4 @@
+
+9118.baz:6:9: 'a' of type 'i32' is narrowed to 'i8', use 'i8(...)'
+    b = a
+        ^
