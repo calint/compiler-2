@@ -1486,6 +1486,20 @@ CLI_RUN_SOURCE_NAMES() {
     echo ok
 }
 
+# 'run.sh' without the compiler says so and keeps the listing of an earlier run
+CLI_RUN_WITHOUT_COMPILER() {
+    echo -n "cli 'run.sh' without the compiler: "
+    rm -rf gen-dir.d
+    mkdir gen-dir.d
+    cp ../../../run.sh 0418.baz gen-dir.d
+    echo listing >gen-dir.d/0418.s
+    expect_exit_1 gen-dir.d/run.sh 0418.baz >out 2>err
+    grep -Fq "'./baz' is missing" err
+    grep -Fxq listing gen-dir.d/0418.s
+    rm -rf gen-dir.d
+    echo ok
+}
+
 CLI -h 0
 # a flag takes no value
 CLI --nopt=1 1 --help
@@ -1616,6 +1630,7 @@ CLI_EMPTY_SOURCE
 CLI_CUT_SOURCE
 CLI_SOURCE_NAMES
 CLI_RUN_SOURCE_NAMES
+CLI_RUN_WITHOUT_COMPILER
 
 rm -f gen.s diff.baz out err gen-rv32i.bin
 

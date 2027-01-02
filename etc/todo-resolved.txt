@@ -1,6 +1,29 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 753 (2027-01-02, bug hunt: the frame and stack checks, the
+    line of a check in a statement of several lines, the built-ins on memory,
+    'foo', 'loop' and their jumps nested in functions; design: assignments,
+    'if', 'loop', the built-ins, the tokenizer, 'main.cpp' and the options;
+    newcomer walk of a Haskell programmer with type inference for lambda terms
+    on x86_64 and rv32i, all 93 tracked scripts in a fresh clone: not built,
+    built and with a wrong argument)
+    => design: nothing to change; the address of every variable by
+       'compile_lea' (the case of 'needs_compile_lea') changes no listing and
+       costs 0.9 to 2.4% of the instructions of a compile, not done
+    => walk: 80000 terms equal to a python twin; 'run.sh' without the compiler
+       emptied the tracked 'prog.s' (test 'CLI_RUN_WITHOUT_COMPILER');
+       'run-tests-and-print-usage.sh' and 'inline-depth.sh' exited with 0
+       without it; 'run-tests-and-print-peak-mem-usage.sh' blamed and left
+       'massif.out'; 'input-lines.py' hung when 20000 bytes stayed unread;
+       'fuzz-ub.py', 'check-widths.py', 'test-arena.py' and 'listing.py' name
+       the wrong argument or the missing compiler
+    => bug hunt: no defect; 121000 runs at the smallest '--vars' and '--stack'
+       with the accesses outside their areas watched, 26652 panics of
+       statements over several lines, 18384 builds with built-ins on memory
+       and 35976 with nested loops equal to models; 1.5.1 of the manual says
+       that a constant condition is folded first
+    round not clean (clean count 0)
 [x] easy: round 752 (2027-01-02, bug hunt: the handlers of the checks after
     round 751 in programs of several files, mixed widths, generic records with
     methods; design: the changes of rounds 742 to 751 as a whole, the

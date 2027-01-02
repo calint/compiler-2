@@ -268,7 +268,9 @@ time. The run-time result never depends on inlining.
 
 The parse rejects a statement after a path that cannot continue: after
 'return', 'break', 'continue', 'exit', an 'if' that leaves on every path or
-a 'loop' without 'break'.
+a 'loop' without 'break'. It folds a constant condition first, so the
+statement after 'if 1 < 3 { continue }' is not reached, and a 'loop' whose
+only 'break' is in 'if false break' is one without.
 
 The compile also knows the constant arguments of an inlined call, so it skips
 more: a branch whose condition folds to false, the operands after the one

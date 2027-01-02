@@ -6,6 +6,7 @@ import os
 import re
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -105,6 +106,9 @@ def compile_source(directory, source, vars_size, options):
     )
     return result
 
+
+if not (ROOT / "baz").exists():
+    sys.exit(f"'{ROOT / 'baz'}' is missing, build it with './make.sh -O3 build'")
 
 # Generated source, assembly, objects, and executables are deleted on exit.
 with tempfile.TemporaryDirectory(prefix="baz-arena-") as temporary:

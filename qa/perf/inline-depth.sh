@@ -34,6 +34,19 @@ if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
     exit 0
 fi
 
+case "${1:-8}" in
+*[!0-9]*)
+    usage >&2
+    exit 2
+    ;;
+esac
+
+# a missing compiler would read as a shape that fails at depth 1
+if [ ! -x ../../baz ]; then
+    echo "'../../baz' is missing, build it with './make.sh -O3 build'" >&2
+    exit 1
+fi
+
 max_depth=${1:-8}
 target=${2:-x86_64}
 limit=${LIMIT:-30}

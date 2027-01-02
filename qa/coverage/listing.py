@@ -189,6 +189,9 @@ KINDS = {"folds": folds, "stores": stores, "widths": widths,
 
 
 def main():
+    if len(sys.argv) != 4 or sys.argv[1] not in KINDS:
+        sys.exit(f"usage: {sys.argv[0]} {'|'.join(KINDS)} SOURCE TARGET <LISTING")
+
     kind, source_path, target = sys.argv[1:4]
     with open(source_path, encoding="latin-1") as f:
         source = f.read().split("\n")

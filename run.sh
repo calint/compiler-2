@@ -45,7 +45,11 @@ case "$(basename "$SRC")" in
     ;;
 esac
 
-# a missing source would leave an empty listing behind
+# a missing compiler or source would leave an empty listing behind
+if [ ! -x ./baz ]; then
+    echo "'./baz' is missing, build it with './make.sh -O3 build'" >&2
+    exit 1
+fi
 if [ ! -f "$SRC" ]; then
     printf 'source not found: %s\n' "$SRC" >&2
     exit 1

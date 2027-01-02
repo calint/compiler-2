@@ -1485,6 +1485,9 @@ def main():
     count = int(args[0]) if args else 200
     seed = int(args[1]) if len(args) > 1 else random.randrange(1 << 30)
     only = args[2] if len(args) > 2 else None
+    names = [s.name for s in SCENARIOS]
+    if only not in (None, *names):
+        sys.exit(f"no scenario '{only}', they are: {', '.join(names)}")
     if subsets:
         jobs = max(1, (os.cpu_count() or 2) - 2)
         return fl.run_fuzzer(fuzz_one, count, seed, jobs, task_args=(only,))

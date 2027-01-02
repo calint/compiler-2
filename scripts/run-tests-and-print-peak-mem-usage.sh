@@ -7,11 +7,25 @@ cd "$(dirname "$0")"
 
 cd ../qa/coverage/tests/
 
+# the output of valgrind is not shown, so a missing tool would not be
+if [ ! -x ../../../baz ]; then
+    echo "'baz' is missing, build it with './make.sh -O3 build'" >&2
+    exit 1
+fi
+if ! command -v valgrind >/dev/null; then
+    echo "required tool not found: valgrind" >&2
+    exit 1
+fi
+
+OUT="$(mktemp)"
+trap 'rm -f "$OUT"' EXIT
+# note: a shell such as dash runs no EXIT trap on a signal without this
+trap 'exit 1' INT TERM
+
 for file in *.baz; do
     printf '%s: ' "$file"
     # baz may exit non-zero for tests that expect an error
-    valgrind --tool=massif --massif-out-file=massif.out ../../../baz "$file" >/dev/null 2>/dev/null || true
+    valgrind --tool=massif --massif-out-file="$OUT" ../../../baz "$file" >/dev/null 2>/dev/null || true
     # the largest snapshot, compared as a number
-    sed -n 's/^mem_heap_B=//p' massif.out | sort -n | tail -n 1 | awk '{print $1 " mem_heap_B"}'
-    rm massif.out
+    sed -n 's/^mem_heap_B=//p' "$OUT" | sort -n | tail -n 1 | awk '{print $1 " mem_heap_B"}'
 done

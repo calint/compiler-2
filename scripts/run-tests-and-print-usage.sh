@@ -8,6 +8,12 @@ cd "$(dirname "$0")"
 
 cd ..
 
+# the errors of the tests are not shown, so a missing compiler would not be
+if [ ! -x ./baz ]; then
+    echo "'./baz' is missing, build it with './make.sh -O3 build'" >&2
+    exit 1
+fi
+
 for file in qa/coverage/tests/*.baz; do
     echo "File: $file"
     ./baz "$file" 2>/dev/null | tail -n 6

@@ -59,6 +59,10 @@ def comparisons(src):
 
 def main():
     directory = sys.argv[1] if len(sys.argv) > 1 else SRC
+
+    if not os.path.isdir(directory):
+        sys.exit(f"'{directory}' is not a directory")
+
     unused = set(ALLOWED)
     problems = []
 

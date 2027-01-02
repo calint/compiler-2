@@ -6,6 +6,10 @@ import pty
 import subprocess
 import sys
 import termios
+import threading
+
+if len(sys.argv) < 3:
+    sys.exit(f"usage: {sys.argv[0]} INPUT_FILE COMMAND [ARG...]")
 
 input_file = sys.argv[1]
 command = sys.argv[2:]
@@ -29,10 +33,17 @@ data += b"\x04" if data.endswith(b"\n") else b"\x04\x04"
 process = subprocess.Popen(command, stdin=slave)
 os.close(slave)
 
-while data:
-    data = data[os.write(master, data) :]
 
-# unread input is discarded when the child exits, so there is nothing to drain
-exit_code = process.wait()
-os.close(master)
-sys.exit(exit_code)
+def write_input():
+    rest = data
+    try:
+        while rest:
+            rest = rest[os.write(master, rest) :]
+    except OSError:
+        pass  # the command ended before it read all of the input
+
+
+# a write blocks when the command ends with much of the input unread, the thread
+# ends with the script then
+threading.Thread(target=write_input, daemon=True).start()
+sys.exit(process.wait())
