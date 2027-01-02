@@ -273,7 +273,7 @@ class assembler_rv32i final : public assembler {
     //
 
     auto align(const size_t size_bytes) -> void override {
-        add_record(std::format(".balign {}", size_bytes), 0,
+        add_record(0, std::format(".balign {}", size_bytes), 0,
                    alignment{
                        .size_bytes{size_bytes},
                    });
@@ -306,7 +306,7 @@ class assembler_rv32i final : public assembler {
     auto define_constant(const std::string_view name, const int64_t value)
         -> void override {
 
-        add_record(std::format(".equ {}, {}", name, value), 0,
+        add_record(0, std::format(".equ {}, {}", name, value), 0,
                    constant{
                        .name{std::string{name}},
                        .value{value},
@@ -621,7 +621,7 @@ class assembler_rv32i final : public assembler {
             return;
         }
 
-        replace_text(*last, instruction_text(*producer));
+        last->text = instruction_text(*producer);
     }
 
     auto mv(const size_t indent, const std::string_view rd,
@@ -933,7 +933,7 @@ class assembler_rv32i final : public assembler {
             assert(ins != nullptr);
 
             if (replace_source(*ins, copied, source)) {
-                replace_text(l, instruction_text(*ins));
+                l.text = instruction_text(*ins);
             }
         }
 
@@ -947,7 +947,7 @@ class assembler_rv32i final : public assembler {
         assert(taken != nullptr);
 
         taken->code = inverse_branch(taken->code);
-        replace_text(l, branch_text(*taken, l.jump->target));
+        l.text = branch_text(*taken, l.jump->target);
     }
 
     // a narrower load extends the value, which the register need not hold
@@ -1009,20 +1009,20 @@ class assembler_rv32i final : public assembler {
     auto add_instruction(const size_t indent, instruction ins) -> void {
         assert(has_valid_immediate(ins));
 
-        std::string text{indentation(indent) + instruction_text(ins)};
+        std::string text{instruction_text(ins)};
 
         const size_t count{encoded_instruction_count(ins)};
         const std::string target{ins.target};
 
-        add_record(std::move(text), count, std::move(ins));
+        add_record(indent, std::move(text), count, std::move(ins));
         mark_target(target);
     }
 
-    auto add_record(std::string text, const size_t instruction_count,
-                    record structured) -> void {
+    auto add_record(const size_t indent, std::string text,
+                    const size_t instruction_count, record structured) -> void {
 
         const size_t index{records_.add(std::move(structured))};
-        add_line(std::move(text), instruction_count, index);
+        add_line(indent, std::move(text), instruction_count, index);
     }
 
     auto branch_zero(const size_t indent, const op code,
@@ -1371,12 +1371,12 @@ class assembler_rv32i final : public assembler {
             return;
         }
 
+        const std::string indent{indentation(l.indent)};
+
         if (not l.jump or l.instruction_count == 1) {
-            std::println(os, "{}", l.text);
+            std::println(os, "{}{}", indent, l.text);
             return;
         }
-
-        const std::string_view indent{leading_whitespace(l.text)};
 
         const branch_condition* const taken{
             records_.find<branch_condition>(l),
@@ -2227,7 +2227,7 @@ class assembler_rv32i final : public assembler {
                      register_names.at(borrowed_register_),
                      borrowed_slot_offset_);
 
-        std::println(os, "{}", l.text);
+        std::println(os, "{}{}", indentation(l.indent), l.text);
     }
 
     static auto write_long_jump(std::ostream& os, const std::string_view indent,

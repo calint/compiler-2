@@ -284,7 +284,7 @@ class assembler_x86_64 final : public assembler {
     auto bits64() -> void { add_text("bits 64"); }
 
     auto call(const size_t indent, const std::string_view target) -> void {
-        add_instruction(std::format("{}call {}", indentation(indent), target));
+        add_instruction(indent, std::format("call {}", target));
         mark_target(target);
     }
 
@@ -295,32 +295,31 @@ class assembler_x86_64 final : public assembler {
     }
 
     auto instruction(const size_t indent, const op code) -> void {
-        add_instruction(indentation(indent) + std::string{mnemonic(code)});
+        add_instruction(indent, std::string{mnemonic(code)});
     }
 
     auto instruction(const size_t indent, const op code, const argument& value)
         -> void {
 
-        add_instruction(std::format("{}{} {}", indentation(indent),
-                                    mnemonic(code), argument_text(value)));
+        add_instruction(
+            indent, std::format("{} {}", mnemonic(code), argument_text(value)));
     }
 
     auto instruction(const size_t indent, const op code, const argument& dst,
                      const argument& src) -> void {
 
         std::string text{
-            indentation(indent) +
-                instruction_text(code, argument_text(dst), argument_text(src)),
+            instruction_text(code, argument_text(dst), argument_text(src)),
         };
 
         std::optional<memory_move> move{memory_move_of(code, dst, src)};
 
         if (not move) {
-            add_instruction(std::move(text));
+            add_instruction(indent, std::move(text));
             return;
         }
 
-        add_line(std::move(text), 1, records_.add(std::move(*move)));
+        add_line(indent, std::move(text), 1, records_.add(std::move(*move)));
     }
 
     auto jcc(const size_t indent, const condition cc,
@@ -365,7 +364,7 @@ class assembler_x86_64 final : public assembler {
 
         load->register_name = rd;
 
-        replace_text(*last, instruction_text(op::mov, rd, load->address));
+        last->text = instruction_text(op::mov, rd, load->address);
     }
 
     auto setcc(const size_t indent, const condition cc, const argument& dst)
@@ -387,8 +386,7 @@ class assembler_x86_64 final : public assembler {
             }),
         };
 
-        add_line(std::format("{}set{} {}", indentation(indent),
-                             condition_suffix(cc), operand),
+        add_line(indent, std::format("set{} {}", condition_suffix(cc), operand),
                  1, index);
     }
 
@@ -408,12 +406,13 @@ class assembler_x86_64 final : public assembler {
             // note: a comment or a string is a whole line, nasm reads no
             //       symbol in it
 
-            if (l.names_no_label) {
+            if (l.names_no_symbol) {
                 std::println(os, "{}", l.text);
                 continue;
             }
 
-            std::println(os, "{}", shorten_symbols(l.text, short_names));
+            std::println(os, "{}{}", indentation(l.indent),
+                         shorten_symbols(l.text, short_names));
         }
     }
 
@@ -449,7 +448,7 @@ class assembler_x86_64 final : public assembler {
         assert(jump != nullptr);
 
         jump->cc = inverse(jump->cc);
-        replace_text(l, jump_text(jump->cc, l.jump->target));
+        l.text = jump_text(jump->cc, l.jump->target);
     }
 
     // the register names the width when the address does not; a 32-bit load
@@ -478,7 +477,7 @@ class assembler_x86_64 final : public assembler {
             records_.find<condition_store>(set),
         };
 
-        if (stored == nullptr or code_text(test) != stored->retest) {
+        if (stored == nullptr or test.text != stored->retest) {
             return false;
         }
 
@@ -491,7 +490,7 @@ class assembler_x86_64 final : public assembler {
 
         jump->cc = jump->cc == condition::ne ? stored->cc : inverse(stored->cc);
 
-        replace_text(branch, jump_text(jump->cc, branch.jump->target));
+        branch.text = jump_text(jump->cc, branch.jump->target);
 
         return true;
     }
@@ -518,8 +517,8 @@ class assembler_x86_64 final : public assembler {
     // class methods
     //
 
-    auto add_instruction(std::string text) -> void {
-        add_line(std::move(text), 1);
+    auto add_instruction(const size_t indent, std::string text) -> void {
+        add_line(indent, std::move(text), 1);
     }
 
     // the load of 'l' when it is a 'mov' into qword 'register_name', else
@@ -614,12 +613,6 @@ class assembler_x86_64 final : public assembler {
 
         return std::format("{} [{}]", size_specifier(address.size_bytes),
                            address_text(address));
-    }
-
-    // the instruction of 'l' without its indentation
-    [[nodiscard]] static auto code_text(const line& l) -> std::string_view {
-        const std::string_view text{l.text};
-        return text.substr(leading_whitespace(text).size());
     }
 
     [[nodiscard]] static auto condition_suffix(const condition cc)

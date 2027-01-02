@@ -110,6 +110,9 @@ class assembler {
 
     // a line of the output and what the optimizations read of it
     struct line {
+        // written as the indentation before 'text', 0 for a comment, whose
+        // text has its own
+        size_t indent{};
         std::string text;
         // the label the line defines, empty for other lines
         std::string label;
@@ -124,7 +127,7 @@ class assembler {
         section which{};
         bool removed{};
         // a comment or a string names no symbol, whatever its text quotes
-        bool names_no_label{};
+        bool names_no_symbol{};
         // index of the target's structured form of the line
         std::optional<size_t> record;
     };
@@ -309,7 +312,7 @@ class assembler {
     [[nodiscard]] auto is_empty() const -> bool { return lines_.empty(); }
 
     auto label(const size_t indent, const std::string_view name) -> void {
-        add_text(std::format("{}{}:", indentation(indent), name));
+        add_line(indent, std::format("{}:", name), 0);
 
         current_lines().back().label = name;
     }
@@ -448,7 +451,7 @@ class assembler {
     // 'text' is the whole line, marker included
     auto add_comment(std::string text) -> void {
         add_text(std::move(text));
-        current_lines().back().names_no_label = true;
+        current_lines().back().names_no_symbol = true;
     }
 
     // a line of data, 'record' the target's form of it; the passes take a line
@@ -458,30 +461,31 @@ class assembler {
 
         assert(current_section_ != section::text);
 
-        add_line(std::move(text), 0, record);
+        add_line(0, std::move(text), 0, record);
     }
 
-    // 'text' is the instruction of 'jump' without indentation, 'record' the
-    // target's form of a branch, none for an unconditional jump
-    auto add_jump(const size_t indent, const std::string_view text,
-                  jump_info jump,
+    // 'text' is the instruction of 'jump', 'record' the target's form of a
+    // branch, none for an unconditional jump
+    auto add_jump(const size_t indent, std::string text, jump_info jump,
                   const std::optional<size_t> record = std::nullopt) -> void {
 
         assert(current_section_ == section::text);
 
-        add_line(std::format("{}{}", indentation(indent), text), 1, record);
+        add_line(indent, std::move(text), 1, record);
 
         current_lines().back().jump =
             std::make_unique<jump_info>(std::move(jump));
     }
 
-    auto add_line(std::string text, const size_t instruction_count,
+    auto add_line(const size_t indent, std::string text,
+                  const size_t instruction_count,
                   const std::optional<size_t> record = std::nullopt) -> void {
 
         // note: only code has instructions
         assert(current_section_ == section::text or instruction_count == 0);
 
         current_lines().push_back({
+            .indent{indent},
             .text{std::move(text)},
             .label{},
             .target{},
@@ -489,7 +493,7 @@ class assembler {
             .instruction_count{instruction_count},
             .which{current_section_},
             .removed{},
-            .names_no_label{},
+            .names_no_symbol{},
             .record{record},
         });
     }
@@ -500,11 +504,11 @@ class assembler {
                     const std::optional<size_t> record = std::nullopt) -> void {
 
         add_data(std::move(text), record);
-        current_lines().back().names_no_label = true;
+        current_lines().back().names_no_symbol = true;
     }
 
     // a line that emits no code, e.g. a directive
-    auto add_text(std::string text) -> void { add_line(std::move(text), 0); }
+    auto add_text(std::string text) -> void { add_line(0, std::move(text), 0); }
 
     // the line index of each label
     [[nodiscard]] auto label_lines() const
@@ -634,22 +638,11 @@ class assembler {
         });
     }
 
-    [[nodiscard]] static auto leading_whitespace(const std::string_view text)
-        -> std::string_view {
-
-        return text.substr(0, text.find_first_not_of(" \t"));
-    }
-
     // kept so line indexes stay valid, it is not written
     static auto remove(line& l) -> void {
         l.jump.reset();
         l.instruction_count = 0;
         l.removed = true;
-    }
-
-    // the instruction of 'l' changed to 'text', the indentation kept
-    static auto replace_text(line& l, const std::string_view text) -> void {
-        l.text = std::format("{}{}", leading_whitespace(l.text), text);
     }
 
   private:
