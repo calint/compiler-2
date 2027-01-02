@@ -1,6 +1,20 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 760 (2027-01-02, bug hunt: every list of '--checks', the
+    sector built-ins with records, the limit of the registers, 68 kinds of
+    mistakes in nested calls, generics and included files; design: the longest
+    functions, those with the most parameters, pairs of similar ones;
+    newcomer walk of a JavaScript programmer with a line editor on x86_64,
+    rv32i and rv32i-fpga, and a built-in 'toggle' added from the manual and
+    the source alone, then dropped)
+    => design: nothing to change
+    => walk: nothing found; 292203 lines equal to a python twin
+    => bug hunt: no defect; 18000 runs with lists of checks, 10800 builds with
+       sectors, 5400 near the limit of the registers and 8000 programs with
+       one mistake equal to models
+    round clean (clean count 2), the loop ends: two rounds in a row fixed no
+    defect and changed no design
 [x] easy: round 759 (2027-01-02, bug hunt: the jumps after round 758, generic
     functions with several type parameters, input at run time, records with
     padding; design: the fields of all 292 structs and classes, 'machine.hpp'
