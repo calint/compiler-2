@@ -23,9 +23,15 @@ trap 'rm -f "$OUT"' EXIT
 trap 'exit 1' INT TERM
 
 for file in *.baz; do
-    printf '%s: ' "$file"
+    # a run that measures nothing would show the peak of the file before it
+    : >"$OUT"
     # baz may exit non-zero for tests that expect an error
     valgrind --tool=massif --massif-out-file="$OUT" ../../../baz "$file" >/dev/null 2>/dev/null || true
     # the largest snapshot, compared as a number
-    sed -n 's/^mem_heap_B=//p' "$OUT" | sort -n | tail -n 1 | awk '{print $1 " mem_heap_B"}'
+    peak=$(sed -n 's/^mem_heap_B=//p' "$OUT" | sort -n | tail -n 1)
+    if [ -z "$peak" ]; then
+        echo "valgrind measured nothing for '$file', it does not run a sanitizer build of baz" >&2
+        exit 1
+    fi
+    echo "$file: $peak mem_heap_B"
 done

@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 754 (2027-01-02, bug hunt: programs of several files,
+    literals, comments and 'dat' data, the optimizer of the emitted lines;
+    design: the functions entered for three statements from the source text to
+    the lines, recorded on x86_64 and rv32i; newcomer walk of a Pascal
+    programmer with an appointment book on x86_64 and rv32i-fpga, the
+    identifiers, paths, 'foo', 'if' and 'loop', the scripts of round 753,
+    'SKILLS.md', 'AGENTS.md' and the documents of the fuzzers and emulator)
+    => design: nothing to change; the one question answered twice on the way is
+       the item of round 654 in 'todo.txt'
+    => walk: 20000 sessions equal to a python twin; since round 753
+       'run-tests-and-print-peak-mem-usage.sh' ended with 0 when valgrind
+       measured nothing, e.g. a sanitizer build, it names the file and fails
+       (test 'CLI_PEAK_MEM_WITHOUT_MEASUREMENT')
+    => bug hunt: no defect; 8000 trees of files, 15000 programs of data and
+       about 24000 runs with and without the optimizer equal to models, 3366
+       images equal with other white space
+    round not clean (clean count 0)
 [x] easy: round 753 (2027-01-02, bug hunt: the frame and stack checks, the
     line of a check in a statement of several lines, the built-ins on memory,
     'foo', 'loop' and their jumps nested in functions; design: assignments,

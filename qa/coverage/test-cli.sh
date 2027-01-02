@@ -1500,6 +1500,24 @@ CLI_RUN_WITHOUT_COMPILER() {
     echo ok
 }
 
+# the peak memory script stops when valgrind measures nothing, as it does on a
+# sanitizer build
+CLI_PEAK_MEM_WITHOUT_MEASUREMENT() {
+    echo -n "cli peak memory script without a measurement: "
+    rm -rf gen-dir.d
+    mkdir -p gen-dir.d/bin gen-dir.d/scripts gen-dir.d/qa/coverage/tests
+    cp ../../../scripts/run-tests-and-print-peak-mem-usage.sh gen-dir.d/scripts
+    cp 0418.baz gen-dir.d/qa/coverage/tests
+    printf '#!/bin/sh\nexit 1\n' >gen-dir.d/bin/valgrind
+    cp gen-dir.d/bin/valgrind gen-dir.d/baz
+    chmod +x gen-dir.d/bin/valgrind gen-dir.d/baz
+    PATH="$PWD/gen-dir.d/bin:$PATH" \
+        expect_exit_1 gen-dir.d/scripts/run-tests-and-print-peak-mem-usage.sh >out 2>err
+    grep -Fq "measured nothing for '0418.baz'" err
+    rm -rf gen-dir.d
+    echo ok
+}
+
 CLI -h 0
 # a flag takes no value
 CLI --nopt=1 1 --help
@@ -1631,6 +1649,7 @@ CLI_CUT_SOURCE
 CLI_SOURCE_NAMES
 CLI_RUN_SOURCE_NAMES
 CLI_RUN_WITHOUT_COMPILER
+CLI_PEAK_MEM_WITHOUT_MEASUREMENT
 
 rm -f gen.s diff.baz out err gen-rv32i.bin
 
