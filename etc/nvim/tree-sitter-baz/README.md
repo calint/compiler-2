@@ -69,14 +69,14 @@ cp plugin/baz-lsp.lua ~/.local/share/nvim/site/plugin/
    `:checkhealth vim.lsp` or `:LspInfo`.
 
 Supported requests (LazyVim keys): document symbols (`<leader>cs`), go to
-definition (`gd`), references (`gr`) and rename (`<leader>cr`).
+definition (`gd`), hover (`K`), references (`gr`) and rename (`<leader>cr`).
 
 `make.sh` runs steps 1 and 2 and copies the files to the `tree-sitter-baz`
 project.
 
 ## testing the language server
 
-`qa/test.sh` runs references, definition, rename and document symbols
+`qa/test.sh` runs references, definition, hover, rename and document symbols
 against `qa/src/` with the plugin in this directory (needs the parser
 from the steps above).
 

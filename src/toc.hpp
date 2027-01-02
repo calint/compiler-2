@@ -3009,7 +3009,8 @@ class noinline_body_list final {
 //   'is_dry_run'              held by the machine, set by 'dry_run'
 //                             ('machine::dry_run'); read by
 //                             'add_noinline_body' (a body to check, not
-//                             emit) and by 'machine::comment'
+//                             emit), by 'machine::comment' and by
+//                             'machine::end_noinline_body' (not reported)
 //   'scope::is_without_call'  set by 'stmt_def_func::frame_scope' with no
 //                             array length known and 'scope::main_func'; read
 //                             for the innermost function by 'check_skipped'

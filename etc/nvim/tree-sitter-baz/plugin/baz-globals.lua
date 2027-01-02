@@ -4,6 +4,8 @@
 --   or the named return value
 --   '#baz-type?' true when the identifier names a 'type' of the file or a
 --   built-in type, e.g. the initializer of 'var tz = tokenizer' or 'var x = i8'
+--   '#baz-generic-type?' and '#baz-generic-constant?' true when the identifier
+--   uses a generic parameter, 'T' or 'capacity' of '<T type, capacity>'
 -- directive for queries/aerial.scm:
 --   '#baz-qualified-name! @receiver @name' sets the text of @name to
 --   'receiver.name', or leaves it alone when there is no receiver

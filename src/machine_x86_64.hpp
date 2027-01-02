@@ -1000,8 +1000,6 @@ class machine_x86_64 final : public machine {
 
         const std::string_view label{routine_label(function)};
 
-        mark_used(label);
-
         if (function == target_call::read or function == target_call::write) {
             call_saving_live(site.indent, label, io_clobbered);
             return;

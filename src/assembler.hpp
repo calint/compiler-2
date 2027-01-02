@@ -294,12 +294,13 @@ class assembler {
         return captured;
     }
 
-    // lines in a capture not yet appended are not searched
-    [[nodiscard]] auto defines_label(const std::string_view name) const
-        -> bool {
+    // a line calls or jumps to the label 'name'
+    [[nodiscard]] auto goes_to(const std::string_view name) const -> bool {
+        assert(not is_capturing());
 
-        return std::ranges::any_of(
-            lines_, [&](const line& l) -> bool { return l.label == name; });
+        return std::ranges::any_of(lines_, [&](const line& l) -> bool {
+            return l.call_target == name or (l.jump and l.jump->target == name);
+        });
     }
 
     // valid once jumps are resolved (on rv32i 'resolve_jumps')
@@ -712,6 +713,9 @@ class assembler {
 
         std::unordered_set<std::string_view> named;
         for (const line& l : lines_) {
+            // note: every routine and body that is called is emitted
+            assert(l.call_target.empty() or labels.contains(l.call_target));
+
             // a label line names only its own label
             if (l.jump or not l.label.empty() or l.names_no_label) {
                 continue;

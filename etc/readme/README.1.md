@@ -238,8 +238,8 @@ the binary image itself.
   header), with a coverage and sanitizer build that replaces `./baz` and
   is many times slower, coverage report in `qa/coverage/report/`
 * neovim (lazyvim, see [`etc/nvim/tree-sitter-baz/`](etc/nvim/tree-sitter-baz/))
-  with syntax highlighting and lsp (symbols, go to definition, rename,
-  references)
+  with syntax highlighting and lsp (symbols, go to definition, hover,
+  references, rename)
 * example application [`roome/src/main.baz`](roome/src/main.baz), a text
   adventure that `roome/run.sh` runs on the fpga soft core emulator; type
   `help` for the commands and `go home` to end it

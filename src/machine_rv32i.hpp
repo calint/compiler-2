@@ -1317,7 +1317,6 @@ class machine_rv32i : public machine {
         assert(not is_any_unavailable(io_routine_clobbered_));
 
         assembler_.call(indent, label, "a7");
-        mark_used(label);
     }
 
     //
@@ -1487,8 +1486,6 @@ class machine_rv32i : public machine {
         const operation_scope scope{*this, dst, src};
 
         const helper_spec& spec{helper_spec_of(routine)};
-
-        mark_used(spec.label);
 
         const std::vector<std::string_view> saved{
             live_clobbered(spec.clobbers, dst),

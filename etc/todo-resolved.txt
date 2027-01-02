@@ -1,6 +1,27 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 750 (2027-01-02, bug hunt: the one list of checked bodies of
+    round 749, array parameters, constants in every place that takes one;
+    design: the compiler from its output up, the instances of generics and the
+    built-ins on memory; newcomer walk of a Lua programmer with a game of
+    hearts on x86_64 and rv32i, 'program.hpp', 'compile_toc', the definitions,
+    chapters 3 to 5 of the manual, lists by hand in the tools)
+    => design: the shared routines that the code uses were a set that each
+       call marked, copied for every version and compared with the labels at
+       the end; the lines hold the calls and jumps, so 'machine::is_used' asks
+       them ('assembler::goes_to') and 'mark_used' is gone; no listing
+       changes, also in 25776 compiles with other versions and checks; three
+       seeded faults found by the tests
+    => walk: 289523 lines of the game equal to a python twin; 'perf.sh'
+       counted a method under the class of an argument (87 of 1589 symbols);
+       'hover' of the editor support is documented; the game needed 'noinline'
+       for the registers of x86_64, where the advice to use 'let' did not help
+       twice (the item of round 597 in 'todo.txt')
+    => bug hunt: no defect; 52000 call graphs against a model of 1.5 of the
+       manual and 9000 with inlined recursion against the build before, 800
+       programs with array parameters, 3000 with constants equal to models
+    round not clean (clean count 0)
 [x] easy: round 749 (2027-01-02, bug hunt: built-ins, hidden names and results
     set in parts after round 748, 'i64', strings and input, programs of several
     files; design: the compiler as a whole, followed through a program with a

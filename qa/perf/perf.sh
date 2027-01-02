@@ -203,12 +203,14 @@ report("baz-children", "overhead_children,overhead,dso,symbol",
 write_text("baz-callgraph", perf_output(compiler + ["--children", "--percent-limit", "0.5",
                                                    "--call-graph", "graph,0.5,caller"]))
 
-# the classes of the compiler, whose members are its symbols
+# the classes of the compiler, whose members are its symbols; a class in the
+# arguments does not own the symbol, e.g. 'machine' of
+# 'expr_arith::emit_operation(compile_toc&, machine::factor_use)'
 classes = set()
 for source in Path("../../src").iterdir():
     classes.update(re.findall(r"^(?:class|struct) (\w+)(?: final)?[ :{]",
                               source.read_text(), re.MULTILINE))
-owner = re.compile(r"^(?:.*?\s)?(" + "|".join(sorted(classes)) + r"|lut<[^>]+>)::")
+owner = re.compile(r"^(?:[^(]*?\s)??(" + "|".join(sorted(classes)) + r"|lut<[^>]+>)::")
 project = []
 groups = {}
 unresolved = 0.0
