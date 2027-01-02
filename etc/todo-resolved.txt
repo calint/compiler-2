@@ -1,6 +1,23 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 759 (2027-01-02, bug hunt: the jumps after round 758, generic
+    functions with several type parameters, input at run time, records with
+    padding; design: the fields of all 292 structs and classes, 'machine.hpp'
+    and the rv32i backends, the callers of the 'ub_*' rules; newcomer walk of
+    an assembly programmer with a satisfiability solver on x86_64 and rv32i,
+    the options, the definitions, 60 test cases at random, the linters with 43
+    seeded violations)
+    => design: nothing to change; measured and not done: one variant for the
+       exclusive fields of 'scope' (3 lines more, no rule less), 'call_site'
+       moved instead of copied (0.12% fewer instructions)
+    => walk: 8700 inputs equal to a python twin; a comment of
+       'check-readme-names.py' stood above the wrong line; for the user:
+       'AGENTS.md' says that 'format-source.sh' puts blank lines around
+       declarations, which it does not do at namespace scope
+    => bug hunt: no defect; 24000 compiles equal to the build before round 758
+       and 18000 runs equal to models, 46 of them with bodies beyond 1 MiB
+    round clean (clean count 1)
 [x] easy: round 758 (2027-01-02, bug hunt: definite assignment, whole
     programs of 150 to 550 lines, programs with one token changed; design: the
     x86_64 backend, the assemblers, generics and the 'ub_*' headers; newcomer

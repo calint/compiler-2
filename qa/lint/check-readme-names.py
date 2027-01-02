@@ -24,10 +24,10 @@ CASES = os.path.join(ROOT, 'qa', 'coverage', 'cases.sh')
 # 'plan_writes::x', fails too, except these
 EXTERNAL_SCOPES = {'std'}
 
-# a whole quoted text that is a name, a scoped name or a file name
 # a 'scope::name' outside quotes, e.g. 'path_address::indexed_element' at the
 # start of a row of a table
 SCOPED = re.compile(r"(?<![\w'])([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_~][A-Za-z0-9_]*)+)(?![\w'])")
+# a whole quoted text that is a name, a scoped name or a file name
 QUOTED = re.compile(r"'([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_~][A-Za-z0-9_]*)*(?:\.[ch]pp)?)'")
 WORD = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 
