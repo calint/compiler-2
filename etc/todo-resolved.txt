@@ -1,6 +1,26 @@
 --------------------------------------------------------------------------------
 [ ] open   [o] ongoing   [x] done   [-] discarded with reasoning   [p] pending
 --------------------------------------------------------------------------------
+[x] easy: round 758 (2027-01-02, bug hunt: definite assignment, whole
+    programs of 150 to 550 lines, programs with one token changed; design: the
+    x86_64 backend, the assemblers, generics and the 'ub_*' headers; newcomer
+    walk of a Python programmer with a text layout program on x86_64, rv32i
+    and rv32i-fpga, 'compile_toc', the calls and 30 smaller headers, chapters
+    1 and 2 and the catalog 8.1 of the manual, 'todo.txt')
+    => design: the label a line goes to was in 'line::target' for a call and
+       in an allocated 'jump_info' for a jump; it is in 'line::target' for
+       both, 'line::is_jump' marks the jumps of the optimizer, 'jump_info' is
+       gone; no listing changes, 0 (x86_64) and 0.2% (rv32i) more instructions
+       to compile roome, peak memory of 40000 checked statements 1165 to 1153
+       MB and 1268 to 1350 MB; three seeded faults found by the tests, the
+       scratch register of an inverted branch only by
+       'test-far-jumps-no-scratch.sh'
+    => walk: 7000 documents equal to a python twin; five items of 'todo.txt'
+       named what rounds 749 and 755 and earlier ones changed
+    => bug hunt: no defect; 10500 functions equal to a model of definite
+       assignment, 10076 runs of 1900 whole programs equal to python twins,
+       50812 programs with a changed token without a crash
+    round not clean (clean count 0)
 [x] easy: round 757 (2027-01-02, bug hunt: constants folded against the same
     values at run time, shifts, division and products at the limits, generic
     arguments and deduction; design: the three areas that took a new reader

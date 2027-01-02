@@ -7,8 +7,6 @@
 #include <cstdint>
 #include <format>
 #include <functional>
-#include <iterator>
-#include <memory>
 #include <optional>
 #include <ranges>
 #include <span>
@@ -99,15 +97,6 @@ class assembler {
     enum class section : uint8_t { text, rodata, data, variables };
 
   protected:
-    // a jump the optimizer sees; a subclass keeps the condition of a branch
-    // in the record of its line, an unconditional jump has no record
-    struct jump_info {
-        std::string target;
-        // a free register for targets that need one to reach far, empty when
-        // none is free
-        std::string scratch;
-    };
-
     // a line of the output and what the optimizations read of it
     struct line {
         // written as the indentation before 'text', 0 for a comment, whose
@@ -116,10 +105,15 @@ class assembler {
         std::string text;
         // the label the line defines, empty for other lines
         std::string label;
-        // the label that a call or a jump without 'jump' goes to, empty for
-        // other lines; the rv32i target keeps any label of an instruction
+        // the label that a call or a jump goes to, empty for other lines; the
+        // rv32i target keeps any label of an instruction
         std::string target;
-        std::unique_ptr<jump_info> jump;
+        // a jump the optimizer sees; a subclass keeps the condition of a
+        // branch in the record of its line, an unconditional jump has none
+        bool is_jump{};
+        // of such a jump, a free register for targets that need one to reach
+        // far, empty when none is free
+        std::string scratch;
         // machine instructions, so a pseudo instruction counts as the ones it
         // expands to, zero when the line emits no code
         size_t instruction_count{};
@@ -275,7 +269,7 @@ class assembler {
     auto add_separator_newline() -> void { add_text(""); }
 
     auto append(captured_lines lines) -> void {
-        std::ranges::move(lines, std::back_inserter(current_lines()));
+        current_lines().append_range(std::move(lines) | std::views::as_rvalue);
     }
 
     // lines added by 'emit' are kept apart so a version can be chosen; an
@@ -324,6 +318,7 @@ class assembler {
 
         assert(not is_capturing());
 
+        // note: a body is entered by calls only, no jump goes to its label
         std::unordered_map<std::string_view, size_t> calls;
         for (const line& l : lines_) {
             if (not l.target.empty()) {
@@ -421,9 +416,7 @@ class assembler {
 
         std::vector<std::string_view> named;
         for (const line& l : lines_) {
-            if (l.jump) {
-                named.push_back(l.jump->target);
-            } else if (not l.target.empty()) {
+            if (not l.target.empty()) {
                 named.push_back(l.target);
             }
         }
@@ -464,17 +457,20 @@ class assembler {
         add_line(0, std::move(text), 0, record);
     }
 
-    // 'text' is the instruction of 'jump', 'record' the target's form of a
-    // branch, none for an unconditional jump
-    auto add_jump(const size_t indent, std::string text, jump_info jump,
+    // 'text' is the instruction of a jump to 'target', 'scratch' as in 'line',
+    // 'record' the target's form of a branch, none for an unconditional jump
+    auto add_jump(const size_t indent, std::string text,
+                  const std::string_view target, const std::string_view scratch,
                   const std::optional<size_t> record = std::nullopt) -> void {
 
         assert(current_section_ == section::text);
 
         add_line(indent, std::move(text), 1, record);
 
-        current_lines().back().jump =
-            std::make_unique<jump_info>(std::move(jump));
+        line& added{current_lines().back()};
+        added.target = target;
+        added.is_jump = true;
+        added.scratch = scratch;
     }
 
     auto add_line(const size_t indent, std::string text,
@@ -489,7 +485,8 @@ class assembler {
             .text{std::move(text)},
             .label{},
             .target{},
-            .jump{},
+            .is_jump{},
+            .scratch{},
             .instruction_count{instruction_count},
             .which{current_section_},
             .removed{},
@@ -571,13 +568,13 @@ class assembler {
         return text;
     }
 
-    // the line of the label 'jump' goes to; the backend defines the labels
-    // it jumps to
+    // the line of the label the jump 'l' goes to; the backend defines the
+    // labels it jumps to
     [[nodiscard]] static auto
     destination(const std::unordered_map<std::string_view, size_t>& labels,
-                const jump_info& jump) -> size_t {
+                const line& l) -> size_t {
 
-        const auto found{labels.find(jump.target)};
+        const auto found{labels.find(l.target)};
 
         assert(found != labels.end());
 
@@ -629,7 +626,7 @@ class assembler {
 
     // a jump taken on a condition, which its record holds
     [[nodiscard]] static auto is_branch(const line& l) -> bool {
-        return l.jump and l.record;
+        return l.is_jump and l.record;
     }
 
     [[nodiscard]] static auto is_numeric(const std::string_view text) -> bool {
@@ -640,7 +637,8 @@ class assembler {
 
     // kept so line indexes stay valid, it is not written
     static auto remove(line& l) -> void {
-        l.jump.reset();
+        l.target.clear();
+        l.is_jump = false;
         l.instruction_count = 0;
         l.removed = true;
     }
@@ -689,11 +687,9 @@ class assembler {
     // the branch 'l' inverted to go where 'removed' went, with its scratch,
     // chosen after the compared registers were freed; every branch the
     // optimizer sees has an inverse
-    auto invert(line& l, const jump_info& removed) -> void {
-        jump_info& jump{*l.jump};
-
-        jump.target = removed.target;
-        jump.scratch = removed.scratch;
+    auto invert(line& l, const line& removed) -> void {
+        l.target = removed.target;
+        l.scratch = removed.scratch;
         invert_branch(l);
     }
 
@@ -722,11 +718,11 @@ class assembler {
 
         line& first{lines_.at(index)};
 
-        if (not first.jump) {
+        if (not first.is_jump) {
             return false;
         }
 
-        const size_t target{destination(labels, *first.jump)};
+        const size_t target{destination(labels, first)};
 
         const size_t target_code{next_instruction(target)};
         const size_t next{next_instruction(index + 1)};
@@ -746,7 +742,7 @@ class assembler {
 
         line& second{lines_.at(next)};
 
-        if (not second.jump or is_branch(second)) {
+        if (not second.is_jump or is_branch(second)) {
             return false;
         }
 
@@ -757,7 +753,7 @@ class assembler {
             return true;
         }
 
-        const size_t second_target{destination(labels, *second.jump)};
+        const size_t second_target{destination(labels, second)};
 
         // both outcomes continue at the same place
         if (target_code == next_instruction(second_target)) {
@@ -771,7 +767,7 @@ class assembler {
             return false;
         }
 
-        invert(first, *second.jump);
+        invert(first, second);
 
         remove(second);
         ++optimizations_.inverted_branches;

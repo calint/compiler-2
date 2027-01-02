@@ -698,23 +698,14 @@ class assembler_rv32i final : public assembler {
 
         const size_t index{records_.add(taken)};
 
-        add_jump(indent, branch_text(taken, target),
-                 {
-                     .target{std::string{target}},
-                     .scratch{std::string{scratch}},
-                 },
-                 index);
+        add_jump(indent, branch_text(taken, target), target, scratch, index);
     }
 
     // an unconditional jump grown until it reaches 'target'
     auto resolved_jump(const size_t indent, const std::string_view target,
                        const std::string_view scratch) -> void {
 
-        add_jump(indent, std::format("j {}", target),
-                 {
-                     .target{std::string{target}},
-                     .scratch{std::string{scratch}},
-                 });
+        add_jump(indent, std::format("j {}", target), target, scratch);
     }
 
     auto ret(const size_t indent) -> void {
@@ -947,7 +938,7 @@ class assembler_rv32i final : public assembler {
         assert(taken != nullptr);
 
         taken->code = inverse_branch(taken->code);
-        l.text = branch_text(*taken, l.jump->target);
+        l.text = branch_text(*taken, l.target);
     }
 
     // a narrower load extends the value, which the register need not hold
@@ -1140,8 +1131,7 @@ class assembler_rv32i final : public assembler {
                                    const symbol_table& symbols) const
         -> std::vector<uint32_t> {
 
-        const jump_info& jump{*l.jump};
-        const int64_t target{symbol_value(symbols, jump.target, line_index)};
+        const int64_t target{symbol_value(symbols, l.target, line_index)};
         const jump_reach reach_form{reach(l)};
 
         const branch_condition* const taken{
@@ -1150,7 +1140,7 @@ class assembler_rv32i final : public assembler {
 
         // an unconditional jump
         if (taken == nullptr) {
-            return long_jump(reach_form, jump, target - address);
+            return long_jump(reach_form, l.scratch, target - address);
         }
 
         if (reach_form == jump_reach::branch) {
@@ -1172,8 +1162,9 @@ class assembler_rv32i final : public assembler {
             address + static_cast<int64_t>(one_instruction_bytes),
         };
 
-        std::ranges::copy(long_jump(reach_form, jump, target - jump_address),
-                          std::back_inserter(words));
+        std::ranges::copy(
+            long_jump(reach_form, l.scratch, target - jump_address),
+            std::back_inserter(words));
 
         return words;
     }
@@ -1183,7 +1174,7 @@ class assembler_rv32i final : public assembler {
                                    const symbol_table& symbols) const
         -> std::vector<uint32_t> {
 
-        if (l.jump) {
+        if (l.is_jump) {
             return encode_jump(l, line_index, address, symbols);
         }
 
@@ -1209,13 +1200,13 @@ class assembler_rv32i final : public assembler {
         for (size_t index{}; index < lines().size(); ++index) {
             line& l{lines().at(index)};
 
-            if (not l.jump) {
+            if (not l.is_jump) {
                 continue;
             }
 
             // 'destination' asserts that the label exists, an unknown offset
             // would leave the jump unchecked
-            const size_t target{destination(labels, *l.jump)};
+            const size_t target{destination(labels, l)};
 
             const size_t target_offset{label_offset(image, target)};
 
@@ -1373,7 +1364,7 @@ class assembler_rv32i final : public assembler {
 
         const std::string indent{indentation(l.indent)};
 
-        if (not l.jump or l.instruction_count == 1) {
+        if (not l.is_jump or l.instruction_count == 1) {
             std::println(os, "{}{}", indent, l.text);
             return;
         }
@@ -1717,7 +1708,7 @@ class assembler_rv32i final : public assembler {
         // note: the far forms reach every address, so they do not grow
         assert(current == jump_reach::jal);
 
-        if (l.jump->scratch.empty()) {
+        if (l.scratch.empty()) {
             return jump_reach::borrowed;
         }
 
@@ -2006,13 +1997,13 @@ class assembler_rv32i final : public assembler {
     // the jump of 'reach_form' after the skip of a conditional, or all of a
     // 'j', 'distance' from its first instruction
     [[nodiscard]] static auto long_jump(const jump_reach reach_form,
-                                        const jump_info& jump,
+                                        const std::string_view scratch,
                                         const int64_t distance)
         -> std::vector<uint32_t> {
 
         if (reach_form == jump_reach::far) {
             return pc_relative(jalr_encoding_, zero_register_,
-                               number_of(jump.scratch), distance);
+                               number_of(scratch), distance);
         }
 
         if (reach_form == jump_reach::borrowed) {
@@ -2236,9 +2227,7 @@ class assembler_rv32i final : public assembler {
         const jump_reach reach_form{reach(l)};
 
         if (reach_form == jump_reach::far) {
-            std::println(os, "{}jump {}, {}", indent, l.jump->target,
-                         l.jump->scratch);
-
+            std::println(os, "{}jump {}, {}", indent, l.target, l.scratch);
             return;
         }
 
@@ -2250,13 +2239,13 @@ class assembler_rv32i final : public assembler {
             std::println(os, "{}sw {}, {}(sp)", indent, borrowed,
                          borrowed_slot_offset_);
 
-            std::println(os, "{}jump {}, {}", indent,
-                         landing_label(l.jump->target), borrowed);
+            std::println(os, "{}jump {}, {}", indent, landing_label(l.target),
+                         borrowed);
 
             return;
         }
 
-        std::println(os, "{}j {}", indent, l.jump->target);
+        std::println(os, "{}j {}", indent, l.target);
     }
 
     // little endian regardless of the host

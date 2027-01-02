@@ -331,21 +331,12 @@ class assembler_x86_64 final : public assembler {
             }),
         };
 
-        add_jump(indent, jump_text(cc, target),
-                 {
-                     .target{std::string{target}},
-                     .scratch{},
-                 },
-                 index);
+        add_jump(indent, jump_text(cc, target), target, {}, index);
     }
 
     // jumps go to the base as jumps so they can be optimized
     auto jmp(const size_t indent, const std::string_view target) -> void {
-        add_jump(indent, std::format("jmp {}", target),
-                 {
-                     .target{std::string{target}},
-                     .scratch{},
-                 });
+        add_jump(indent, std::format("jmp {}", target), target, {});
     }
 
     // copies qword register 'rs' to 'rd' where 'rs' is written before it is
@@ -448,7 +439,7 @@ class assembler_x86_64 final : public assembler {
         assert(jump != nullptr);
 
         jump->cc = inverse(jump->cc);
-        l.text = jump_text(jump->cc, l.jump->target);
+        l.text = jump_text(jump->cc, l.target);
     }
 
     // the register names the width when the address does not; a 32-bit load
@@ -490,7 +481,7 @@ class assembler_x86_64 final : public assembler {
 
         jump->cc = jump->cc == condition::ne ? stored->cc : inverse(stored->cc);
 
-        branch.text = jump_text(jump->cc, branch.jump->target);
+        branch.text = jump_text(jump->cc, branch.target);
 
         return true;
     }

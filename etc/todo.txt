@@ -265,7 +265,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     f(a i8[])' with 'a[4]', called as 'f(b)' in an inlined 'g(b i8[])',
     'g(a)' of an 'i8[8]' and 'g(c)' of an 'i8[4]' in 'main' report only
     "called from 'f(b)'", not which call of 'g'; the same when 'g' is
-    noinline ('noinline_body::call_tk', 'with_call_frame_on_error').
+    noinline ('noinline_body::call_tk', 'stmt_def_func::compile_requested').
     proposed: 'compile_toc::add_noinline_body' keeps the frames of the
     request, the call of each inlined function scope and the request
     frames of the body being compiled, so the error lists the path as an
@@ -576,6 +576,7 @@ is the test 'qa/coverage/tests/NNNN.baz'
     4. move 'call_site::add_call_frame' into 'inline_call'
     5. 'generic_type_info::fields_tk' a token, not an optional
     6. drop the parameter of 'emit_stderr_write', both callers pass 1
+       => done, it has none
 [ ] easy: (round 604, the line passes) nothing asserts that no code is added
     after 'optimize' and 'resolve_jumps' (the comment of 'jumps_resolved_'
     states it); code added then would skip the passes and an rv32i jump
@@ -1460,11 +1461,9 @@ is the test 'qa/coverage/tests/NNNN.baz'
     follows: a dead 'mv t0, a0' stays (0837 with '--checks=noub,line'),
     stopping only at a read of the copy after the source changed is about
     15 lines and changes 27 of about 8600 suite listings by one
-    instruction each; no test distinguishes a compiler where labels named
-    outside jumps are not entries (such a label always follows an
-    unconditional transfer); the tutorial does not say that a variable
-    argument must have exactly the type of its parameter; a zero divisor
-    without the check exits 253 on rv32i
+    instruction each; the tutorial does not say that a variable argument
+    must have exactly the type of its parameter; a zero divisor without the
+    check exits 253 on rv32i
     => 2026-11-23: the tutorial says it at 'low_byte'; open: the 'copy_end'
        optimization
 [ ] easy: (round 422, a hunt of values into destinations and a walk of
@@ -1728,8 +1727,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
     'get(a)'"), not the calls down to 'main': with 'mid' calling a noinline
     'get', 'mid(b) + mid(a)' never names the faulty 'mid(a)'; 'noinline_body'
     ('toc.hpp') keeps one call token; the index of the requesting body would
-    let 'stmt_def_func::with_call_frame_on_error' add the chain (the inlined
-    calls around a request would need a frame list taken at request time)
+    let 'stmt_def_func::compile_requested' add the chain (the inlined calls
+    around a request would need a frame list taken at request time)
 [ ] easy: (end of round 711, 'fuzz-all.sh 1 711') 'fuzz-mutate.py' reports
     "compiler-hang" for a program whose nested choices double the compile
     time, the documented cost of '--versions=nested' and 'last' (5.2 of the
@@ -2591,8 +2590,8 @@ is the test 'qa/coverage/tests/NNNN.baz'
        assembler lists the generic functions without an instance
     => the footer does not list a generic type without an instance, whose
        plain methods are unchecked too (bug hunt round 4 P3.4): generic
-       types keep no record of their instances, unlike
-       'instantiated_funcs_'
+       types keep no record of their instances, unlike generic functions
+       ('generic_registry::uninstantiated_func_names')
 [ ] hard: string type ('str.len'); today 'var s = "hello"' declares an
     'i8[5]' and 'array_length(s)' is its length, 's.len' is rejected
 [ ] hard: strings as sources of 'arrays_equal' and 'array_copy'
